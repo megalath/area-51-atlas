@@ -1,0 +1,105 @@
+"""Blend six independently denoised exposures on their shared rays.
+
+A Cycles exposure extends 2.4 percent past each edge of the 90 degree crop.
+Reproject the neighbouring exposures into that margin. The texels then agree
+across smooth reflected light without a visible join or loss of centre detail.
+"""
+from pathlib import Path
+import argparse, os
+import numpy as np
+import cv2
+from PIL import Image
+from capture import FACE, HOME, RAW, OUTPUT, STOPS, basis, lens
+from optics import read, rays, develop
+
+
+def exposure(name, face, s):
+    path=RAW/name/(face+'.exr')
+    detailed=path.exists()
+    if not detailed:
+        path=path.with_name(face+'_draft.exr')
+    cache=path.with_name(path.stem+'_overscan.png')
+    if cache.exists() and cache.stat().st_mtime_ns>=path.stat().st_mtime_ns:
+        rgb=np.asarray(Image.open(cache))
+    else:
+        image,z=read(path)
+        h,w=z.shape
+        assert w==h
+        n=next(a for a in range(round(h/1.048)-2,round(h/1.048)+3) if lens(a)[1]==h)
+        front,up=basis(s,face)
+        direction=rays(w,h,front,up,lens(n)[-1])
+        distance=z/(direction@front)
+        rgb=develop(image,distance,s['pos'],direction,s['exposure'],s['zone'],
+                    s.get('look','Medium High Contrast'),s.get('glare',1.))
+        Image.fromarray(rgb).save(cache,compress_level=2)
+    w=rgb.shape[1]
+    n=next(a for a in range(round(w/1.048)-2,round(w/1.048)+3) if lens(a)[1]==w)
+    return rgb,n,detailed
+
+
+def join(s, photos, key):
+    image,n,_=photos[key]
+    border=(len(image)-n)//2
+    front,up=basis(s,key)
+    right=np.cross(front,up)
+    dest=image[border:border+n,border:border+n].copy()
+    # Only work in the narrow borders. Blend all three samples at a corner.
+    margin=int(np.ceil(.022*n))
+    bands=[(slice(0,margin),slice(None)),(slice(n-margin,n),slice(None)),
+           (slice(margin,n-margin),slice(0,margin)),(slice(margin,n-margin),slice(n-margin,n))]
+    steps=(np.arange(n,dtype=np.float32)+.5)*np.float32(2/n)-1
+    for sy,sx in bands:
+        d=front+steps[sx][None,:,None]*right-steps[sy][:,None,None]*up
+        acc=dest[sy,sx].astype('float32')
+        weights=np.ones(acc.shape[:2],dtype='float32')
+        for other,(visible,size,_) in photos.items():
+            if key==other: continue
+            normal,vertical=basis(s,other)
+            horizontal=np.cross(normal,vertical)
+            cos=d@normal
+            if cos.max()<.959: continue
+            inv=1/np.maximum(cos,.5)
+            t=np.clip(1-(inv-1)/.042,0.,1.)
+            weight=(t*t*(3-2*t))*(size/n)**.5
+            cen=(len(visible)-1)*.5
+            x=cen+size*.5*inv*(d@horizontal)
+            y=cen-size*.5*inv*(d@vertical)
+            src=cv2.remap(visible,x.astype('float32'),y.astype('float32'),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
+            acc+=src*weight[:,:,None]
+            weights+=weight
+        dest[sy,sx]=np.uint8(np.clip(acc/weights[:,:,None]+.5,0,255))
+    return dest
+
+
+def save(pixels, path, q):
+    temp=path.with_name(path.name+'.partial')
+    Image.fromarray(pixels).save(temp,format='WEBP',quality=q,method=5)
+    os.replace(temp,path)
+
+
+def scene(name, publish=True):
+    s=STOPS[name]
+    if 'plate' in s or not (OUTPUT/name/'index.webp').exists():
+        raise ValueError('Not a complete 360 panorama: '+name)
+    out=OUTPUT/name if publish else HOME/'.studio'/'stitches'/name
+    out.mkdir(parents=True,exist_ok=True)
+    photos={key:exposure(name,key,s) for key in FACE}
+    print(name, {k:photo[1] for k,photo in photos.items()},flush=True)
+    base=[]
+    for key in FACE:
+        pix=join(s,photos,key)
+        if photos[key][2]:
+            q=91 if (name=='hangar' and key=='f') else (88 if key=='f' else 85)
+            save(pix,out/(key+'.webp'),q)
+        base.append(cv2.resize(pix,(448,448),interpolation=cv2.INTER_AREA))
+    atlas=np.stack(base).reshape(2,3,448,448,3).transpose(0,2,1,3,4).reshape(896,1344,3)
+    save(atlas,out/'index.webp',85)
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('names',nargs='+')
+    parser.add_argument('--proof',action='store_true')
+    options=parser.parse_args()
+    for name in options.names:
+        scene(name,not options.proof)

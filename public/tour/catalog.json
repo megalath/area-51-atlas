@@ -1,0 +1,205 @@
+{
+  "angel": {
+    "arrival": false,
+    "faces": "f",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "ramp": {
+    "arrival": false,
+    "faces": "f",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "coach": {
+    "arrival": false,
+    "faces": "f",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "court": {
+    "arrival": false,
+    "faces": "f",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "corridor": {
+    "arrival": false,
+    "faces": "f",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "groom": {
+    "arrival": false,
+    "faces": "f",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "oxcart": {
+    "arrival": false,
+    "faces": "f",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "papoose": {
+    "arrival": false,
+    "faces": "f",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "witness": {
+    "arrival": false,
+    "faces": "f",
+    "depth": false,
+    "still": true,
+    "atlas": false
+  },
+  "test": {
+    "arrival": false,
+    "faces": "f",
+    "depth": false,
+    "still": true,
+    "atlas": false
+  },
+  "rim": {
+    "arrival": true,
+    "faces": "frblud",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "threshold": {
+    "arrival": true,
+    "faces": "frblud",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "hangar": {
+    "arrival": true,
+    "faces": "frblud",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "annex": {
+    "arrival": false,
+    "faces": "",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "gallery": {
+    "arrival": true,
+    "faces": "frb",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "lab": {
+    "arrival": false,
+    "faces": "f",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "briefing": {
+    "arrival": false,
+    "faces": "f",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "stairs": {
+    "arrival": true,
+    "faces": "frblud",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "hatch": {
+    "arrival": true,
+    "faces": "frl",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "cabin": {
+    "arrival": false,
+    "faces": "frblud",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "arch": {
+    "arrival": false,
+    "faces": "f",
+    "depth": false,
+    "still": true,
+    "atlas": false
+  },
+  "reactor": {
+    "arrival": false,
+    "faces": "frblud",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "fold": {
+    "arrival": false,
+    "faces": "f",
+    "depth": false,
+    "still": true,
+    "atlas": false
+  },
+  "lower": {
+    "arrival": false,
+    "faces": "frblud",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "driver": {
+    "arrival": false,
+    "faces": "f",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "passage": {
+    "arrival": false,
+    "faces": "f",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "cylinder": {
+    "arrival": false,
+    "faces": "f",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "seat": {
+    "arrival": false,
+    "faces": "f",
+    "depth": true,
+    "still": true,
+    "atlas": true
+  },
+  "flank": {
+    "arrival": false,
+    "faces": "f",
+    "depth": false,
+    "still": true,
+    "atlas": false
+  }
+}

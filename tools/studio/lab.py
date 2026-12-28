@@ -1,0 +1,569 @@
+"""Original period interiors. The exhibit aligns entrances but compresses the route."""
+from workshop import *
+from cabin import reactor, cylinder_unit
+
+H=3.26
+WHITE=aged('Porcelain white','e2e5e1',0,.64)
+slats=aged('Duct steel','6f7672',.81,.4)
+oak=aged('Cork','9f714f',.04,.82,.65,'aerial_ground_rock',.74)
+darkred=aged('Brick red','76281d',.22,.52)
+marker=paint('Chalk','b6bbab',0,.83)
+tape=aged('Tape','d3c68a',0,.56)
+inkblue=paint('Binder ink','142455',0,.74)
+rule=aged('Graph lines','94b0ae',0,.61)
+teal=aged('File blue','1e3655',.11,.61)
+blue=aged('Dusted file blue','263959',.06,.54)
+denim=aged('Navy card','1f3558',.03,.67)
+dblue=aged('Deep file blue','1b2a4b',.12,.57)
+sea=aged('Faded file blue','293f68',.02,.62)
+cobalt=paint('Sky stripe','63abd1',.09,.28)
+blackout=paint('Marker','343739',0,.37)
+smoke=paint('Glass dark','101c20',.62,.22)
+scanbed=paint('Reader screen','79c9c0',.24,.2,.54)
+sodium=paint('Yellow exit','f4ddb2',.19,.25,3.5)
+
+def segment(w):
+    box((0,.056,H/2),(w,.112,H),wall)
+    box((0,-.004,.806),(w,.01,1.612),lower)
+    box((0,-.011,.072),(w,.022,.144),lining,.004)
+    box((0,-.006,1.624),(w,.013,.034),stripe,.002)
+    box((0,-.01,H-.07),(w,.022,.09),panel,.004)
+    seams=[((x,-.002,2.404),(.003,.001,1.522)) for x in np.arange(-w/2+1.55,w/2,1.55)]
+    cuboids(seams,stencil)
+
+def portal(name,width=1.18,open=False,color=enamel,h=2.246,clockwise=False):
+    for k in [-1,1]:
+        box((k*width/2,.06,h/2),(.104,.188,h),stripe,.007)
+        box((k*width/2,-.037,h/2),(.048,.027,h),panel,.004)
+    box((0,.057,h),(width+.11,.197,.114),stripe,.006)
+    box((0,-.049,h+.231),(.72,.077,.186),carbon,.008)
+    label(name,(0,-.089,h+.231),.681,.145,bone,serial,.54)
+    if not open:
+        box((0,.015,h/2),(width-.059,.063,h-.08),color,.013)
+        box((0,-.018,.164),(width-.124,.013,.217),steel,.003)
+        box((.21,-.023,1.672),(.229,.036,.547),lining,.013)
+        box((.21,-.044,1.672),(.194,.011,.508),smoke,.004)
+        cuboids([((.21,-.05,1.49+j*.042),(.189,.002,.0016)) for j in range(10)],iron)
+        box((.368,-.028,1.033),(.071,.032,.253),steel,.007)
+        cyl((.368,-.068,1.033),.029,.093,chrome,24,FRONT)
+        box((.316,-.111,1.034),(.158,.026,.03),chrome,.009)
+        for z in [.33,1.08,1.88]:
+            cyl((-(width-.093)/2,-.039,z),.015,.142,steel,16)
+        if name in ['HANGAR  01','PROPULSION','SECURITY']:
+            label('RESTRICTED',(-.162,-.021,1.612),.354,.098,darkred,bone,.395)
+            label('AUTHORIZED PERSONNEL ONLY',(-.162,-.021,1.53),.354,.069,flat,black,.27)
+    else:
+        box((0,.06,.012),(width,.28,.024),steel,.005)
+        if name:
+            box((width/2+.189,-.06,h*.89),(.118,.106,.205),carbon,.004)
+            box((width/2+.189,-.117,h*.89),(.075,.021,.126),orangeled,.008)
+    box((0,.056,(H+h)/2),(width,.112,H-h),wall)
+
+def wallrun(x,y,rot,width,doors=()):
+    with group((x,y,0),(0,0,rot)):
+        current=-width/2
+        for a,w,name,opening in [*doors,(width/2,0,'',False)]:
+            left=a-w/2
+            length=left-current
+            if length>EPS:
+                with group(((current+left)/2,0,0)):segment(length)
+            if w:
+                with group((a,0,0)):portal(name,w,opening)
+            current=a+w/2
+
+def lighting(pos,lumens=59,rot=0,tone='dcefff',size=1.46):
+    with group(pos,(0,0,rot)):
+        glow=fluorescent if lumens>0 else panel
+        box((0,0,0),(size,.35,.104),panel,.014)
+        box((0,0,-.052),(size-.03,.33,.024),iron,.004)
+        for i in [-.089,0,.089]:
+            tube((-size/2+.042,i,-.079),(size/2-.042,i,-.079),.022,glow)
+        cuboids([((t,0,-.093),(.007,.33,.02)) for t in np.linspace(-size/2+.049,size/2-.049,13)],slats)
+        if lumens:lamp((0,0,-.107),lumens,tone,size-.099,(0,0,-4),.288,spread=2.73)
+
+def tilework(xlo,ylo,xhi,yhi):
+    x=(xlo+xhi)/2;y=(ylo+yhi)/2
+    w=xhi-xlo;l=yhi-ylo
+    box((x,y,-.11),(w,l,.22),floor)
+    box((x,y,H+.076),(w,l,.152),wall)
+    floorlines=[];ceiling=[]
+    for k in np.arange(xlo,xhi,.612):
+        floorlines.append(((k,y,EPS),(.0026,l,EPS)))
+        ceiling.append(((k,y,H-.009),(.021,l,.022)))
+    for k in np.arange(ylo,yhi,.612):
+        floorlines.append(((x,k,.0004),(w,.0026,EPS)))
+        ceiling.append(((x,k,H-.0091),(w,.021,.021)))
+    cuboids(floorlines,iron)
+    cuboids(ceiling,slats)
+
+def sprinkler(x,y):
+    tube((x,y,H-.01),(x,y,H-.121),.019,redline)
+    cyl((x,y,H-.11),.033,.009,chrome,18)
+
+def switch(pos):
+    with group(pos):
+        box((0,-.009,0),(.105,.02,.154),panel,.008)
+        for k in [-1,1]:
+            box((k*.023,-.027,.012),(.019,.022,.049),ivory,.003)
+            cyl((0,-.023,k*.055),.003,.002,steel,12,FRONT)
+
+def wallgear(x,origin,z,rot):
+    with group((x,origin,z),(0,0,rot)):
+        tube((0,-.067,.04),(0,-.067,H-z),.018,steel)
+        box((0,-.051,0),(.149,.119,.25),iron,.01)
+        box((0,-.114,0),(.158,.017,.27),slats,.006)
+        for k in [-1,1]:
+            box((0,-.121,k*.065),(.054,.015,.071),panel,.004)
+            for i in [-1,1]:box((i*.011,-.13,k*.065+.006),(.003,.003,.021),graphite)
+
+def corkboard(w=1.6,h=.861):
+    box((0,-.027,0),(w,.047,h),iron,.005)
+    box((0,-.054,0),(w-.03,.023,h-.03),oak,.007)
+    for j in range(int(w/.258)):
+        x=-w/2+.145+j*.253
+        z=random.uniform(-.066,.208)
+        col=random.choice((graph,paper,sand))
+        with group((x,-.069,z),(0,random.uniform(-.12,.11),0)):
+            box((0,0,0),(.216,.004,.279),col,.001)
+            label(random.choice(['NOTICE','SAFETY','STORES','INVENTORY','SHIFT  B']),(0,-.003,.092),.167,.027,col,serial,.66)
+            cuboids([((-k*.001,-.0024,.054-k*.011),(.16-.002*k,.0005,.0018)) for k in range(12)],stencil)
+            cyl((0,-.009,.128),.007,.011,red,12,FRONT)
+
+def setplan():
+    # A staff door, vestibule, reader station, and a corridor parallel to the bays.
+    tilework(16.71,-18.32,28.92,19.12)
+    wallrun(18.82,-18,pi,3.76,[(0,1.51,'EXIT',False)])
+    wallrun(18.82,-14.67,0,3.76,[(.42,1.24,'SECURITY',True)])
+    wallrun(18.82,-10.5,0,3.76,[(.433,1.47,'ACCESS',True)])
+    wallrun(18.82,-10.372,pi,3.76,[(-.433,1.47,'EXIT',True)])
+    wallrun(18.82,17.9,0,3.76,[(0,1.37,'EXIT',False)])
+    with group((18.82,17.9,0)):
+        box((0,-.143,2.497),(.596,.06,.241),redline)
+        sign('EXIT',(0,-.18,2.499),.14,hotwhite)
+    wallrun(16.94,-.05,pi/2,36,[(-14,.996,'MAINTENANCE',False),(-7.04,1.29,'HANGAR  01',False),
+           (4.7,1.29,'HANGAR  01',False),(13.42,1.29,'HANGAR  01',False)])
+    wallrun(20.70,-.05,-pi/2,36,[(-13,1.11,'RESTROOM',False),(-9,1.1,'MEDICAL',False),(-4.65,1.15,'BRIEFING',True),
+           (.032,1.23,'SUPPLIES',False),(7.2,1.27,'PROPULSION',True),(13.59,1.04,'LOCKERS',False)])
+    # Direction panels face the visitor. The corridor is a composite and sight lines are compressed.
+    for yy,n in [(-8.26,'LAB    >'),(-1.69,'BRIEFING    >'),(6.27,'MEDICAL    >')]:
+        with group((19.9,yy,2.39)):
+            for k in [-.524,.524]:tube((k,0,.121),(k,0,H-2.39),.013,steel)
+            box((0,0,0),(1.32,.091,.269),graphite,.016)
+            label(n,(0,-.052,0),1.262,.215,graphite,lightbox,.61)
+    for i in range(4):
+        x=17.112+i*.143
+        col=[steel,iron,steel,darkred][i]
+        tube((x,-9.99,3.03),(x,17.7,3.03),.064,col)
+    for i,y in enumerate(np.arange(-8.83,17.6,2.93)):
+        cuboids([((17.336,y,2.939),(.791,.049,.05)),((20.269,y,2.758),(.853,.044,.043))],steel)
+        for x in [17.595,19.966]:
+            tube((x,y,2.801),(x,y,H),.012,steel)
+        box((20.31,y,2.98),(.66,2.89,.412),slats,.032)
+        box((20.31,y+1.447,2.98),(.681,.03,.435),iron,.007)
+        if i%2:
+            with group((19.978,y,2.98),(0,0,-pi/2)):vent((0,0,0),.8,.24,10,iron)
+        lighting((18.812,y,3.11),[84,33,53,75,41,0,80,49,80,68][i],pi/2,'d4f5ff',1.74)
+        wallgear(16.94,y-.2,1.244,pi/2)
+    for y in [-7.69,4.07]:
+        lamp((18.72,y,2.105),38,'ffca85',.21,(20.9,y-.15,1.68),beam=2.17)
+    for x in [17.64,20.056]:
+        box((x,2.86,.002),(.076,29.88,.001),ochre)
+    lighting((18.62,-16.2,3.138),86,0,'fff2d8')
+    lighting((19.3,-12.02,3.15),62,pi/2,'c6eaff')
+    lamp((17.688,-12.205,2.276),29,'ffbc7c',.244,(18.26,-11.68,1.192),.422,spread=2.03)
+    lamp((19.368,-11.014,2.029),6.6,'ff582b',.128,(20.596,-11.62,1.41),spread=2.9)
+    # Workroom.
+    wallrun(20.826,-5.39,pi/2,9.03,[(-1.86,1.27,'EXIT',True)])
+    wallrun(24.698,-9.84,pi,7.831)
+    wallrun(24.698,-.921,0,7.831)
+    wallrun(28.567,-5.39,-pi/2,9.03)
+    # Briefing room.
+    wallrun(20.826,5.059,pi/2,4.54,[(-.459,1.15,'EXIT',True)])
+    wallrun(22.966,2.84,pi,4.4)
+    wallrun(22.966,7.291,0,4.4)
+    wallrun(25.11,5.059,-pi/2,4.54)
+def badge_card():
+    # An unsigned, fictional prop. No identity or credential.
+    box((0,0,.0018),(.072,.105,.0036),badge,.0016)
+    box((0,0,.00021),(.071,.104,.0004),inkblue,.00016)
+    for width,col in [(.022,inkblue),(.034,cobalt)]:
+        x=-.035;y=.051;a=width;b=a+.008
+        mesh([(x,y-a,.0039),(x+a,y,.0039),(x+b,y,.0039),(x,y-b,.0039)],[(0,1,2,3)],col)
+    sign('ATLAS',(.009,.021,.0044),.007,inkblue,ZERO,width=.79)
+    sign('VISITOR',(.001,.004,.0044),.0095,inkblue,ZERO,width=.83)
+    sign('EXHIBIT PROP',(0,-.009,.0044),.0048,graphite,ZERO,width=.84)
+    sign('S-4',(.006,-.034,.0044),.012,inkblue,ZERO,width=.79)
+    star=[(-.017+r*cos(t),-.033+r*sin(t),.0044) for i,t in enumerate(np.arange(10)*pi/5+pi/2) for r in [.007 if i%2==0 else .0032]]
+    mesh(star,[tuple(range(10))],graphite)
+    box((.014,.043,.004),(.018,.006,.002),iron,.002)
+    box((.014,.058,.007),(.012,.03,.007),steel,.001)
+
+def hand_reader():
+    box((0,0,.11),(.536,.396,.229),panel,.028)
+    box((0,-.169,.174),(.51,.077,.11),cool,.014)
+    with group((0,-.035,.232),(.105,0,0)):
+        box((0,0,0),(.487,.31,.054),steel,.018)
+        box((-.065,0,.024),(.267,.262,.023),black,.01)
+        box((-.065,0,.037),(.251,.246,.012),scanbed,.005)
+        pts=[(-.034,-.077),(-.052,-.05),(-.095,-.007),(-.093,.002),(-.08,.006),(-.053,-.012),
+            (-.063,.079),(-.055,.087),(-.048,.084),(-.031,.023),(-.027,.097),(-.016,.103),(-.009,.098),
+            (-.004,.026),(.004,.083),(.012,.088),(.02,.077),(.017,.014),(.033,.058),(.043,.06),(.049,.049),(.042,-.019),(.029,-.077)]
+        cable([(x-.06,y,.0445) for x,y in [*pts,pts[0]]],.00143,cool,False)
+        for x,y in [(-.058,.008),(-.033,.046),(-.002,.048),(.025,.036),(.032,-.058)]:
+            cyl((x-.06,y,.057),.0036,.028,chrome,16,bevel=.002)
+        sign('PLACE HAND',(-.063,-.097,.044),.010,cool,ZERO)
+        box((.138,.074,.031),(.129,.074,.012),coffee,.003)
+        sign('READY',(.135,.074,.038),.017,greenled,ZERO,font='LiberationMono-Regular')
+        for k in range(3):
+            cyl((.099+.039*k,.007,.033),.008,.012,[orangeled,redline,greenled][k],18,bevel=.002)
+            for i in range(3):
+                box((.099+.039*k,-.04-i*.029,.032),(.033,.023,.013),graphite,.003)
+                sign(str(3*i+k+1),(.099+.039*k,-.04-i*.029,.039),.009,bone,ZERO)
+    box((0,.175,.371),(.361,.101,.478),panel,.022)
+    box((-.046,.048,.561),(.338,.328,.089),panel,.025)
+    box((-.046,.038,.518),(.32,.304,.027),cool,.013)
+    box((-.061,.008,.503),(.245,.181,.012),lightbox,.005)
+    label('GEOMETRY    READER',(-.056,-.118,.558),.226,.035,badge,serial,.55)
+    lamp((-.06,0,.494),.81,'95efff',.173,(-.072,-.036,.22),.096,spread=1.79)
+    box((-.009,-.201,.061),(.39,.015,.037),graphite,.006)
+    box((-.039,-.211,.065),(.108,.009,.015),black,.004)
+    for k in range(2):
+        cable([(.211,.151,.09),(.317,.154,.029),(.298,.279,.013),(.319,.43,-.052),(.211,.426,-.43),(0,.44,-.865)],.007,wiremat)
+
+def vestibule():
+    # Looking back, the smaller desk room precedes the hand reader.
+    prop('metal_office_desk',(18.09,-15.876,.001),pi,.9)
+    with group((18.086,-16.66,.003)):chair()
+    with group((18.112,-15.991,.714),(0,0,pi)):
+        handset()
+        clipboard((.358,-.117,.002),.07)
+        mug(-.32,.005)
+    with group((20.338,-17.52,.003),(0,0,pi/2)):filing()
+    with group((17.539,-17.97,1.763),(0,0,pi)):corkboard(1.013,.733)
+    prop('wall_clock',(19.091,-17.917,2.678),pi,height=.341)
+    # Reader, badge and badge return tray.
+    with group((18.322,-11.795,.001),(0,0,.245)):
+        bench(1.646,.759,.882,False,col=enamel)
+        with group((.086,-.001,.883)):hand_reader()
+        with group((.282,-.269,.886),(0,0,-.286),scale=1.08):badge_card()
+        mug(-.574,.051,carbon)
+        clipboard((-.357,-.076,.881),.222)
+        box((-.263,.334,.637),(.436,.067,.195),iron,.008)
+        label('BADGE   RETURN',(-.263,.291,.632),.356,.075,ivory,carbon,.43)
+    wallgear(16.94,-11.705,.589,pi/2)
+    with group((17.115,-10.52,0)):
+        wallgear(.12,0,1.021,0)
+        prop('wall_clock',(.532,-.045,2.398),height=.414)
+        label('PERSONNEL',(.578,-.014,1.973),.896,.178,darkred,bone,.6)
+        label('CHECK IN HERE',(.578,-.013,1.81),.896,.149,flat,serial,.52)
+        prop('security_camera_01',(1.201,-.147,2.809),angle=-.261,height=.231)
+        tube((.569,-.01,1.432),(.569,-.01,1.782),.0116,steel)
+        box((.569,-.059,1.426),(.212,.088,.189),graphite,.016)
+        vent((.569,-.105,1.458),.182,.11,6,iron)
+        cyl((.568,-.116,1.373),.012,.029,greenled,18,FRONT)
+    with group((20.666,-11.42,1.703),(0,0,-pi/2)):
+        label('S - 4',(0,0,.196),.806,.418,stripe,lightbox,.686)
+        label('CHECKPOINT',(0,0,-.113),.806,.146,panel,serial,.65)
+        switch((-.55,.012,-.349))
+        vent((-.09,.012,.963),1,.338,11,slats)
+    switch((18.246,-14.537,1.446))
+    prop('power_box_01',(17.156,-13.12,.824),pi/2,height=.536)
+    with group((20.142,-9.089,.003),(0,0,-pi/2)):filing(.66,.625,3)
+    with group((16.953,-8.161,1.899),(0,0,pi/2)):corkboard(1.3,.716)
+    prop('industrial_storage_cart',(17.454,-4.76,.006),pi/2)
+    prop('cardboard_box_01',(17.932,-1.946,.006),.13)
+    prop('tool_cart',(20.18,1.9,.004),pi/2)
+    for yy in [-2.293,2.665,11.335]:
+        prop('power_box_01',(20.47,yy,1.16),-pi/2,height=.46)
+    prop('security_camera_01',(17.277,2.897,2.56),pi/2,height=.285)
+
+def poster():
+    # Original paper design. The reported wording is in the Andrews notes.
+    box((0,-.005,0),(.66,.009,.924),paper,.003)
+    box((0,-.01,.015),(.598,.004,.82),cool)
+    for i,c in enumerate([darkred,orange,ochre,sand]):
+        cyl((0,-.016-i*.002,.083),.244-i*.022,.002,c,80,FRONT)
+    with group((0,-.025,.094),(0,0,.094)):
+        ball((0,0,.025),.092,graph,48,(1,.035,.68))
+        ball((0,-.011,.011),.271,graph,48,(1,.017,.121))
+        ball((0,-.014,.0),.233,cool,48,(1,.017,.112))
+        ball((0,-.018,-.016),.171,graph,48,(1,.017,.071))
+    sign("THEY'RE",(.0,-.022,-.213),.085,graph,width=.86)
+    sign('HERE!',(.007,-.022,-.327),.115,ochre,width=.94)
+    for i in [-1,1]:
+        for j in [-1,1]:
+            box((i*.286,-.015,j*.415),(.104,.013,.033),tape,.002,(0,i*j*.84,0))
+
+def golfball(pos):
+    coat=paint('Dimpled golf ball','efeee5',.04,.31,coat=.24)
+    dimples=node(coat,'TexVoronoi')
+    dimples.inputs['Scale'].default_value=255
+    dimples.inputs['Randomness'].default_value=.15
+    wire(coat,tex_co(coat),dimples.inputs['Vector'])
+    bump=node(coat,'Bump')
+    bump.inputs['Strength'].default_value=.66
+    bump.inputs['Distance'].default_value=.00028
+    wire(coat,ramp(coat,dimples.outputs['Distance'],.0,.99,.08,.447),bump.inputs['Height'])
+    wire(coat,bump.outputs[0],bsdf(coat).inputs['Normal'])
+    ball(pos,.02134,coat,48)
+
+def test_bench():
+    with group((24.563,-5.387,.002)):
+        bench(3.009,1.31,.913,True,col=cool,mat=table)
+        prop('metal_toolbox',(-1.03,-.12,.283),-.134,height=.338)
+        prop('cardboard_box_01',(.982,.023,.282),.197,height=.386)
+        with group((0,0,.914)):
+            box((0,-.16,.003),(1.249,.932,.007),felt,.003)
+            with group((.012,-.17,.007),(0,0,-.161)):
+                reactor(demo=True)
+            with group((-.921,.025,0),(0,0,.23),scale=1.22):
+                scope()
+                with group((0,.022,.277)):meter()
+            with group((-.831,-.473,.004),(0,0,.109),scale=.843):meter(mint,False)
+            prop('industrial_microscope',(1.127,.185,.002),-.427,height=.595)
+            with group((.575,.275,.006),(0,0,-.276)):desk_lamp((0,0,0),aim=(-.517,-.498,.029),hue='ffc582',power=25.1,mat=graphite)
+            with group((1.349,.429,.002),(0,0,-.34),scale=.536):meter(ivory,False)
+            clipboard((.58,-.39,.009),-.273)
+            golfball((.291,-.488,.02834))
+            prop('combination_wrench',(1.108,-.196,.008),.551)
+            prop('small_oil_can_01',(1.408,.166,.004),1.619,scale=.71)
+            coaster((.912,-.371,.006),.42)
+            pencil((-.421,-.507,.009),1.03,redline)
+            prop('binder_notebook',(-.983,.424,.001),-.048,scale=.98)
+            for i in [-1,1]:
+                c=wiremat if i==1 else cadmium
+                cable([(-.733+i*.038,-.625,.043),(-.736+i*.038,-.672,.036),(-.698+i*.038,-.726,-.114),(-.512+i*.048,-.737,-.147+i*.062),
+                        (-.411+i*.031,-.681,-.011),(-.426+i*.031,-.649,.012),(-.384+i*.024,-.562,.013),(-.362+i*.016,-.384,.017),(-.441+i*.024,-.182,.016),(-.459+i*.056,.014,.018),
+                        (-.332+i*.076,.207,.022),(-.072+i*.049,.364,.013)],.0042,c)
+                cyl((-.072+i*.049,.362,.011),.007,.067,carbon,16,FRONT)
+                cable([(-.99,.261,.136),(-1.107,.452,.026),(-1.178,.58,.028),(-1.307,.633,.024),(-1.254+i*.052,.771,-.152),(-.741,.728,-.897)],.009,c)
+    for x,y in [(22.635,-5.369),(26.429,-5.745)]:
+        with group((x,y,.003)):stool(fabric)
+    # Key and kick on the hemispherical plate.
+    lamp((23.74,-5.961,2.293),14.2,'a0deff',.406,(24.58,-5.544,1.04),.212,spread=1.91)
+
+def workroom():
+    test_bench()
+    for i,x in enumerate([22.192,24.611,27.037]):
+        with group((x,-1.424,.002)):
+            bench(2.388,.882,.882,True)
+            with group((0,0,.883)):
+                if i==0:
+                    prop('vintage_radio_transceiver',(-.43,0,.001),.116,height=.518)
+                    prop('metal_toolbox',(.605,0,.006),-.13,height=.289)
+                    mug(.109,-.142)
+                    with group((.306,.22,0)):desk_lamp((0,0,0),(-.31,-.143,.042),power=6)
+                if i==1:
+                    with group((.31,.127,.003),(0,0,-.12)):terminal()
+                    with group((-.187,-.146,.009)):handset()
+                    mug(.878,-.107)
+                    prop('office_notepads',(-.758,-.06,0),-.05,scale=.698)
+                    with group((-.991,.267,.002)):desk_lamp((0,0,0),(.38,-.62,.077),power=8.3)
+                if i==2:
+                    with group((-.763,.027,0),(0,0,.092)):
+                        scope(False)
+                        with group((0,0,.277)):meter()
+                    prop('vintage_radio_transceiver',(.557,0,0),-.112,height=.412)
+                for j in [-1,1]:
+                    tube((j*1.094,.393,0),(j*1.094,.393,1.75),.021,steel)
+                    switch((j*.89,.408,.252))
+                box((0,.212,.853),(2.351,.396,.027),panel,.006)
+                lighting((0,.145,.834),17,0,'f2f8ff' if i!=2 else 'ffe1ac',1.852)
+                prop('cardboard_box_01',(.532,.182,.871),-.026,height=.265)
+                if i!=1:
+                    prop('cardboard_box_01',(-.47,.176,.877),.032,height=.244)
+                    with group((-.175,.403,1.513)):vent((0,0,0),1.38,.418,13,slats)
+            prop('cardboard_box_01',(-.644,.071,.281),.068,height=.291)
+    with group((23.793,-2.331,.003),(0,0,pi-.328)):chair()
+    with group((27.191,-2.202,.005)):stool()
+    with group((24.47,-.995,2.282)):poster()
+    prop('wall_clock',(25.191,-.978,2.428),height=.326)
+    with group((20.837,-4.37,1.99),(0,0,pi/2)):corkboard(2.1,.796)
+    for yy in [-2.261,-2.868,-3.475,-4.082,-4.689,-5.294]:
+        with group((21.237,yy,.006),(0,0,pi/2)):filing(.58,.65,4,cool)
+    prop('tool_cart',(21.355,-5.957,.007),pi/2,height=.886)
+    with group((28.507,-4.582,2.034),(0,0,-pi/2)):
+        box((0,0,0),(3.455,.072,1.43),steel,.009)
+        box((0,-.041,0),(3.409,.029,1.38),board,.006)
+        box((0,-.096,-.67),(3.446,.155,.048),slats,.007)
+        for x,k in [(-.974,6),(-.241,3)]:
+            for i in range(k):
+                ring((x,-.058,.181),.105+i*.037,.0026,marker,FRONT,48)
+        for t in [0,tau/3,2*tau/3]:
+            x=-.24+.277*cos(t);z=.18+.277*sin(t)
+            ring((x,-.059,z),.045,.0021,marker,FRONT,32)
+            linebox((-.242,-.059,.18),(x,-.059,z),.0027,marker)
+        for i in range(6):
+            v=.631+i*.081
+            cable([(x,-.052-v*.007,-.372+(.3-i*.027)*sin((x*v-.19)*4.43)) for x in np.linspace(.04,1.43,57)],.0025,marker,False)
+        sign('01    /    ARRAY',(-.973,-.063,-.251),.048,marker)
+        sign('V = 1.5',(.69,-.061,.436),.082,marker,font='LiberationSerif-Italic')
+    prop('industrial_storage_cart',(27.917,-5.979,.006),pi/2)
+    for y in [-7.226,-8.036,-8.846]:
+        with group((28.144,y,.007),(0,0,-pi/2)):filing(.754,.794,6,enamel)
+    prop('metal_office_desk',(22.814,-9.203,.006),pi)
+    prop('binder_notebook',(23.228,-9.111,.803),2.815)
+    with group((22.676,-9.176,.797),(0,0,pi)):terminal(False)
+    with group((22.847,-8.371,.006),(0,0,.738)):chair()
+    prop('wall_clock',(22.394,-9.806,2.473),pi,height=.379)
+    with group((26.17,-9.33,.004),(0,0,pi)):
+        bench(3.18,.871)
+        with group((0,0,.925)):
+            # One horizontal unit on a separate table per tape 5, side B.
+            # Placement and the two supports are exhibition choices.
+            with group((.613,.039,.365),(0,pi/2,0)):cylinder_unit()
+            for x in (-.391,.391):
+                box((x,.039,.034),(.105,.693,.064),steel,.006)
+                for i in (-1,1):
+                    box((x,.039+i*.216,.101),(.101,.148,.076),lining,.014,(i*.679,0,0))
+            with group((1.148,.035,0),(0,0,-.02)):scope()
+            with group((-1.195,.054,.001)):meter()
+            prop('metal_toolbox',(-.818,-.052,.001),.339,height=.19)
+            lamp((.72,-.599,1.453),14.67,'ffd7aa',.76,(.092,.043,.33),.29)
+            lamp((-.569,.236,.847),7.73,'b0d7ff',.48,(-.55,.016,.32),.21)
+        with group((.24,.422,1.983)):corkboard(2.171,1.217)
+    for i,y in enumerate([-2.725,-5.099,-7.726]):
+        for j,x in enumerate([22.26,24.63,26.993]):
+            lighting((x,y,3.141),[[61,51,29],[37,8,46],[58,29,39]][i][j],0,'caf0ff',1.58)
+    for x in (21.308,27.993):
+        for j,y in enumerate([-8.323,-5.386,-2.452]):
+            box((x,y,3.013),(.661,2.881,.421),slats,.029)
+            box((x,y+1.469,3),(.668,.027,.426),steel,.009)
+            box((x+.392,y,3.004),(.08,2.95,.095),powder,.008)
+    for x in [21.992,22.091,27.318]:
+        tube((x,-9.79,3.106),(x,-1.004,3.106),.038,darkred if x>22 else carbon)
+    for y in [-9.1,-3.02]:sprinkler(24.88,y)
+def construct():
+    for name in ['security_camera_01','wall_clock','cardboard_box_01','metal_office_desk','metal_toolbox',
+                 'office_notepads','vintage_radio_transceiver','industrial_microscope','power_box_01',
+                 'binder_notebook','combination_wrench','small_oil_can_01','industrial_storage_cart','tool_cart']:
+        prop(name,None)
+    setplan()
+    vestibule()
+    workroom()
+    briefing()
+def packet(n,opened=False):
+    # Untitled navy jackets on paper excerpts, mostly only a few pages.
+    size=.291 if not opened else .304
+    height=(random.uniform(.0024,.0045) if n%13 else random.uniform(.0065,.011)) if not opened else .0048
+    off=(n%3-1)*.079
+    cover=random.choice([teal,blue,denim,dblue,sea])
+    box((0,0,.00032),(.233,size,.00064),cover,.00029)
+    box((0,0,height*.51),(.224,.281,height-.00093),paper,.00033)
+    box((off,size/2-.006,.00032),(.078,.031,.00064),cover,.00027)
+    if not opened:
+        box((0,0,height),(.233,size,.00069),cover,.00033)
+        box((-.116,0,height/2),(.001,size,height),cover,.00038)
+        return height+.00041
+    # The open folder, graphic abstract of a side elevation and marginal notes.
+    box((-.23,0,.0047),(.233,.304,.0032),cover,.001)
+    box((-.236,.003,.0068),(.195,.265,.0017),graph,.0005,rot=(0,0,.024))
+    box((-.236,-.019,.009),(.196,.22,.002),cover,.0007)
+    with group((.004,0,height+.0007)):
+        box((0,0,0),(.216,.279,.00072),graph,.00032)
+        cuboids([((-.006,.114-y*.005,.00047),(.17-y*.004,.00135,.00016)) for y in range(5)],stencil)
+        sign('F I G .   2    /    P R O F I L E',(-.047,.084,.00059),.0049,serial,ZERO,width=.93)
+        cuboids([((0,y,.0005),(.182,.00053,.00013)) for y in [.123,.076,-.018,-.114]],serial)
+        cuboids([((x,.03,.00045),(.00021,.077,.00009)) for x in np.arange(-.084,.085,.004)]
+                +[((0,y,.00045),(.17,.00021,.00009)) for y in np.arange(-.008,.069,.004)],rule)
+        with group((0,.022,.00068)):
+            for k in [-1,1]:
+                pts=[(0,.03),(.017,.029),(.023,.022),(.032,.02),(.037,.015),(.078,0),(.029,-.008),(.019,-.011),(0,-.011)]
+                cable([(x*k,y,0) for x,y in pts],.00053,iron,False)
+                cable([(.009*k,-.004,0),(.009*k,.011,0),(.022*k,.011,0),(.022*k,-.006,0)],.0003,iron,False)
+            box((0,.005,0),(.0007,.049,.00021),serial)
+        lines=[]
+        for row in range(12):
+            x=-.089
+            while x<.063:
+                w=random.uniform(.006,.028)
+                y=-.035-row*.0051
+                lines.append(((x+w/2,y,.00051),(w,.00126,.00017)))
+                x+=w+.004
+        cuboids(lines,stencil)
+        with group((.019,-.019,.0004),(0,0,-.01)):
+            cuboids([((x,y,.00043),(w,.005,.00014)) for x,y,w in [(-.04,-.026,.062),(-.015,-.051,.142),(.001,-.056,.112),(-.041,-.061,.092),(.016,-.021,.021)]],blackout)
+        sign('ATLAS    /    EXHIBIT COPY',(0,-.125,.00072),.0046,serial,ZERO,font='LiberationMono-Bold')
+        with group((.052,-.099,.00073),(0,0,.158)):
+            sign('RESTRICTED',(0,0,0),.0054,darkred,ZERO)
+            for i in [-1,1]:box((0,.004*i,0),(.043,.00051,.0001),darkred)
+    with group((-.214,.022,.012),(0,0,-.04)):
+        box((0,0,.0003),(.17,.121,.0006),sand,.0005)
+        cuboids([((0,y,.00071),(.153,.00036,.00012)) for y in np.arange(-.045,.051,.0081)],teal)
+        for k in range(3):
+            ring((-.033,0,.001),.033-k*.008,.00049,graphite)
+        for k in range(3):
+            ring((-.033+.021*cos(k*tau/3),.021*sin(k*tau/3),.0015),.005,.00042,inkblue)
+        sign('3 x 120',( .039,.007,.001),.009,inkblue,ZERO,font='LiberationSerif-Italic')
+    return height+.001
+
+def briefing():
+    with group((22.934,5.09,.003)):
+        bench(2.235,1.23,.757,False,col=enamel,mat=table)
+        with group((0,0,.759)):
+            # Seven stacks hold 120 closed folders. The 121st is open.
+            positions=[(-.914,.25),(-.581,.306),(-.245,.302),(.66,.372),(.923,.006),(.569,-.192),(-.866,-.237)]
+            for j,(x,y) in enumerate(positions):
+                angle=[-.19,.018,.033,-.068,.047,.107,-.106][j]
+                with group((x,y,0),(0,0,angle)):
+                    z=.002
+                    for k in range(18 if j==6 else 17):
+                        with group((random.uniform(-.011,.011),random.uniform(-.017,.017),z),(0,0,random.uniform(-.043,.046))):
+                            z+=packet(1+j*17+k)
+            box((-.077,-.233,.0045),(.865,.586,.009),felt,.004)
+            with group((.081,-.269,.011),(0,0,-.083)):packet(121,True)
+            pencil((.244,-.297,.0098),-.222,ochre)
+            pencil((-.312,-.119,.0098),.042,iron)
+            with group((.397,.304,.002),(0,0,1.968)):
+                desk_lamp((0,0,0),(-.346,.544,.004),'ffc78e',10.32,carbon)
+            cable([(.351,.31,.011),(.308,.413,.006),(.424,.596,.013),(.432,.702,-.104),(-.027,.676,-.746),(.755,.96,-.755),(1.86,1.119,-.755)],.0045,wiremat)
+            coaster((-.594,-.184,.001),.94)
+            box((-.532,-.238,.004),(.031,.012,.004),ivory,.001)
+            for x,y in [(-.583,.052),(-.543,.06),(.298,-.122)]:
+                with group((x,y,.012),(0,0,-.412)):
+                    box((0,0,.006),(.033,.014,.013),black,.002)
+                    for side in [-1,1]:
+                        cable([(side*.012,-.01,.004),(side*.018,.014,.003),(side*.011,.021,.004),(side*.008,.018,.015),(side*.012,.007,.017)],.0009,chrome)
+    with group((22.976,4.168,.004),(0,0,pi-.064)):chair(fabric)
+    # Low ceiling lights, a vent and two empty filing cabinets.
+    lighting((22.418,5.283,3.168),14.1,0,'e3f8ff',1.47)
+    lighting((23.174,3.441,3.168),28.2,0,'cdeaff',1.649)
+    prop('security_camera_01',(24.614,7.084,2.717),-.326,height=.241)
+    prop('wall_clock',(22.852,7.235,2.122),height=.321)
+    with group((22.914,7.267,2.896)):vent((0,0,0),1.39,.341,12,slats)
+    for x in [21.439,22.014]:
+        with group((x,6.897,.002)):filing(.568,.729,5,enamel)
+    for x in [21.206,21.287]:tube((x,7.231,.108),(x,7.231,H),.018,slats)
+    with group((24.656,5.95,.002),(0,0,-pi/2)):filing(.546,.637,2,powder)
+    with group((24.662,5.909,.667),(0,0,-pi/2)):handset(black)
+    wallgear(25.11,6.366,.436,-pi/2)
+    box((25.022,6.011,2.143),(.167,.278,.48),steel,.018)
+    box((24.915,6.011,2.192),(.076,.149,.149),graphite,.004)
+    cyl((24.876,6.011,2.192),.052,.062,redline,18,(0,pi/2,0),.008)
+    for y in [6.066,6.204]:tube((25.05,y,2.314),(25.05,y,H),.012,slats)
+    with group((21.934,2.947,1.838),(0,0,pi)):vent((0,0,.626),.711,.289,14)
+    with group((20.858,5.746,1.811),(0,0,pi/2)):
+        label('READING ROOM',(0,0,0),.79,.163,stripe,stencil,.514)
+        label('NO MATERIAL TO BE REMOVED',(0,0,-.162),.79,.143,sand,serial,.294)
+        switch((-.123,0,-.424))
+    lamp((23.567,6.419,2.794),5.3,'93cde3',.496,(22.957,7.382,1.602),sy=.314,spread=1.94)
+# Return grille behind the viewer and an emergency kit near the vestibule.
+    with group((23.49,2.883,.498),(0,0,pi)):
+        box((.192,0,.0),(1.233,.09,.621),panel,.013)
+        vent((.211,-.046,0),1.147,.58,23,enamel)
+        for x in [-.411,.808]:
+            for z in [-.239,.246]:cyl((x,-.053,z),.005,.016,steel,12,FRONT)
+    for x in [23.722,23.953]:
+        tube((x,2.91,.583),(x,2.91,H-.002),.026,steel)
+        for z in [.702,1.177,2.37,3.229]:
+            cyl((x,2.91,z),.034,.057,graphite,24,bevel=.004)
+    with group((24.996,3.804,1.67),(0,0,-pi/2)):
+        box((0,.016,.01),(.541,.196,.681),iron,.022)
+        box((0,-.089,0),(.502,.032,.632),ivory,.008)
+        box((0,-.11,.075),(.201,.008,.063),enamel)
+        box((0,-.115,.075),(.063,.008,.201),enamel)
+        label('FIRST AID',(0,-.108,-.108),.351,.081,ivory,enamel,.701)
+    from equipment import extinguisher
+    extinguisher((24.95,3.312,.006),-pi/2)
+    wallgear(22.411,2.858,1.017,pi)
+    wallgear(25.11,4.316,.443,-pi/2)

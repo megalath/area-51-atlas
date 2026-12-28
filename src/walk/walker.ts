@@ -1,0 +1,219 @@
+import { clamp,delta,rad,type Vector } from '../space.ts'
+import { eye,footing,local,range,world,type Level,type Plan,type Point } from './navigation.ts'
+import { name,stools,places,nearby,type Landmark,type Seat } from './places.ts'
+import type { CameraState } from './renderer'
+
+export type Directions={forward:number,right:number,turn:number,lift:number,sprint:boolean}
+const relax=(n:number,t:number,amount:number)=>Math.abs(n-t)<.0005?t:t+(n-t)*Math.exp(-amount)
+export function input(){
+  return {forward:0,right:0,turn:0,lift:0,sprint:false}
+}
+
+/** Avatar state has no rendering dependency. Controls, click-to-walk and
+ * guided approaches all move on the very same footprint. */
+export class Walker{
+  point:Point={x:0,y:0}
+  yaw=0
+  pitch=0
+  zoom=1
+  torch=false
+  open=false
+  low=false
+  seat?:Seat
+  private standAt?:Point
+  private lamp=0
+  private crouch=0
+  private screen=0
+  private bob=0
+  private pace=0
+  private target?:{yaw:number,pitch:number}
+  private following=false
+  trail:Point[]=[]
+  private rotation=0
+  level:Level
+  plan:Plan
+  onStep?:(surface:'grate'|'sand'|'deck'|'concrete',loudness:number)=>void
+  constructor(id:Landmark,plan:Plan){
+    this.level=places[id].level
+    this.plan=plan
+    this.jump(id,plan)
+  }
+  get place(){return name(this.level,this.point)}
+  get actions(){return nearby(this.level,this.point,this.open,this.seat)}
+  get autopilot(){return !!(this.trail.length||this.target)}
+  get camera():CameraState{
+    const result=eye(this.level,this.point,this.crouch,this.bob)
+    if(this.seat)result.pos[2]=this.seat==='briefing'?1.218:2.82
+    return {...result,yaw:this.yaw,pitch:this.pitch,zoom:this.zoom,torch:this.lamp,screen:result.inside>.2?this.screen:0,grid:this.level==='lower',fade:0}
+  }
+  get context(){return this.level==='work'?'hangar':this.camera.inside>.48?'deck':this.point.x<-17?'playa':'hangar'}
+  jump(id:Landmark,plan:Plan,at?:Point,look?:number){
+    this.clear()
+    const place=places[id]
+    const p=at??place.find
+    const point=plan.nearest(p,2.25)
+    if(!point)throw new Error('The selected position is unavailable')
+    this.point=point
+    this.level=place.level
+    this.plan=plan
+    this.yaw=look??place.yaw
+    this.pitch=at?0:place.pitch
+    this.zoom=1
+    this.seat=undefined
+    this.low=false
+    this.crouch=0
+    this.bob=0
+    this.pace=0
+    if(id==='seat'||id==='briefing')this.sit(id,0)
+  }
+  sit(seat:Seat,index=0){
+    this.clear()
+    this.standAt=this.point
+    this.seat=seat
+    this.point=seat==='briefing'?{...places.briefing.find}:{...stools[index]}
+    this.yaw=seat==='briefing'?0:Math.atan2(-this.point.x,-this.point.y)/rad
+    this.pitch=seat==='briefing'?-25.3:-19.1
+    this.zoom=1
+  }
+  rise(){
+    if(!this.seat)return
+    this.point=this.standAt!
+    this.seat=undefined
+    this.pitch=0
+  }
+  clear(){
+    this.following=false
+    this.target=undefined
+    this.trail=[]
+    this.rotation=0
+  }
+  aim(dx:number,dy:number){
+    this.following=false
+    this.target=undefined
+    this.yaw=delta(this.yaw+dx)
+    this.pitch=clamp(this.pitch+dy,-85,86)
+  }
+  /** Return a point on the floor under the pointer. Walk over the same
+   * height field that the eye uses, then stop at the first safe position. */
+  pick(ray:Vector){
+    const {pos}=this.camera
+    const length=Math.hypot(ray[0],ray[1])
+    if(length<.0005)return null
+    const m=ray[2]/length
+    const cap=this.level==='lower'||this.camera.inside>.9?5.4:12.2
+    if(m>=.14)return null
+    const dir={x:ray[0]/length,y:ray[1]/length}
+    const at=(d:number)=>({x:pos[0]+dir.x*d,y:pos[1]+dir.y*d})
+    let distance=0
+    for(let d=.34;d<=cap;d+=.062){
+      if(pos[2]+m*d<=footing(this.level,at(d)).floor){distance=d;break}
+    }
+    if(!distance&&m>-.048)return null
+    const stop=distance||Math.min(5.21,cap)
+    for(let d=stop;d>.38;d-=.162){
+      const p=at(d)
+      if(this.plan.free(p.x,p.y))return p
+    }
+    return null
+  }
+  route(point:Point,orient?:{yaw:number,pitch:number}){
+    this.rise()
+    const end=this.plan.nearest(point,.59,.027)
+    if(!end)return false
+    const trace=this.plan.path(this.point,end)
+    if(!trace.length)return false
+    this.clear()
+    this.target=orient
+    this.following=!!orient
+    this.trail=trace
+    return true
+  }
+  walkTo(id:Landmark){
+    const d=places[id]
+    return d.level===this.level&&this.route(d.find,{yaw:d.yaw,pitch:d.pitch})
+  }
+  private auto(seconds:number,speed:number){
+    let moved=0
+    while(this.trail.length&&seconds>0){
+      const goal=this.trail[0]
+      const distance=range(this.point,goal)
+      if(distance<=.001){this.point={...goal};this.trail.shift();continue}
+      const yaw=Math.atan2(goal.x-this.point.x,goal.y-this.point.y)/rad
+      let rate=speed
+      if(this.following){
+        const u=local(this.point).u
+        const amount=Math.abs(delta(yaw-this.yaw))
+        const left=delta(yaw-this.yaw)
+        const turn=clamp(left*(1-Math.exp(-seconds*6.5)),-seconds*152,seconds*152)
+        this.yaw=delta(this.yaw+turn)
+        this.pitch=relax(this.pitch,this.level==='bay'&&u>7.88&&u<12.1?6:-5,seconds*3.61)
+        rate*=clamp(1-amount/135,.072,1)
+      }
+      const step=Math.min(distance,seconds*rate)
+      const t=step/distance
+      const q={x:this.point.x+(goal.x-this.point.x)*t,y:this.point.y+(goal.y-this.point.y)*t}
+      if(!this.plan.clear(this.point,q)){
+        // Numerical rounding at a corner can put a smooth segment a few
+        // micrometres into a blocked cell. Replan from the last safe point.
+        const end=this.trail.at(-1)!
+        this.trail=this.plan.path(this.point,end)
+        if(!this.trail.length)this.clear()
+        break
+      }
+      this.point=q
+      moved+=step
+      seconds-=step/rate
+      if(t>=1)this.trail.shift()
+    }
+    return moved
+  }
+  tick(controls:Directions,seconds:number,steady=false){
+    let change=0
+    const {forward,right,turn,lift,sprint}=controls
+    const walking=!!(forward||right)
+    if(walking){this.clear();this.rise()}
+    if(turn||lift){this.aim(turn*seconds*96/this.zoom,lift*seconds*69/this.zoom);change++}
+    const {inside}=this.camera
+    const speed=(sprint?4.18:this.autopilot?2.72:1.973)*(this.low?.52:1)*(1-.515*inside)
+    let moved=0
+    if(walking){
+      const k=seconds*speed/Math.max(1,Math.hypot(forward,right))
+      const c=Math.cos(this.yaw*rad)*k,s=Math.sin(this.yaw*rad)*k
+      moved=this.plan.move(this.point,c*right+s*forward,c*forward-s*right)
+    }else if(this.trail.length){
+      moved=this.auto(seconds,speed)
+    }else if(this.target){
+      const {yaw,pitch}=this.target
+      const q=delta(yaw-this.yaw)
+      this.yaw=delta(this.yaw+clamp(q*(1-Math.exp(-seconds*7.2)),-162*seconds,162*seconds))
+      this.pitch=relax(this.pitch,pitch,6*seconds)
+      this.rotation+=seconds
+      if((Math.abs(q)<.143&&Math.abs(pitch-this.pitch)<.19)||this.rotation>2.2){
+        this.yaw=yaw;this.pitch=pitch
+        this.clear()
+      }
+      change++
+    }
+    if(moved>.0001){
+      change++
+      const prev=Math.floor(this.pace)
+      this.pace+=moved/(inside>.41?.483:.687)
+      if(Math.floor(this.pace)>prev){
+        const zone=this.place
+        const surface=inside>.48?'deck':zone==='Stand 41'||this.level==='gallery'?'grate':this.point.x<-16.7?'sand':'concrete'
+        this.onStep?.(surface,sprint?1:this.low?.38:.73)
+      }
+    }
+    const amp=moved>.0001&&!steady?.019*(1-.4*inside):0
+    const amount=steady?Infinity:seconds
+    const bob=relax(this.bob,amp*Math.sin(this.pace*2*Math.PI),amount*15)
+    const crouch=relax(this.crouch,+this.low,amount*12)
+    const lamp=relax(this.lamp,+this.torch,amount*26)
+    const screen=relax(this.screen,+this.open,amount*7)
+    if(bob!==this.bob||crouch!==this.crouch||lamp!==this.lamp||screen!==this.screen)change++
+    this.bob=bob;this.crouch=crouch;this.lamp=lamp;this.screen=screen
+    return change>0
+  }
+}
+
+export const ladderExit=world(11.712,0)

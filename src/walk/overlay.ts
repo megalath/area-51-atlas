@@ -1,0 +1,249 @@
+import {
+  ArrowLeft,ArrowRight, ArrowUpRight, BadgeCheck, ChevronRight, CircleHelp, Crosshair, DoorOpen, Eye, EyeOff,
+  Flashlight, Footprints, Hand, Map, MapPin, Maximize, Mouse, MousePointer2, Orbit,
+  ScanLine, Volume2, VolumeX, X, type IconNode,
+} from 'lucide'
+import { $, $$, icon, thumbnail, tool } from '../ui'
+import type { Sound } from '../sound'
+import type { Walker } from './walker'
+import { order,places,type Landmark } from './places'
+import { range } from './navigation'
+import { Radar } from './radar'
+
+const button=(name:string,label:string,shape:IconNode,extra='')=>
+  `<button data-w="${name}" class="round glass ${extra}" aria-label="${label}" data-tooltip="${label}">${icon(shape,19)}</button>`
+const touch=()=>matchMedia('(pointer:coarse)').matches
+const guide=[
+  ['Move around','W A S D'],['Look around','← ↑ ↓ →'],['Walk faster','Shift'],['Use nearby object','E'],
+  ['Crouch','C'],['Flashlight','F'],['Sound','V'],['Places','M'],['Hide controls','H'],['Mouse capture','P'],['Return to tour','Esc'],
+]
+
+export function layout(sound:Sound){
+  return `<section class="roam" aria-labelledby="panel-title">
+    <canvas tabindex="0" class="walk-view" aria-label="First-person view. Walk with W A S D and turn with the arrow keys."></canvas>
+    <div class="walk-shade"></div>
+    <div class="walk-top">
+      <div class="walk-back">
+        <button data-act="close" class="round glass" aria-label="Exit walk" data-tooltip="Exit walk">${icon(ArrowLeft,20)}</button>
+        <div><p class="mono">${icon(Footprints,14)}Free walk</p><h2 id="panel-title">S-4</h2></div>
+      </div>
+      <div class="walk-actions">
+        ${button('light','Flashlight · F',Flashlight)}
+        ${tool('audio',sound.enabled?'Mute sound':'Enable sound',sound.enabled?Volume2:VolumeX)}
+        ${button('capture','Capture mouse · P',Crosshair)}
+        ${button('controls','Walking controls',CircleHelp)}
+        ${tool('full','Full screen',Maximize)}
+      </div>
+    </div>
+    <div class="roam-heading" aria-hidden="true">
+      <div></div><b></b><i></i>
+    </div>
+    <span aria-hidden="true" class="cross-dot"></span>
+    <button class="walk-overview glass" data-w="destinations" aria-label="Open walking map">
+      <canvas class="mini-map"></canvas><span>${icon(MapPin,14)} Places</span>
+    </button>
+    <div class="stick" aria-label="Joystick" role="group">
+      ${[0,90,180,270].map(a=>`<i style="--angle:${a}deg">${icon(ChevronRight,17)}</i>`).join('')}
+      <span></span>
+    </div>
+    <div class="walk-next">
+      <div class="vicinity"></div>
+      <nav class="walk-switch glass" aria-label="Walking tools">
+        <button data-w="destinations">${icon(Map,17)} Places</button>
+        <button data-w="panorama">${icon(Orbit,18)} <span>360° view</span></button>
+        <button data-w="quiet" aria-label="Hide controls" data-tooltip="Hide controls · H">${icon(EyeOff,17)}</button>
+      </nav>
+    </div>
+    <button class="walk-reminder" data-w="controls" aria-label="Show movement controls">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
+      <span>${icon(Mouse,16)} Drag to look · Click to walk</span>
+    </button>
+    <span class="walk-tip">Drag to look · Tap to walk</span>
+    ${button('quiet','Show controls',Eye,'bring-back')}
+    <div class="walk-toast glass" role="status"></div>
+    <div class="walk-veil"></div>
+    <div class="walk-pending" role="status"><span></span><b>Preparing the hangar</b></div>
+    <div class="local-sheet" hidden></div>
+  </section>`
+}
+
+function controls(){
+  return `<p class="walk-copy">Drag to look around. ${touch()?'Move with the thumbstick or tap the floor.':'Use the keys or click the floor to walk there.'} You’ll crouch automatically in low passages.</p>
+    <div class="walk-list">
+      <div>${icon(Footprints)} Follow the yellow stairs at the rim to board the Sport Model.</div>
+      <div>${icon(DoorOpen)} Approach a door marked LAB to enter the corridor. A prompt appears when you’re close.</div>
+      <div>${icon(touch()?Hand:MousePointer2)} ${touch()?'Pinch to zoom in.':'Scroll to zoom in. Press P to look with the mouse without dragging.'}</div>
+    </div>
+    <p class="walk-copy">This route interprets Bob Lazar’s account of S-4. The building layout, neighboring craft and connections between rooms are illustrative.</p>
+    ${touch()?'':`<div class="walk-keys">${guide.map(([label,keys])=>`<div><span>${label}</span><b>${keys.split(' ').map(k=>`<kbd>${k}</kbd>`).join('')}</b></div>`).join('')}</div>`}
+    <button class="walk-return" data-w="resume">Resume walk ${icon(ArrowRight,17)}</button>`
+}
+
+function info(){
+  return `<p class="walk-copy">Lazar described red lines between bays and said his view of the neighboring discs was fleeting. He recalled a fluted shape and a thin disc resting on edge, with a hole near the rim.</p>
+    <p class="walk-copy">The artist’s interpretation continues beyond this point. The profiles, damage, dimensions and rooms are conjectural. You can explore both bays.</p>
+    <button class="walk-return" data-w="resume">Continue ${icon(ArrowRight,17)}</button>`
+}
+
+export function closest(walker:Walker):Landmark{
+  let found:Landmark='hangar'
+  let d=Infinity
+  for(const id of order){
+    const item=places[id]
+    if(walker.level!==item.level)continue
+    const distance=range(item.find,walker.point)
+    if(distance<d){found=id;d=distance}
+  }
+  return found
+}
+
+function placesList(walker:Walker){
+  const near=closest(walker)
+  const indices=[0,6,8,13,15]
+  const names=['Papoose & hangar 01','Other bays · interpretation','Corridor & workrooms','Boarding','Inside the Sport Model']
+  return `<p class="walk-copy">Pick a starting point, then explore on foot.</p>
+    <div class="walk-listing">${order.map((id,i)=>{
+      const {title,station}=places[id]
+      const group=indices.indexOf(i)
+      const special=id==='fluted'||id==='thin'
+      return `${group>=0?`<h4 class="mono">${names[group]}</h4>`:''}
+        <button data-w="goto-${id}" ${id===near?'aria-current="location"':''}>
+          ${special?`<span class="disc-mark ${id}">${icon(Orbit,24)}</span>`:thumbnail(station)}
+          <span>${title}</span>${id===near?icon(MapPin,16):icon(ArrowUpRight,16)}
+        </button>`
+    }).join('')}</div>`
+}
+
+function reader(){
+  return `<p class="walk-copy">Lazar described having his hand measured at a security station. Try the illustrated reader. It uses a drawn outline and collects no biometric data.</p>
+  <button class="scan-plate" data-w="scan" aria-label="Run simulated hand scan">
+    <svg viewBox="0 0 272 217" class="scan-hand" fill="none" stroke-linejoin="round" stroke-width="2">
+      <path d="M94 213C93 179 64 154 54 136L32 105C24 89 40 82 53 96L82 124C84 124 85 120 85 114L70 43C69 26 87 23 92 39L106 96L106 19C107 4 126 4 128 19L132 90L143 17C146 3 165 8 164 23L158 95L178 40C184 24 204 31 198 49L182 115C175 148 172 162 161 179L157 213" fill="currentColor" fill-opacity=".15" stroke="currentColor"/>
+      ${[[75,126],[99,77],[134,67],[167,87],[191,112]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="currentColor" stroke="#091218"/>`).join('')}
+    </svg>
+    <span></span><b class="mono">${icon(ScanLine,19)} Simulate scan</b>
+  </button>
+  <div class="scan-result" hidden>
+    <div class="badge-paper">
+      <i>★</i><span></span><strong>VISITOR</strong><small>S-4 &nbsp; · &nbsp; EXHIBIT</small>
+    </div>
+    <p>${icon(BadgeCheck,19)} Check-in complete</p>
+    <button class="walk-return" data-w="follow-lab">Walk to the lab ${icon(ArrowRight,17)}</button>
+  </div>`
+}
+
+export class Overlay{
+  el:HTMLElement
+  pad:HTMLElement
+  sheet:HTMLElement
+  private radar:Radar
+  private toastTimer=0
+  private last=''
+  private mode=''
+  private status=''
+  private title=''
+  private heading:HTMLElement
+  private sheetSource?:HTMLElement
+  constructor(private root:HTMLDialogElement,private signal:AbortSignal){
+    this.el=$('.roam',root)
+    this.pad=$('.stick',root)
+    this.sheet=$('.local-sheet',root)
+    this.radar=new Radar($('.mini-map',root))
+    this.heading=$('.roam-heading div',root)
+    this.heading.innerHTML=Array.from({length:181},(_,i)=>{
+      const a=(i+36)%72
+      return `<i ${a%3?'':'class="major"'}>${a%9?'':`<span>${['N','NE','E','SE','S','SW','W','NW'][a/9]}</span>`}</i>`
+    }).join('')
+    signal.addEventListener('abort',()=>clearTimeout(this.toastTimer),{once:true})
+    if(!('requestPointerLock' in HTMLCanvasElement.prototype))$('[data-w=capture]',root).hidden=true
+  }
+  get paused(){return !this.sheet.hidden}
+  get quiet(){return this.el.classList.contains('muted-hud')}
+  hide(){
+    const night=this.el.classList.toggle('muted-hud')
+    if(!night) $('.walk-view',this.el).focus({preventScroll:true})
+  }
+  say(message:string,ms=3000){
+    const toast=$('.walk-toast',this.el)
+    toast.textContent=message
+    toast.classList.add('shown')
+    clearTimeout(this.toastTimer)
+    this.toastTimer=window.setTimeout(()=>toast.classList.remove('shown'),ms)
+  }
+  loading(text=''){
+    this.el.classList.toggle('waiting',!!text)
+    $('.walk-pending b',this.el).textContent=text
+  }
+  update(walker:Walker,force=false){
+    const name=walker.place
+    if(this.title!==name){
+      this.title=name
+      $('#panel-title',this.root).textContent=name
+    }
+    if(this.quiet)return
+    const heading=((walker.yaw%360)+360)%360
+    this.heading.style.transform='translateX('+(-((heading/5+36)*12+6))+'px)'
+    const screen=(this.heading.nextElementSibling as HTMLElement)
+    screen.textContent=String(Math.round(heading)%360).padStart(3,'0')+'°'
+    const cue=walker.autopilot?[{label:'Stop walking',do:'stop'}]:walker.actions
+    const signature=cue.map(item=>item.label).join('-')
+    if(force||this.last!==signature){
+      this.last=signature
+      $('.vicinity',this.el).innerHTML=cue.map(({label},i)=>`<button class="glass" data-w="action-${i}">
+        ${i?'':`<kbd>E</kbd><i>${icon(ArrowUpRight,16,2.6)}</i>`}<span>${label}</span></button>`).join('')
+    }
+    const lamp=$('[data-w=light]',this.el)
+    if(lamp.ariaPressed!==String(walker.torch))lamp.ariaPressed=String(walker.torch)
+    const coords=[walker.point.x.toFixed(2),walker.point.y.toFixed(2),heading.toFixed(1),walker.level,walker.trail.length,walker.zoom].join()
+    if(force||this.status!==coords){
+      this.status=coords
+      this.radar.update(walker)
+    }
+  }
+  popup(key:string,walker:Walker){
+    const header=key==='destinations'?'Walking locations':key==='controls'?'How to walk':key==='boundary'?'Across the red lines':'Hand reader'
+    this.mode=key
+    this.sheetSource=(document.activeElement as HTMLElement)
+    const body=key==='destinations'?placesList(walker):key==='controls'?controls():key==='boundary'?info():reader()
+    this.sheet.innerHTML=`<div class="walk-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <div class="drawer-header"><h3 id="drawer-title">${header}</h3>${button('resume','Back to walk',X)}</div>
+      <div class="drawer-body">${body}</div>
+    </div>`
+    this.sheet.hidden=false
+    for(const item of $$(':scope > *',this.el))item.inert=item!==this.sheet
+    $('[data-w=resume]',this.sheet).focus({preventScroll:true})
+    if(key==='destinations')$('[aria-current]',this.sheet)?.scrollIntoView({block:'nearest'})
+  }
+  scan(){
+    const plate=$<HTMLButtonElement>('.scan-plate',this.sheet)
+    if(!plate||plate.disabled)return
+    plate.disabled=true
+    plate.classList.add('scanning')
+    $('b',plate).textContent='Measuring'
+    window.setTimeout(()=>{
+      if(this.signal.aborted||!plate.isConnected||this.mode!=='reader')return
+      plate.hidden=true
+      $('.scan-result',this.sheet).hidden=false
+      $('[data-w=follow-lab]',this.sheet).focus({preventScroll:true})
+    },matchMedia('(prefers-reduced-motion:reduce)').matches?100:1520)
+  }
+  close(){
+    if(this.sheet.hidden)return
+    this.mode=''
+    this.sheet.hidden=true
+    this.sheet.replaceChildren()
+    for(const item of $$(':scope > *',this.el))item.inert=false
+    const focus=this.sheetSource
+    if(focus?.isConnected&&this.el.contains(focus))focus.focus({preventScroll:true})
+    else $('.walk-view',this.el).focus({preventScroll:true})
+  }
+  failed(){
+    this.loading('')
+    this.el.classList.add('failed')
+    this.el.innerHTML=`<div class="walk-fail glass"><h2 id="panel-title">Walking view unavailable</h2>
+      <p>Free movement requires WebGL 2 and the 3D set. You can still visit every stop in the panoramic tour.</p>
+      <button class="walk-return" data-act="close">Return to the tour ${icon(ArrowRight,17)}</button>
+      <button class="walk-retry" data-act="walk">Try again</button></div>`
+    $('button',this.el).focus()
+  }
+}

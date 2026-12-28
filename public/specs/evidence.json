@@ -1,0 +1,1538 @@
+{
+  "checked": "28 December 2026",
+  "scope": "The archive traces published claims about the site and the disc. A citation identifies where a detail came from. It cannot establish that Lazar worked at S-4 or that the craft existed.",
+  "reading": [
+    {
+      "name": "Which film?",
+      "copy": "The likely match is Luigi Vendittelli’s S4: The Bob Lazar Story, which the project advertises on Amazon Video. Jeremy Corbell’s Bob Lazar: Area 51 & Flying Saucers is another possibility. The atlas uses public project pages, interviews and sketch previews. No paid feature, account library, movie frame, soundtrack or production mesh was used.",
+      "refs": [
+        "FILM",
+        "COR",
+        "J26",
+        "SK"
+      ]
+    },
+    {
+      "name": "Primary and secondary material",
+      "copy": "A public drawing can describe a shape without fixing its dimensions. For recollections we favor dated interviews and explicit corrections. Several early sources are third-party transcripts or summaries. A searchable transcript can misidentify a speaker. Times and page numbers serve as finding aids.",
+      "refs": [
+        "K13",
+        "K21",
+        "K89",
+        "G89",
+        "L91",
+        "J19",
+        "J26"
+      ]
+    },
+    {
+      "name": "Six film interviews",
+      "copy": "The Project Web index groups six transcripts from work on film projects. It gives no recording date for each. We separated answers attributed to Lazar from ideas floated by the interviewers. Tapes 1, 2, 3 and 5 inform the scenery. A separate calendar transcript continues tape 6 into tape 7. The speakers disagree over dates and identify gaps.",
+      "refs": [
+        "TX",
+        "T1",
+        "T2",
+        "T3",
+        "T4",
+        "T5",
+        "T6",
+        "CAL"
+      ]
+    },
+    {
+      "name": "One source can appear many times",
+      "copy": "John Andrews used interviews to inform a kit. JFI credits Lazar as a contributor, and several later pages repeat the JFI material. We group those versions together. Repetition of a figure does not make it independently measured.",
+      "refs": [
+        "A90",
+        "JFI",
+        "DP",
+        "SM",
+        "COMP"
+      ]
+    },
+    {
+      "name": "How to read the numbers",
+      "copy": "The atlas uses one metre per world unit. Conversions use 0.3048 m per foot and 0.0254 m per inch. Extra decimal places preserve a calculation. They add no precision to a recollection. Public terrain data supplies a distant skyline. Local positions and travel links are fictional.",
+      "refs": [
+        "DEM",
+        "ENG",
+        "A90",
+        "DP"
+      ]
+    },
+    {
+      "name": "Limits of the archive",
+      "copy": "The reviewed sources include public technical records, early reporting, later retellings and criticism. The CIA acknowledges the test programs at Groom Lake and rejects the saucer claim. No authenticated room survey or demonstration of the reported propulsion was identified. Published speculation about alternatives also remains unverified.",
+      "refs": [
+        "CIA",
+        "NS",
+        "CRIT",
+        "RSC"
+      ]
+    },
+    {
+      "name": "Further reading",
+      "copy": "The publisher lists Lazar’s memoir Dreamland. The retail listing identifies a book for further reading. This audit does not claim to cover the complete book, every interview or private material.",
+      "refs": [
+        "BOOK"
+      ]
+    }
+  ],
+  "meanings": {
+    "Record": "From a public historical, technical or scientific record.",
+    "Account": "An attributed observation or recollection. The event remains unverified.",
+    "Archive": "An earlier drawing, reconstruction or compilation. Its figures may come from the same account.",
+    "Design": "A choice made for this model, including proportions inferred from the accounts."
+  },
+  "specs": [
+    {
+      "number": "01",
+      "slug": "facility",
+      "title": "Groom Lake & S-4",
+      "summary": "Two dry lakes, two different kinds of evidence. Declassified histories describe a test airfield at Groom Lake. The hillside facility near Papoose Lake is a reconstruction of Bob Lazar’s story. No authenticated plan for that facility was identified.",
+      "cover": "papoose",
+      "metrics": [
+        {
+          "name": "First tests",
+          "value": "1955"
+        },
+        {
+          "name": "S-4 account",
+          "value": "1988–89"
+        },
+        {
+          "name": "Reported bays",
+          "value": "9"
+        }
+      ],
+      "topics": [
+        {
+          "id": "history",
+          "name": "The test airfield",
+          "stop": "angel",
+          "lead": "The tour changes decades at Groom Lake. Aircraft from the 1950s and 1960s appear in separate scenes from the later employee shuttle.",
+          "fields": [
+            {
+              "origin": "Record",
+              "feature": "Groom Lake",
+              "value": "1955 · U-2",
+              "detail": "The CIA history describes a dry lake with an old strip nearby. On August 1 a fast taxi test turned into an unintended hop. The same chapter dates the first planned flight to August 4. See chapter 2, pp. 56–57 and 69–70.",
+              "refs": [
+                "C2",
+                "U341",
+                "CIA"
+              ]
+            },
+            {
+              "origin": "Design",
+              "feature": "Early U-2",
+              "value": "24.38 m span",
+              "detail": "The model uses an 80 ft span and 49 ft 7 in length. A grouped A/C/D table adds two inches to the span. A Lockheed photo shows a metallic finish and tail number 001. Its host dates the hop to July 29. We follow the CIA chronology.",
+              "refs": [
+                "U2",
+                "C2",
+                "U2A",
+                "U2B",
+                "U2P"
+              ]
+            },
+            {
+              "origin": "Record",
+              "feature": "Runway expansion",
+              "value": "8,500 × 150 ft",
+              "detail": "The 1960 strip measured roughly 2,591 × 45.7 m. The CIA history describes six staggered concrete strips, with the long joints running down the runway. These figures refer to the historical runway.",
+              "refs": [
+                "C6"
+              ]
+            },
+            {
+              "origin": "Record",
+              "feature": "Hangar provenance",
+              "value": "3 Navy buildings",
+              "detail": "Three surplus hangars were moved and reassembled for the expansion. This figure applies to Groom Lake in the OXCART era. It has no bearing on the reported number of S-4 bays.",
+              "refs": [
+                "C6"
+              ]
+            },
+            {
+              "origin": "Design",
+              "feature": "A-12 silhouette",
+              "value": "30.96 × 16.94 m",
+              "detail": "We used 101 ft 7 in length, 55 ft 7 in span and 18 ft 6 in height. Another table adds eight inches to the length. The black finish belongs to the later aircraft. CIA records separate the April 26, 1962 flight from the official one on April 30.",
+              "refs": [
+                "A12",
+                "A12B",
+                "OX",
+                "NASA",
+                "C6",
+                "A12M",
+                "A12D",
+                "A12P"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "transit",
+          "name": "From the flight line",
+          "stop": "groom",
+          "lead": "An established employee air service makes a convincing starting point for the narrative. Its existence cannot verify an individual’s movements or employment.",
+          "fields": [
+            {
+              "origin": "Record",
+              "feature": "Air service",
+              "value": "Several eras",
+              "detail": "CIA records describe a Burbank shuttle and the transport of work crews. Aircraft observers report EG&G acquiring a first 737 in 1980. These are distinct periods.",
+              "refs": [
+                "CIA",
+                "C6",
+                "JAN"
+              ]
+            },
+            {
+              "origin": "Design",
+              "feature": "Janet airframe",
+              "value": "30.53 × 28.35 m",
+              "detail": "Lazar compared the plane to a 727. We chose the red-striped 737-200 from the history of the operator. Length and span follow Boeing’s general arrangement. The exhibit assigns no specific flight or registration.",
+              "refs": [
+                "B73",
+                "JAN",
+                "T1"
+              ]
+            },
+            {
+              "origin": "Design",
+              "feature": "Air stairs",
+              "value": "2.57 m sill",
+              "detail": "Boeing’s range for the forward entry spans 2.46–2.62 m with loading. The opening is 1.83 m high and centered 5.03 m behind the nose. A freestanding stair and a suggested galley make the scale visible.",
+              "refs": [
+                "B73"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Staff bus",
+              "value": "Navy Blue Bird",
+              "detail": "Lazar recalled sitting at the back of a school bus. The side windows were painted over, with a view only through the front. He described a dirt road and a small entrance around a corner. The upholstery and view are our design.",
+              "refs": [
+                "T1",
+                "K21",
+                "G89",
+                "DR",
+                "DIS"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Chronology",
+              "value": "December 1988",
+              "detail": "Reviewing a calendar with Gene Huff, Lazar tentatively placed the Groom trip on December 6 and distinguished a second trip before Christmas. The short trip through the tour combines more than one visit.",
+              "refs": [
+                "CAL",
+                "TX",
+                "T1"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Distance to S-4",
+              "value": "10–15 miles",
+              "detail": "In the Knapp interview Lazar estimated roughly 16–24 km from Groom. The archive describes a 15-mile ride. The tour cuts between two places without prescribing a road or setting the buildings at claimed coordinates.",
+              "refs": [
+                "K89",
+                "DR",
+                "J19"
+              ]
+            },
+            {
+              "origin": "Design",
+              "feature": "Terrain",
+              "value": "USGS 3DEP",
+              "detail": "One arc-second elevation grids inform the skyline. A scaled horizon compresses distance and exaggerates height. All foreground cuts, cliffs and buildings are authored scenery. This is a scenic model with no surveying accuracy.",
+              "refs": [
+                "DEM",
+                "BASE"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hillside",
+          "name": "The hillside doors",
+          "stop": "court",
+          "lead": "The exterior drawing informed the silhouette. The sizes below let the disc clear the opening while leaving room for work platforms.",
+          "fields": [
+            {
+              "origin": "Account",
+              "feature": "Disposition",
+              "value": "9 craft",
+              "detail": "Lazar said he handled one of nine vehicles and saw others briefly through an opening. Andrews and JFI describe a line of nine bays. Only the Sport Model receives a detailed interior.",
+              "refs": [
+                "J19",
+                "J26",
+                "A90",
+                "FP",
+                "T2"
+              ]
+            },
+            {
+              "origin": "Archive",
+              "feature": "Camouflage",
+              "value": "Sloped, segmented",
+              "detail": "Lazar said the door was coated in dry lake dirt and unconvincing at ground level. In tape 2 he described equal bays. The 2026 discussion suggests a wider end bay. Andrews describes a roll-up mechanism.",
+              "refs": [
+                "T1",
+                "T2",
+                "BASE",
+                "A90",
+                "FP",
+                "J26"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Door slope",
+              "value": "About 60°",
+              "detail": "At 46:40 in the 1991 presentation Lazar describes nine doors at roughly 60 degrees. The transcript gives no explicit baseline. The model takes the angle from the horizontal and leans the door back toward the slope.",
+              "refs": [
+                "L91",
+                "BASE"
+              ]
+            },
+            {
+              "origin": "Design",
+              "feature": "Open portal",
+              "value": "22.72 × 7.76 m",
+              "detail": "Clear width by approximate clear height. Centering a 15.85 m disc leaves about 3.44 m at each side. The top pin clears the lintel by about 2.49 m. The working door is shown raised.",
+              "refs": [
+                "BASE",
+                "DP"
+              ]
+            },
+            {
+              "origin": "Design",
+              "feature": "Other doors",
+              "value": "20.96 m wide",
+              "detail": "The remaining eight faces lean 28.8° from vertical, about 61.2° from level. They have horizontal joints and a granular finish. The first opening is wider in this design. The survey-like precision describes our mesh only.",
+              "refs": [
+                "FP",
+                "J26"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Two entrances",
+              "value": "Steel door and bay",
+              "detail": "Lazar recalled usually using a double door, with a glimpse of the disc on a day the bay stood open. The archive puts the smaller entrance at the end of the row. Both episodes inform the route.",
+              "refs": [
+                "J19",
+                "ENTRY",
+                "DR"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bay",
+          "name": "Inside bay 01",
+          "stop": "hangar",
+          "lead": "The main bay is an exhibit set built in metres around the craft. No reliable measurements for the room, shutter, crane travel or gallery turned up in the reviewed material.",
+          "fields": [
+            {
+              "origin": "Design",
+              "feature": "Envelope",
+              "value": "33.6 × 36 × 12.6 m",
+              "detail": "The first two dimensions describe the floor rectangle, the third the roof datum. Repeating the bay every 36 m suggests depth through the partitions. Only near spaces have detailed equipment.",
+              "refs": [
+                "A90",
+                "FP"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Work stand",
+              "value": "41",
+              "detail": "Andrews recorded yellow portable stairs, a white circle and the black number 41. JFI extends the marking to equipment. Lazar also described it at 47:38 in 1991. The wheeled platform is 1.81 m high here. Its placement is inferred.",
+              "refs": [
+                "L91",
+                "A90",
+                "FP"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Overhead gantry",
+              "value": "20,000 lb",
+              "detail": "At 47:16 Lazar gives this rating and mentions equipment with an X-ray emblem. The scene marks the bridge 10 U.S. tons, equivalent to about 9.07 metric tonnes. A hoist rating supplies no reliable mass for the craft.",
+              "refs": [
+                "L91",
+                "FP"
+              ]
+            },
+            {
+              "origin": "Design",
+              "feature": "Gallery",
+              "value": "4.57 m deck",
+              "detail": "Painted concrete, work lights and shop tools follow Andrews. The catwalk, grilles, cable trays, floor text, numbered partitions and equipment locations supply scale and a second line of sight.",
+              "refs": [
+                "A90",
+                "FP"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "First glimpse",
+              "value": "January 1989?",
+              "detail": "In the calendar discussion Lazar tentatively dates seeing the disc to January 16. He distinguishes entering through a hangar door from the usual office entrance. His February dates remain unresolved.",
+              "refs": [
+                "CAL",
+                "T2",
+                "T1"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Boundary",
+              "value": "Red floor lines",
+              "detail": "In tape 2 Lazar recalled a line on the far side of the disc. He said he could see down the row when the internal doors opened. The widths and positions of the red markings here are inferred.",
+              "refs": [
+                "T2",
+                "A90"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Other silhouettes",
+              "value": "Two glimpses",
+              "detail": "Descriptions of a fluted form and a thin pierced disc inspired the neighboring outlines. The number of flutes, orientation, diameter and apparent damage are speculative. The other bays remain concealed.",
+              "refs": [
+                "T2",
+                "K13",
+                "J19",
+                "J26"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "rooms",
+          "name": "Corridor and workrooms",
+          "stop": "lab",
+          "lead": "Accounts distinguish workbench demonstrations, visits to the craft and information in briefings. The rooms preserve that distinction.",
+          "fields": [
+            {
+              "origin": "Archive",
+              "feature": "Entry sequence",
+              "value": "Desk and reader",
+              "detail": "The JFI description places a desk, a hand reader and a long corridor in sequence. Lazar recalled a hand outline, pins on glass and a light above at 2:01:07 in 2019. A 1972 evaluation establishes the period technology. It cannot confirm this site or Lazar’s account of bone measurement.",
+              "refs": [
+                "ENTRY",
+                "J19",
+                "ID72",
+                "HG",
+                "ID80"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Corridor",
+              "value": "Two greens",
+              "detail": "He compared the concrete passage with an old school. A dark green lower section meets a lighter green above. He also mentioned metal doors. The room order, passage length and signs are exhibit choices.",
+              "refs": [
+                "T1",
+                "ENTRY"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Badge",
+              "value": "Two blue stripes",
+              "detail": "Lazar described a white badge with two blue diagonal stripes at upper left, a star punch and a dark blue reverse. The visitor card is an original display prop. The tour uses no identifying data.",
+              "refs": [
+                "G89",
+                "L91"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Propulsion bench",
+              "value": "Two researchers",
+              "detail": "Lazar described working with a colleague he called Barry and experiencing a force near a dome. At 1:36:52 in 2026, he distinguished this object from the one in the craft. The bench layout is our design. No such effect has been established.",
+              "refs": [
+                "J19",
+                "K89",
+                "FP",
+                "J26"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Lab details",
+              "value": "Separate tables",
+              "detail": "Tape 5 places one cylindrical unit on a rear table. Tape 3 describes a golf ball deflecting above the dome and striking a suspended ceiling tile. The golf ball on the mat refers to that story.",
+              "refs": [
+                "T5",
+                "T3",
+                "T2"
+              ]
+            },
+            {
+              "origin": "Archive",
+              "feature": "Wall art",
+              "value": "Lab humor",
+              "detail": "Andrews described posters that joked about the visitors. Lazar mentions a poster around 16:52 in 2026. The typography and composition here are original. The tools establish period and human scale.",
+              "refs": [
+                "A90",
+                "J26"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Briefing room",
+              "value": "121 folders",
+              "detail": "Tapes 1 and 5 specify 121. JFI rounds this to about 120. Lazar described thin, untitled navy folders made available in stages. The exhibit shows the full set together, with a page and redactions invented for the tour.",
+              "refs": [
+                "T1",
+                "T5",
+                "FP",
+                "J19",
+                "K89"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flight",
+          "name": "The hover account",
+          "stop": "papoose",
+          "lead": "Select the test flight, pause during lift and switch years. The timing, lateral distance, maximum height, shadows and sound design illustrate two accounts. There is no telemetry.",
+          "fields": [
+            {
+              "origin": "Account",
+              "feature": "Early cutoff",
+              "value": "20–30 ft",
+              "detail": "In the November 13, 1989 KLAS transcript, Lazar described a bluish underside and a hiss during lift. He put the end of the hiss at roughly 6.10–9.14 m. The account describes only a few moves.",
+              "refs": [
+                "K13"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Later cutoff",
+              "value": "5–10 ft or less",
+              "detail": "At about 43 minutes in 2019 he placed the disappearance of the hiss and glow at roughly 1.52–3.05 m, possibly lower. He recalled a hover, short lateral movements and a landing.",
+              "refs": [
+                "J19"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Flight in tape 2",
+              "value": "Twilight",
+              "detail": "He described a slow rise, a correction, a tilt during sideways motion and very little dust. He estimated a couple of minutes for the flight and could not say how the disc reached the apron.",
+              "refs": [
+                "T2"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Distant sightings",
+              "value": "March 22 and 29",
+              "detail": "The calendar discussion mentions two evenings spent watching from a distance in March 1989. Neither is the close view out of the hangar. The tour stages only the short hover described in the interviews.",
+              "refs": [
+                "CAL",
+                "T2",
+                "J19"
+              ]
+            },
+            {
+              "origin": "Design",
+              "feature": "Illustration",
+              "value": "23 seconds",
+              "detail": "Our model rises 9.38 m and moves about 4.35 m to either side. The selected account changes the fade over its interval. Both versions couple glow to sound for comparison. The largest tilt is 3.26° in this animation. No angle was reported.",
+              "refs": [
+                "K13",
+                "J19",
+                "T2"
+              ]
+            },
+            {
+              "origin": "Design",
+              "feature": "Viewpoints",
+              "value": "Three viewpoints",
+              "detail": "The drawing looks toward the doors. JFI describes a view from inside. The south apron shows the tilt from the side. All three views share one path and clock. Only the hangar angle represents a claimed vantage point.",
+              "refs": [
+                "BASE",
+                "CAT",
+                "FP",
+                "T2"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": "02",
+      "slug": "sport-model",
+      "title": "The Sport Model",
+      "summary": "Lazar said he entered the craft once. He later estimated its size with model designer John Andrews. This guide separates his recollections from dimensions printed in later accounts and from measurements of the atlas model.",
+      "cover": "hangar",
+      "metrics": [
+        {
+          "name": "Diameter",
+          "value": "52 ft"
+        },
+        {
+          "name": "Crown height",
+          "value": "16 ft"
+        },
+        {
+          "name": "Levels",
+          "value": "3"
+        }
+      ],
+      "topics": [
+        {
+          "id": "scale",
+          "name": "Choosing a scale",
+          "stop": "gallery",
+          "lead": "Width is the strongest dimensional clue. There is a named estimation method and a matching scale kit. Both derive from the same witness, and neither amounts to a physical measurement.",
+          "fields": [
+            {
+              "origin": "Account",
+              "feature": "Working diameter",
+              "value": "52 ft · 15.8496 m",
+              "detail": "At 35:18 in the 2019 conversation, Lazar explains that he and Andrews compared remembered objects of known size. He calls their answer a reasonable guess. A 13-inch kit at 1:48 implies 624 inches, or 52 feet.",
+              "refs": [
+                "J19",
+                "A90"
+              ]
+            },
+            {
+              "origin": "Archive",
+              "feature": "Alternate diameter",
+              "value": "52 ft 9 in · 16.0782 m",
+              "detail": "The JFI archive gives a more precise figure. A later reprint shares that lineage. The difference is 9 inches, 0.2286 m or about 1.44% of our chosen diameter. The figures have not been averaged.",
+              "refs": [
+                "DP",
+                "SM",
+                "COMP"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "1991 presentation",
+              "value": "40 ft · 12.192 m",
+              "detail": "At 40:50 the transcript names the Sport Model and gives this width, a full 12 feet less than the 2019 estimate. A separate published reconstruction highlights the same discrepancy. This is a change in the story, well beyond rounding.",
+              "refs": [
+                "L91",
+                "NOM",
+                "J19"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Earlier estimate",
+              "value": "30 to 40 ft",
+              "detail": "Lazar recalled revising 30 ft to about 50 ft in tape 2. In December 1989 he mentioned the mid-30s to 40 ft in a discussion about several vehicles. We use the later estimate specific to this disc.",
+              "refs": [
+                "G89",
+                "T2",
+                "J19"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Nominal height",
+              "value": "16 ft · 4.8768 m",
+              "detail": "The 1991 transcript and JFI agree on the height without identifying its endpoints. The atlas applies it from the floor to the crown. A small projecting tip is modeled separately.",
+              "refs": [
+                "L91",
+                "DP",
+                "BASE",
+                "SM"
+              ]
+            },
+            {
+              "origin": "Design",
+              "feature": "Model envelope",
+              "value": "15.85 × 5.27 m",
+              "detail": "The body has a 7.9248 m radius. Its lip is 1.872 m above the floor, and the tip reaches 5.266 m. The floor of the middle deck is at 1.82 m. These exact coordinates serve the renderer.",
+              "refs": [
+                "SK",
+                "ENG",
+                "BASE"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "skin",
+          "name": "Hull and opening",
+          "stop": "stairs",
+          "lead": "Seen from the floor, the disc rests on its underside. The smooth finish, crown and little flag are clues a visitor can check from several different angles.",
+          "fields": [
+            {
+              "origin": "Account",
+              "feature": "Finish",
+              "value": "Pale metal",
+              "detail": "Accounts compare the exterior to unpolished stainless steel or aluminum. A smooth, continuous surface with few visible joints guides the shape. The choice of a slightly rough, reflective shader implies no actual material identification.",
+              "refs": [
+                "A90",
+                "L91",
+                "DP",
+                "J19",
+                "J26"
+              ]
+            },
+            {
+              "origin": "Design",
+              "feature": "Crown",
+              "value": "6 dark panels",
+              "detail": "A black band circles a stepped shoulder. Six near-square patches are distributed evenly on the raised portion. Their count and position are interpretive. Lazar speculated about sensors and did not describe looking out through them.",
+              "refs": [
+                "G89",
+                "BASE",
+                "J19",
+                "J26"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Flag",
+              "value": "Reversed canton",
+              "detail": "Lazar recalled a small American flag when he first passed the disc. In the 2026 discussion Vendittelli described a reversed canton. It is on the viewer’s right here. We infer neither a direction of flight nor an origin from it.",
+              "refs": [
+                "J19",
+                "J26",
+                "A90"
+              ]
+            },
+            {
+              "origin": "Design",
+              "feature": "Opening",
+              "value": "About 1.38 m wide",
+              "detail": "The side opening wraps over the lip. Lazar said the hatch had been removed. The missing cover, curvature at the sides and low crouching approach are inferred from that account. No hinge or seal design is known.",
+              "refs": [
+                "G89",
+                "L91",
+                "DP",
+                "J26"
+              ]
+            },
+            {
+              "origin": "Design",
+              "feature": "Resting pose",
+              "value": "Belly on floor",
+              "detail": "The reconstruction dispenses with landing legs. During the illustrative hover the cover and flag are omitted from the open-hatch model and the shell is closed. The flight attitude is a design decision.",
+              "refs": [
+                "L91",
+                "A90",
+                "DP",
+                "K13"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bridge",
+          "name": "The middle deck",
+          "stop": "cabin",
+          "lead": "The cabin uses low edges and filleted transitions. Three radial groups surround the central dome. The work lights in this view belong to the visiting researchers.",
+          "fields": [
+            {
+              "origin": "Account",
+              "feature": "Room",
+              "value": "Pewter, rounded",
+              "detail": "The 2019 account describes a uniform dark interior with continuous, softened junctions. The 2026 discussion explains the need for portable lighting. The number of recesses and the wiring paths here are inferred.",
+              "refs": [
+                "J19",
+                "J26",
+                "A90"
+              ]
+            },
+            {
+              "origin": "Design",
+              "feature": "Headroom",
+              "value": "About 2 m at center",
+              "detail": "Lazar, about 5 ft 10 in, recalled standing near the center. JFI gives 4 ft 6 in above the seats without a clear datum. The model rises to 1.996 m centrally and narrows at the walls. It prioritizes that recollection over a uniform ceiling.",
+              "refs": [
+                "J19",
+                "A90",
+                "BD"
+              ]
+            },
+            {
+              "origin": "Archive",
+              "feature": "Seat dimensions",
+              "value": "18 × 18 in · 24 in back",
+              "detail": "JFI lists approximately 0.457 m to the pan, 0.457 m across and 0.610 m from floor to top of back. The modeled forms follow those nominal sizes with rounded edges. In 2026 Lazar questioned their function.",
+              "refs": [
+                "BD",
+                "K21",
+                "J26"
+              ]
+            },
+            {
+              "origin": "Design",
+              "feature": "Seat positions",
+              "value": "120° intervals",
+              "detail": "A public drawing pairs the three forms with three blocks. Here the seats sit about 0.99 m from the axis and face inward, with the blocks at 1.91 m. The 2026 discussion of a possible right side does not settle their heading.",
+              "refs": [
+                "ENG",
+                "J19",
+                "J26"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Controls",
+              "value": "No conventional panel",
+              "detail": "At 42:33 in the 1991 tape Lazar calls the low forms control consoles and describes unusually small seats. JFI uses similar language. In 2019 he recalled no visible control panels or ordinary screens. The scene leaves the forms unmarked.",
+              "refs": [
+                "L91",
+                "DP",
+                "J19"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "structure",
+          "name": "Dome, tube and arch",
+          "stop": "reactor",
+          "lead": "The bench episode and the reported location of the device in the craft are distinct claims. The same object is shown in both contexts so that scale stays consistent.",
+          "fields": [
+            {
+              "origin": "Account",
+              "feature": "Base plate",
+              "value": "18 in square · 0.457 m",
+              "detail": "On December 20 Lazar corrected his earlier use of “diameter” and described a square plate. We favor that direct correction over the later 24-inch square in JFI. The 2.5-inch thickness, 63.5 mm, comes from the archive.",
+              "refs": [
+                "K89",
+                "G89",
+                "BD",
+                "T5"
+              ]
+            },
+            {
+              "origin": "Design",
+              "feature": "Hemisphere",
+              "value": "0.256 m across",
+              "detail": "JFI gives 16 inches, or 406 mm. Lazar compared it to half a basketball in 2019. We chose a 128 mm radius, using the comparison for scale rather than treating it as a precise measurement.",
+              "refs": [
+                "J19",
+                "BD"
+              ]
+            },
+            {
+              "origin": "Design",
+              "feature": "Central tube",
+              "value": "Floor to ceiling",
+              "detail": "A tapered support over the dome follows the drawings. It narrows toward the base and flares into the ceiling. The archive calls it a waveguide. Its profile, connection and role remain speculative.",
+              "refs": [
+                "SK",
+                "ENG",
+                "DP"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Transparent arch",
+              "value": "One of six recesses",
+              "detail": "Lazar said one portion of an arch could become transparent while remaining solid. Activating it in the tour reveals the same hangar behind the shell. The interaction is provided for the visitor.",
+              "refs": [
+                "J19",
+                "DP"
+              ]
+            },
+            {
+              "origin": "Archive",
+              "feature": "Visible marks",
+              "value": "Blue strip at right",
+              "detail": "JFI describes slanted loops, dots and a moving horizontal highlight. The marks here were generated for this exhibit. They encode no supposed language. Reduce motion to hold the highlight still.",
+              "refs": [
+                "WR",
+                "J19"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "lower",
+          "name": "Above and below",
+          "stop": "lower",
+          "lead": "The cutaway relates all three levels. The upper volume is intentionally empty. The low camera under the floor reaches beyond Lazar’s reported line of sight.",
+          "fields": [
+            {
+              "origin": "Archive",
+              "feature": "Floor opening",
+              "value": "24 in · 0.610 m",
+              "detail": "Andrews describes the hexagonal cells sliding aside. JFI gives a two-foot circular opening. The model uses a 0.3048 m radius, 22.3 mm hexagon sides and a lateral collapse. Grid size and motion are our interpretation.",
+              "refs": [
+                "A90",
+                "BD",
+                "J19"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Access",
+              "value": "Torso through hatch",
+              "detail": "Lazar said he leaned through the opening to look below. The tour places a virtual eye roughly a metre farther into this compartment so all three assemblies can be seen.",
+              "refs": [
+                "J19",
+                "A90"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Three cylinders",
+              "value": "2 × 4 ft",
+              "detail": "In tapes 2 and 5 Lazar put an amplifier at roughly 0.61 m across and 1.22 m long. JFI agrees on the diameter. We apply the size to each suspended cylinder, tilted 5° on three spokes. The tilt is inferred.",
+              "refs": [
+                "T2",
+                "T5",
+                "COMP",
+                "BD",
+                "ENG"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Terminology",
+              "value": "Blocks and emitters",
+              "detail": "The older accounts sometimes call the entire lower unit an amplifier. In 2019 Lazar distinguished rectangular amplifier bodies from lower can-like emitters. The cutaway uses the latter terminology.",
+              "refs": [
+                "J19",
+                "A90",
+                "ENG"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Upper volume",
+              "value": "Unseen",
+              "detail": "Lazar said he did not enter the highest level. He offered possible navigation functions. Without an observation, the model shows the enclosing surfaces only.",
+              "refs": [
+                "L91",
+                "A90",
+                "J19"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "limits",
+          "name": "What remains unknown",
+          "stop": "lab",
+          "lead": "These claims are part of the history of the account. The walkthrough illustrates them without treating them as experimentally supported technology.",
+          "fields": [
+            {
+              "origin": "Account",
+              "feature": "Fuel claim",
+              "value": "Element 115",
+              "detail": "Lazar reported a stable material in the device. The archival descriptions of its fuel and operation have no independent test record. A ball or a metal plate on a workbench cannot identify a chemical element.",
+              "refs": [
+                "J19",
+                "RC",
+                "A90"
+              ]
+            },
+            {
+              "origin": "Record",
+              "feature": "Moscovium",
+              "value": "Mc · 115",
+              "detail": "IUPAC named the element in 2016. The Royal Society of Chemistry describes the known material as highly radioactive and produced only in tiny numbers of atoms. These results do not substantiate a stable fuel sample or claimed gravitational effects.",
+              "refs": [
+                "IUPAC",
+                "RSC"
+              ]
+            },
+            {
+              "origin": "Archive",
+              "feature": "Operating modes",
+              "value": "Omicron and Delta",
+              "detail": "The archive associates one unit with local travel and all three with a separate mode. Its 7.46 Hz pulse claim lacks a documented measurement. The animation illustrates motion only.",
+              "refs": [
+                "OM",
+                "DEL",
+                "J19"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Origin story",
+              "value": "Uncorroborated",
+              "detail": "The archived November radio summary and the 2019 recollection even differ on the planet number in the briefing story. Lazar expressed doubts about the material he had read. No origin is assigned to the model.",
+              "refs": [
+                "K21",
+                "J19",
+                "CRIT"
+              ]
+            },
+            {
+              "origin": "Design",
+              "feature": "Reconstruction",
+              "value": "Independent geometry",
+              "detail": "No recovered vehicle or authenticated engineering drawing is available for comparison. The archived DXF listing expressly limits use. Its response lacked a closing record and a reliable unit scale. No geometry was imported from it.",
+              "refs": [
+                "DXF",
+                "JFI",
+                "SK",
+                "BASE"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "conflicts": [
+    {
+      "title": "What does 52 feet mean?",
+      "body": "The 1991 presentation gives 40 ft. The tour uses the 52 ft estimate Lazar discussed in 2019. Andrews’s 13-inch kit at 1:48 implies that same width. JFI adds 9 inches.",
+      "refs": [
+        "L91",
+        "J19",
+        "A90",
+        "DP",
+        "NOM"
+      ]
+    },
+    {
+      "title": "Were all the doors the same?",
+      "body": "Lazar said the bays were alike in tape 2. The 2026 discussion suggests a wider end bay. We gave that bay a wider mouth and labeled its dimensions as design choices.",
+      "refs": [
+        "T2",
+        "FP",
+        "J26",
+        "BASE"
+      ]
+    },
+    {
+      "title": "Which plate belongs under the dome?",
+      "body": "Lazar’s December 20, 1989 correction gives an 18-inch square. The archive uses a 24-inch square. We chose 18 inches and recorded the difference.",
+      "refs": [
+        "K89",
+        "G89",
+        "BD"
+      ]
+    },
+    {
+      "title": "When did the sound disappear?",
+      "body": "The 1989 report puts the cutoff at 20–30 feet. The 2019 conversation puts it at 5–10 feet or less. The flight player lets you compare them.",
+      "refs": [
+        "K13",
+        "J19"
+      ]
+    }
+  ],
+  "evidence": {
+    "C2": {
+      "group": "Records",
+      "title": "The U-2 and the Area 51 test site",
+      "by": "Gregory Pedlow & Donald Welzenbach · CIA history",
+      "locator": "Chapter 2, pp. 49, 56–57 and 69–71 · National Security Archive release",
+      "url": "https://nsarchive2.gwu.edu/NSAEBB/NSAEBB434/docs/U2%20-%20Chapter%202.pdf#page=19",
+      "use": "Selection of Groom Lake, the salt flat, landing gear with pogos, the early airstrip and an unplanned liftoff during a taxi run on 1 August 1955. The archival photograph grounds the landscape and scale of the airfield."
+    },
+    "U341": {
+      "group": "Records",
+      "title": "Piece of metal from U-2, Article 341",
+      "by": "CIA Museum",
+      "locator": "Artifact description · first unofficial flight",
+      "url": "https://www.cia.gov/legacy/museum/artifact/piece-of-metal-from-u-2-article-341/",
+      "use": "Identifies Article 341 and the unintended lift during a high speed taxi test on August 1, 1955. The exhibit and CIA history share an institutional origin. The artifact is a fragment from a subsequent accident."
+    },
+    "U2": {
+      "group": "Records",
+      "title": "Lockheed U-2C",
+      "by": "Smithsonian National Air and Space Museum",
+      "locator": "Article 347 · collection A19820380000 · dimensions and chronology",
+      "url": "https://airandspace.si.edu/collection-objects/lockheed-u-2c/nasm_A19820380000",
+      "use": "The museum gives an 80-foot span for an early airframe delivered after the 1955 tests. It is a useful comparison for the proportions of the long, straight wings. The tour illustrates an earlier machine."
+    },
+    "C6": {
+      "group": "Records",
+      "title": "Developing the A-12 OXCART",
+      "by": "Pedlow & Welzenbach · CIA history",
+      "locator": "Chapter 6, pp. 284, 288–290 and 298 · National Security Archive release",
+      "url": "https://nsarchive2.gwu.edu/NSAEBB/NSAEBB434/docs/U2%20-%20Chapter%206.pdf#page=26",
+      "use": "The history describes three surplus Navy hangars reassembled at the base. The flight line photograph shows the aircraft. Neither source supplies dimensions for Lazar’s proposed facility."
+    },
+    "CIA": {
+      "group": "Records",
+      "title": "What really went on at Area 51?",
+      "by": "CIA · Ask Molly · 1 July 2022",
+      "locator": "Groom Lake, employee transport and aircraft testing",
+      "url": "https://www.cia.gov/stories/story/ask-molly-what-really-went-on-at-area-51/",
+      "use": "The agency identifies the U-2 and A-12 programs and describes an early Burbank shuttle. It rejects accounts of stored saucers at Area 51. This is an institutional account of Groom Lake."
+    },
+    "NS": {
+      "group": "Records",
+      "title": "The Area 51 File",
+      "by": "Jeffrey T. Richelson · National Security Archive · 29 October 2013",
+      "locator": "Area 51, stealth testing and foreign aircraft evaluation",
+      "url": "https://nsarchive.gwu.edu/briefing-book/intelligence/2013-10-29/area-51-file-secret-aircraft-soviet-migs",
+      "use": "The editor’s overview and declassified collection put the later flight line in context. The test site had a long operational history after OXCART."
+    },
+    "OX": {
+      "group": "Records",
+      "title": "OXCART vs Blackbird",
+      "by": "CIA · 12 November 2015",
+      "locator": "A-12, SR-71 and retirement of the OXCART fleet",
+      "url": "https://www.cia.gov/stories/story/oxcart-vs-blackbird-do-you-know-the-difference/",
+      "use": "Distinguishes the CIA aircraft from the two-seat Air Force follow-on. The A-12 belongs to an earlier era than the reported S-4 visits."
+    },
+    "NASA": {
+      "group": "Records",
+      "title": "Design and Development of the Blackbird",
+      "by": "Peter W. Merlin · NASA Dryden · January 2009",
+      "locator": "AIAA 2009-1522 · figures 2 and 8, materials and finishes",
+      "url": "https://ntrs.nasa.gov/citations/20090007797",
+      "use": "The photographs show a mixed metal and black finish as late as early 1964. Merlin also discusses the transition to all-over black. The reconstruction takes this later finish, the single canopy, chines and engine nacelles as its cues."
+    },
+    "A12M": {
+      "group": "Records",
+      "title": "A-12 OXCART",
+      "by": "CIA Museum · exhibit and video transcript",
+      "locator": "Article 128 and first-flight chronology · compare CIA chapter 6, pp. 288–290",
+      "url": "https://www.cia.gov/legacy/museum/exhibit/a-12-oxcart/",
+      "use": "The exhibit gives 26 April 1962 as the first flight at Area 51. The longer CIA history describes the 26 April flight, then identifies 30 April as the official first flight. It was the latter on which the gear was retracted."
+    },
+    "ID72": {
+      "group": "Records",
+      "title": "A condensed modern history of biometric testing in the US",
+      "by": "James L. Wayman · presentation hosted by NIST",
+      "locator": "Slide 8 · MITRE",
+      "url": "https://www.nist.gov/system/files/documents/2022/02/16/wayman2_jim_modern_history_of_biometric_testing.pdf#page=8",
+      "use": "Lists an October 1972 evaluation of the Identimat 2000 hand geometry identifier. This is a bibliographic date for the period technology, not evidence that a particular facility used it."
+    },
+    "HG": {
+      "group": "Records",
+      "title": "Hand-geometry device",
+      "by": "Vitomir Štruc & Nikola Pavešić · University of Ljubljana",
+      "locator": "History and acquisition devices · pp. 1–2",
+      "url": "https://lmi.fe.uni-lj.si/wp-content/uploads/2023/05/Hand-GeometryDevice.pdf",
+      "use": "Describes the commercial Identimat in the early 1970s and the use of guide pegs in hand readers. These are external measurements. The reference does not support the claim that the visitor’s bones were measured."
+    },
+    "B73": {
+      "group": "Records",
+      "title": "737-100 through 737-500",
+      "by": "Boeing Commercial Airplanes · November 2023",
+      "locator": "D6-58325-6, revision E, §§2.2.2, 2.3.1 and 2.7.1 · pp. 2-11, 2-16 and 2-35",
+      "url": "https://www.boeing.com/content/dam/boeing/v2/airports/acaps/737CL_REV_E.pdf#page=31",
+      "use": "The 737-200 general arrangement gives a 30.53 m length and 28.35 m span. The entry sill ranges from 2.46 to 2.62 m and the opening measures 0.86 by 1.83 m. It says nothing about an individual flight."
+    },
+    "DEM": {
+      "group": "Records",
+      "title": "3D Elevation Program",
+      "by": "U.S. Geological Survey",
+      "locator": "About 3DEP products and services · one arc-second elevation models",
+      "url": "https://www.usgs.gov/3d-elevation-program/about-3dep-products-services",
+      "use": "Public elevation grids inform the distant terrain. Resampling, vertical exaggeration and a hand-built foreground make these scenic views unsuitable for surveying."
+    },
+    "K13": {
+      "group": "Interviews",
+      "title": "KLAS-TV follow-up report",
+      "by": "George Knapp with Bob Lazar · 13 November 1989",
+      "locator": "Archived transcript, pp. 1–2",
+      "url": "https://www.stealthskater.com/Documents/Lazar_04.pdf",
+      "use": "Early descriptions of different shapes, damage to one disc, small furniture, a blue glow and a hiss. The report and quoted statements are available as a third-party transcription."
+    },
+    "K21": {
+      "group": "Interviews",
+      "title": "The Happening · Lazar and Gene Huff",
+      "by": "Billy Goodman · KVEG · 21 November 1989",
+      "locator": "Archived radio summary, pp. 3–4, especially item 11",
+      "url": "https://www.stealthskater.com/Documents/Lazar_1.pdf#page=3",
+      "use": "Bus windows, the cast appearance inside and a one-to-one-and-a-half-foot estimate for the little chairs. The summary does not identify which axis was estimated. Editorial comments carry no evidentiary weight."
+    },
+    "K89": {
+      "group": "Interviews",
+      "title": "On the Record",
+      "by": "George Knapp with Bob Lazar · KLAS-TV · 9 December 1989",
+      "locator": "Archived transcript, pp. 1–5",
+      "url": "https://www.stealthskater.com/Documents/Lazar_05.pdf",
+      "use": "Relative distance from Groom, the first day of reading, and an early description of the equipment. Compare the plate description with the correction eleven days later."
+    },
+    "G89": {
+      "group": "Interviews",
+      "title": "The Happening · questions from callers",
+      "by": "Billy Goodman with Bob Lazar · 20 December 1989",
+      "locator": "Partial transcript, pp. 2, 4, 6–7, 13–15 and 24–26",
+      "url": "https://www.stealthskater.com/Documents/Lazar_06.pdf",
+      "use": "Removed hatch, crawling entry, an early size guess about the group of craft, hillside construction, square reactor plate and exterior panels. One of the most useful early interviews for the walkthrough."
+    },
+    "L91": {
+      "group": "Interviews",
+      "title": "The Lazar Tape and Excerpts from the Government Bible",
+      "by": "Bob Lazar · 1991 presentation · SozAI transcript",
+      "locator": "40:25–43:51 disc, 45:03 transit, 46:40–47:38 doors, ID and bay",
+      "url": "https://sozai.app/transcript/lazar-tape-government-bible-1991/",
+      "use": "At 40:50 the transcript puts the width at 40 ft and height at 16 ft. It also gives an approximate 60° door angle, sand texture, 20,000 lb crane and 41 marking. Machine transcription includes obvious errors. We do not use it to resolve names or unclear phrases."
+    },
+    "TX": {
+      "group": "Interviews",
+      "title": "Archive of film interviews",
+      "by": "JFI · Project Web",
+      "locator": "Archive index · transcripts 01–06",
+      "url": "https://boblazararchive.net/archive.htm",
+      "use": "JFI introduces these as recordings for multiple film projects. The index does not date each interview. The numbered transcripts include interviewer suggestions, stage directions and gaps. We use the answers attributed to Lazar."
+    },
+    "T1": {
+      "group": "Interviews",
+      "title": "Tape 1 · the arrival",
+      "by": "Bob Lazar · archived JFI transcript",
+      "locator": "Side A, flight from McCarran · Side B, second trip and briefing sequence",
+      "url": "https://boblazararchive.net/01.htm",
+      "use": "A comparison with a 727, a dark blue school bus, painted windows, an entrance around a corner, earth on the door, two shades of green and metal doors. Lazar corrects an interviewer’s count of the files to 121."
+    },
+    "T2": {
+      "group": "Interviews",
+      "title": "Tape 2 · bays, scale and flight",
+      "by": "Bob Lazar · archived JFI transcript",
+      "locator": "Side A, first view and connected hangars · Side B, component size and twilight test",
+      "url": "https://boblazararchive.net/02.htm",
+      "use": "Lazar says all the bays were alike and mentions red lines and a fluted silhouette. He recalls revising 30 ft to about 50 ft. He estimates a cylinder at 2 by 4 ft and describes a slight tip during lateral flight."
+    },
+    "T3": {
+      "group": "Interviews",
+      "title": "Tape 3 · a workbench demonstration",
+      "by": "Bob Lazar · archived JFI transcript",
+      "locator": "Side A, working with Barry · golf ball and ceiling tile",
+      "url": "https://boblazararchive.net/03.htm",
+      "use": "He describes a ball bouncing above the plate and hitting the suspended ceiling. This account supplied the golf ball on the bench. The purported effect has no independent measurement."
+    },
+    "T4": {
+      "group": "Interviews",
+      "title": "Tape 4 · personal account",
+      "by": "Bob Lazar · archived JFI transcript",
+      "locator": "Side A · Side B marked blank",
+      "url": "https://boblazararchive.net/04.htm",
+      "use": "The discussion continues a personal account of events away from the facility. We found no reliable building or vehicle dimensions here. The tour leaves these incidents out."
+    },
+    "T5": {
+      "group": "Interviews",
+      "title": "Tape 5 · folders and equipment",
+      "by": "Bob Lazar · archived JFI transcript",
+      "locator": "Side B, the files at S-4 and equipment in the rear of the lab",
+      "url": "https://boblazararchive.net/05.htm",
+      "use": "He repeats 121, describes thin, untitled navy folders, and puts a cylindrical unit on a separate table. The reported diameter, length and plate size are approximate. The discussion also distinguishes what he heard from what he handled."
+    },
+    "T6": {
+      "group": "Interviews",
+      "title": "Tape 6 · proposed explanations",
+      "by": "Bob Lazar · archived JFI transcript",
+      "locator": "Side A, discussion of the claimed physics",
+      "url": "https://boblazararchive.net/06.htm",
+      "use": "The questions concern inferences about the device. We found no independent measurements of its performance here and use no new geometry from this discussion."
+    },
+    "CAL": {
+      "group": "Interviews",
+      "title": "Calendar · August 1988 through August 1989",
+      "by": "Lazar and Gene Huff · JFI transcript",
+      "locator": "Continuation of tape 6 and tape 7 · December 6, January 16, February, March 22 and 29",
+      "url": "https://boblazararchive.net/calendar.htm",
+      "use": "A retrospective attempt to order the visits. Lazar separates the Groom trip from a second trip before Christmas, tentatively places the first glimpse of the disc in January and cannot recover the February dates. No visitor log accompanies this account."
+    },
+    "J19": {
+      "group": "Interviews",
+      "title": "The Joe Rogan Experience #1315",
+      "by": "Bob Lazar & Jeremy Corbell · 20 June 2019",
+      "locator": "05:44–11:29 · 14:22–15:07 · 18:57–21:31 · 29:37–36:41 · 42:18–44:27 · 1:57:15 · 2:00:55–2:02:13",
+      "url": "https://podscripts.co/podcasts/the-joe-rogan-experience/1315-bob-lazar-jeremy-corbell",
+      "use": "Travel, first encounter, lab, uncertainty over briefings, interior, the Andrews size estimate, hover, folding grid and hand reader. Podscripts is a searchable transcript. Names, speaker breaks and times can drift."
+    },
+    "J26": {
+      "group": "Interviews",
+      "title": "The Joe Rogan Experience #2479",
+      "by": "Bob Lazar & Luigi Vendittelli · 3 April 2026",
+      "locator": "16:15–17:07 · 20:47 · 26:54–27:38 · 31:10–32:08 · 1:36:52–1:37:34 · 2:26:56–2:40:08 · 2:50:43",
+      "url": "https://podscripts.co/podcasts/the-joe-rogan-experience/2479-bob-lazar-luigi-vendittelli",
+      "use": "Wall poster, seat function, the upper ring, bench demonstration, lamps, exposure, flag orientation and the limits of the adjoining-bay view. Some details come from the filmmaker recounting his discussions. His interpretation of imagery cannot establish a site."
+    },
+    "SK": {
+      "group": "Drawings",
+      "title": "Sport Model Sketch",
+      "by": "Bob Lazar · United Nuclear",
+      "locator": "Public preview of the hand-drawn plan and section",
+      "url": "https://unitednuclear.com/area-51-c-86/sport-model-sketch-hand-signed-by-bob-lazar-p-1454.html",
+      "use": "A section and plan explain the relation between the central post, rounded arches and three suspended units. The store associates the drawing with the earlier documentary. It has no surveyed scale."
+    },
+    "ENG": {
+      "group": "Drawings",
+      "title": "Engineering Detail Sketch",
+      "by": "Bob Lazar · United Nuclear",
+      "locator": "Public preview, side section and overhead diagram",
+      "url": "https://unitednuclear.com/area-51-c-86/engineering-detail-sketch-hand-signed-p-1608.html",
+      "use": "The plan groups seats and head assemblies along the same three spokes, 120° apart. The section identifies three heads above and three cylinders below the deck. Small handwritten dimensions are difficult to resolve."
+    },
+    "BASE": {
+      "group": "Drawings",
+      "title": "S4 Base Sketch",
+      "by": "Bob Lazar · United Nuclear",
+      "locator": "Public preview of the exterior and airborne disc",
+      "url": "https://unitednuclear.com/area-51-c-86/s4-base-sketch-hand-signed-by-bob-lazar-p-1386.html",
+      "use": "A view looking back toward a hillside. An open bay appears at the end of a row of sloping horizontal shutters. The drawing also shows stepped shoulders, a dark ring and a tip above the disc."
+    },
+    "DXF": {
+      "group": "Drawings",
+      "title": "Sport Model · polygonal DXF listing",
+      "by": "JFI · archived CAD resource",
+      "locator": "Listing and file structure · noncommercial notice",
+      "url": "https://boblazararchive.net/apolygon.htm",
+      "use": "The site offers an old CAD file for personal interest. The 156,596-byte response checked had an AC1009 header, no insertion unit declaration and no closing EOF record. Its extent values are unsuitable for determining a diameter. The atlas uses its own geometry."
+    },
+    "A90": {
+      "group": "Reconstructions",
+      "title": "The Testors model notes",
+      "by": "John Andrews · interview dated 25 November 1990",
+      "locator": "Archived reprint, pp. 2–4",
+      "url": "https://www.stealthskater.com/Documents/Andrews_1.pdf#page=2",
+      "use": "The 13-inch kit at 1:48, a bright painted bay, stairs marked 41, humorous wall posters, upper level limits and hexagonal grid. This is a model designer’s account of his interviews. It includes later editorial additions."
+    },
+    "JFI": {
+      "group": "Reconstructions",
+      "title": "Robert Scott Lazar, Non-Linear Biography",
+      "by": "Jon Farhat / JFI · 1997–98 archive",
+      "locator": "Credits and contributors",
+      "url": "https://boblazararchive.net/members.htm",
+      "use": "The project lists Lazar, Farhat and Clete Keith. Its descriptive pages are a collaborative interpretation of an account. Reprints of that site belong to the same source family."
+    },
+    "FP": {
+      "group": "Reconstructions",
+      "title": "S-4 base plan",
+      "by": "JFI · archived project",
+      "locator": "Hangar, gantry, lab and briefing room",
+      "url": "https://boblazararchive.net/baseplan.htm",
+      "use": "End bay, interconnecting sliding doors, a 20,000 lb overhead crane, a machine bearing an X-ray mark and a small reading room with roughly 120 blue folders. This page calls the bays identical. Compare the 2026 discussion of a wider first bay."
+    },
+    "DR": {
+      "group": "Reconstructions",
+      "title": "The approach and hillside doors",
+      "by": "JFI · archived project",
+      "locator": "Hangar doors and transit",
+      "url": "https://boblazararchive.net/hangdr.htm",
+      "use": "An evening bus ride past the row to a separate steel door. The site’s satellite interpretation is an illustration of the claim. Its proposed coordinates were not used to place the foreground."
+    },
+    "DP": {
+      "group": "Reconstructions",
+      "title": "Disc plan",
+      "by": "JFI · archived project",
+      "locator": "Envelope, hatch and three levels",
+      "url": "https://boblazararchive.net/discplan.htm",
+      "use": "Gives 52 ft 9 in by 16 ft, an unpolished finish, belly contact and a side opening that turns over the lip. It provides no measurement method. It describes uncertainty over the dark panels."
+    },
+    "BD": {
+      "group": "Reconstructions",
+      "title": "Center deck specifications",
+      "by": "JFI · archived project",
+      "locator": "Bridge detail, seats, dome, portal and headroom",
+      "url": "https://boblazararchive.net/bridgezo.htm",
+      "use": "Gives an 18-inch seat, a 24-inch floor opening, a 24-inch square base and 16-inch dome. These illustration dimensions conflict in part with the December 1989 account and later descriptions."
+    },
+    "WR": {
+      "group": "Reconstructions",
+      "title": "Writing on the arch",
+      "by": "JFI · archived project",
+      "locator": "Right-hand strip and moving highlight",
+      "url": "https://boblazararchive.net/writing.htm",
+      "use": "Describes a clear area and a blue edge with alternating slants, loops and a traveling light. The atlas uses its own original marks with no assigned meaning."
+    },
+    "ENTRY": {
+      "group": "Reconstructions",
+      "title": "Corridor entrance",
+      "by": "JFI · archived project",
+      "locator": "Entrance rooms, reader and main corridor",
+      "url": "https://boblazararchive.net/corridor.htm",
+      "use": "Describes a steel door, desk, hand reader and a hallway serving briefing rooms, a restroom and a nurse’s station. The arrangement, machine design and distances in the tour are interpretive."
+    },
+    "CAT": {
+      "group": "Reconstructions",
+      "title": "JFI catalog of digital reconstructions",
+      "by": "JFI · archived project",
+      "locator": "Disc flight, interior and terrain listings dated 1998",
+      "url": "https://boblazararchive.net/download.htm",
+      "use": "The listing describes a flight seen from the hangar, an alternate angle to the outside view in Lazar’s sketch. The catalog, the archive’s CAD offering and its animations belong to one project. Only the descriptions and file metadata were consulted here."
+    },
+    "RC": {
+      "group": "Reconstructions",
+      "title": "Description of the proposed reactor",
+      "by": "JFI · archived project",
+      "locator": "Reactor, fuel and power account",
+      "url": "https://boblazararchive.net/reactor.htm",
+      "use": "Connects the disc to a claimed stable form of element 115. This speculative description supplies vocabulary for the exhibit. It gives no independent experimental evidence."
+    },
+    "OM": {
+      "group": "Reconstructions",
+      "title": "Omicron configuration",
+      "by": "JFI · archived project",
+      "locator": "Single-unit flight claims and pulse rate",
+      "url": "https://boblazararchive.net/omi.htm",
+      "use": "The archive describes a one-unit mode and separate steering of the three assemblies. It asserts a 7.46 Hz pulse rate. There is no measurement record, and the tour does not simulate the proposed physics."
+    },
+    "DEL": {
+      "group": "Reconstructions",
+      "title": "Delta configuration",
+      "by": "JFI · archived project",
+      "locator": "All-three configuration",
+      "url": "https://boblazararchive.net/delta2.htm",
+      "use": "Distinguishes a claimed three-unit mode from Omicron. The analogy about interstellar travel has no established experimental basis."
+    },
+    "SM": {
+      "group": "Reconstructions",
+      "title": "Flying Disc Operational Specifications",
+      "by": "Gravity Warp Drive · attributed to Bob Lazar",
+      "locator": "Dimensions and interior sections",
+      "url": "https://www.gravitywarpdrive.com/Flying_Disc_Operational_Specifications.htm",
+      "use": "A derivative account credits the old BobLazar.com site. Its repeated 52 ft 9 in figure is one publication trail, not independent corroboration."
+    },
+    "COMP": {
+      "group": "Reconstructions",
+      "title": "A compilation on the disc and its alleged propulsion",
+      "by": "StealthSkater archive · 2003 copy",
+      "locator": "Mixed authorship, pp. 7–10",
+      "url": "https://www.stealthskater.com/Documents/Lazar_08.pdf#page=7",
+      "use": "Includes a 2 ft by 4 ft estimate for the cylinders, the 52 ft diameter and a later repetition of 52 ft 9 in. The collection shifts between attributed text, commentary and copies."
+    },
+    "NOM": {
+      "group": "Context",
+      "title": "Bob Lazar Sport Model in 3D",
+      "by": "The Nommo · online interpretation",
+      "locator": "Diameter source · comparison with the 1991 version",
+      "url": "https://thenommo.com/sport-model.html",
+      "use": "This page pointed to the earlier 40-foot reading. The archived account and the 40:50 transcript were checked separately. This is a second retelling of the same evidence. No code or geometry from this model is used."
+    },
+    "DIS": {
+      "group": "Context",
+      "title": "Bob Lazar S-4 account",
+      "by": "Disclosdex · combined secondary narrative",
+      "locator": "Chronology and transit to S-4",
+      "url": "https://disclosdex.com/documents/1989-bob-lazar-s4-account",
+      "use": "This compilation describes a gray bus and merges different accounts of the visit frequency. We give more weight to the specific navy color attributed to Lazar on tape 1 and preserve the uncertainty in the calendar."
+    },
+    "A12": {
+      "group": "Context",
+      "title": "Lockheed A-12 · specifications",
+      "by": "Wikipedia · aircraft reference table",
+      "locator": "General characteristics, original CIA variant",
+      "url": "https://en.wikipedia.org/wiki/Lockheed_A-12#Specifications_(A-12)",
+      "use": "Gives 101 ft 7 in length, 55 ft 7 in span and 18 ft 6 in height. Used as an approximate envelope for the model. The declassified history and Merlin’s paper take priority for the history and shape."
+    },
+    "U2A": {
+      "group": "Context",
+      "title": "Lockheed U-2A",
+      "by": "Aero Web · reference table",
+      "locator": "Early aircraft dimensions",
+      "url": "https://aero-web.org/specs/lockheed/u-2a.htm",
+      "use": "Gives the wingspan as 80 feet and the length as 49 ft 7 in. We use the imperial entries, converting the length to 15.113 m. This is a secondary profile rather than a factory drawing."
+    },
+    "U2P": {
+      "group": "Context",
+      "title": "Article #341 · #001 at Groom Lake",
+      "by": "Lockheed photograph · reproduced at Blackbirds.net, 2001",
+      "locator": "Profile, wing supports and tail markings",
+      "url": "https://www.blackbirds.net/u2/u2_photo_gallery/u2_pic_pages/art341.html",
+      "use": "The image shows a light metallic finish, test number 001 and an outrigger. The accompanying timeline places the accidental hop on July 29. We follow the CIA history and museum, which place it on August 1. No part of the photograph appears in the scene."
+    },
+    "U2B": {
+      "group": "Context",
+      "title": "U-2 specifications",
+      "by": "Blackbirds.net · 31 August 2004",
+      "locator": "Combined U-2A/C/D table",
+      "url": "https://blackbirds.net/u2/u2specs.html",
+      "use": "The earlier models are grouped together. The site gives 80 ft 2 in span and 49.7 ft length, close to the Aero Web figures. The height differs substantially. The A/C/D and R entries should not be combined."
+    },
+    "A12D": {
+      "group": "Context",
+      "title": "A-12 design features",
+      "by": "Lockheed drawing reproduced via Wikimedia Commons",
+      "locator": "Unclassified oblique view · credited to Kelly Johnson",
+      "url": "https://commons.wikimedia.org/wiki/File:A-12_Design.jpg",
+      "use": "The diagram gives the wheel and cockpit areas, tapered nose, leading edges and relative positions of the vertical fins. Also reproduced as figure 8 in Merlin. These are two presentations of a common source."
+    },
+    "A12P": {
+      "group": "Context",
+      "title": "A-12 nose view",
+      "by": "RoySmith · 22 September 2006",
+      "locator": "Intrepid museum, frontal photograph · Wikimedia Commons",
+      "url": "https://commons.wikimedia.org/wiki/File:A-12_Nose_View.jpg",
+      "use": "The photograph shows the continuous change from a round fuselage to the flared edges and a divided windshield. A museum installation gives limited evidence on period markings and service equipment."
+    },
+    "A12B": {
+      "group": "Context",
+      "title": "A-12, YF-12 and SR-71 specifications",
+      "by": "Blackbirds.net · 19 November 2006",
+      "locator": "First table, A-12",
+      "url": "https://blackbirds.net/sr71/srspec.html",
+      "use": "Gives the same span and height as the A12 table but a length of 102 ft 3 in, eight inches longer. The sources do not explain the endpoints of each measurement. Our model uses the shorter estimate."
+    },
+    "ID80": {
+      "group": "Context",
+      "title": "F-117 program used these futuristic hand scanners",
+      "by": "Tyler Rogoway · The War Zone · 5 February 2018",
+      "locator": "Identimat variants and an attributed period photograph",
+      "url": "https://www.twz.com/18233/f-117-program-used-these-futuristic-hand-scanners-while-highly-classified-in-the-80s",
+      "use": "This retrospective associates a hand reader with a different aircraft program. It makes the time period plausible. It cannot identify the equipment, user or location in the S-4 story."
+    },
+    "JAN": {
+      "group": "Context",
+      "title": "History of the Janet fleet",
+      "by": "Dreamland Resort · aviation observers",
+      "locator": "Fleet history and exterior markings · N4529W entry and photograph",
+      "url": "https://www.dreamlandresort.com/info/janet_fleet.html",
+      "use": "The observers date the first 737 acquisition to 1980 and list a 737-275 transfer in February 1983. Their description of a plain white airframe with a red stripe informs the flight line. No claim is made about an individual passenger."
+    },
+    "IUPAC": {
+      "group": "Context",
+      "title": "The official name of element 115",
+      "by": "International Union of Pure and Applied Chemistry · 2016",
+      "locator": "Announcement of names for elements 113, 115, 117 and 118",
+      "url": "https://iupac.org/iupac-announces-the-names-of-the-elements-113-115-117-and-118/",
+      "use": "Confirms the name moscovium, symbol Mc. Naming an element establishes nothing about the proposed fuel or its alleged properties."
+    },
+    "RSC": {
+      "group": "Context",
+      "title": "Moscovium",
+      "by": "Royal Society of Chemistry",
+      "locator": "Element 115 · appearance, uses and natural abundance",
+      "url": "https://periodic-table.rsc.org/element/115/moscovium",
+      "use": "Known moscovium is highly radioactive. The few atoms made in laboratories provide no evidence for a stable fuel sample, a gravity drive or this craft."
+    },
+    "CRIT": {
+      "group": "Context",
+      "title": "Looking at the Bob Lazar story from the perspective of 2018",
+      "by": "Tom Mahood · OtherHand",
+      "locator": "Independent critical commentary",
+      "url": "https://www.otherhand.org/home-page/area-51-and-other-strange-places/looking-at-the-bob-lazar-story-from-the-perspective-of-2018/",
+      "use": "Challenges the narrative and proposes alternatives. Treated as a critical perspective. The alternatives remain conjecture."
+    },
+    "FILM": {
+      "group": "Context",
+      "title": "S4: The Bob Lazar Story",
+      "by": "Luigi Vendittelli · Project Gravitaur",
+      "locator": "Film identification and public distribution information",
+      "url": "https://projectgravitaur.com/",
+      "use": "A likely match for the film with detailed digital environments. The public page and the 2026 discussion inform identification. The paid feature was not accessed."
+    },
+    "COR": {
+      "group": "Context",
+      "title": "Bob Lazar: Area 51 & Flying Saucers",
+      "by": "Jeremy Corbell · Extraordinary Beliefs",
+      "locator": "Earlier documentary, official project page",
+      "url": "https://www.extraordinarybeliefs.com/lazar/",
+      "use": "Another possible title. The film page and the sketch listing provide context. No film frame, soundtrack or production model is embedded here."
+    },
+    "BOOK": {
+      "group": "Context",
+      "title": "Dreamland",
+      "by": "Bob Lazar · publisher listing",
+      "locator": "Simon & Schuster catalog",
+      "url": "https://www.simonandschuster.com/books/Dreamland/Bob-Lazar/9798218678043",
+      "use": "Identifies the memoir for further reading. The publisher description is not used as a source of dimensions."
+    }
+  }
+}

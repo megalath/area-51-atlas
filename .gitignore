@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.vite/
+.coverage/
+__pycache__/
+*.pyc
+.studio/
+.playwright/
+test-results/
+.DS_Store
+*.blend1
