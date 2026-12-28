@@ -9,7 +9,7 @@ import './panels.css'
 const keycaps=(keys:string)=>keys.split(' ').map(k=>`<kbd>${k}</kbd>`).join('')
 const rows=[
   ['Look around','← ↑ ↓ →'],['Step forward or back','W S'],['Zoom','+ −'],['Reset view','0'],
-  ['Locations','M'],['Free walk at S-4','G'],['Sport Model','C'],['Research','R'],['Location notes','I'],
+  ['Locations','M'],['Free walk','G'],['Sport Model','C'],['Research','R'],['Location notes','I'],
   ['Ambient sound','V'],['Full screen','F'],['Hide controls','H'],['Copy view link','L'],
   ['Tour help','?'],['Close panel','Esc'],
 ]
@@ -25,7 +25,7 @@ function help(){
         <h2 id="panel-title">Tour controls</h2>
         <p>Drag or swipe for a full 360° view. Use the white arrows to move. Select a plus sign to inspect a detail, or an orange arrow to try an interaction.</p>
         <ul class="help-list">
-          <li>${icon(Move)} <span>Select Walk to explore S-4 continuously, including the three bays, workrooms and craft. Use the keyboard or tap the floor to move.</span></li>
+          <li>${icon(Move)} <span>Select Walk to explore any location on foot. Use the keyboard or tap the floor to move. Choose Places to visit another era.</span></li>
           <li>${icon(Move)} <span>Pinch or scroll to zoom. Double-click to look closer at a point.</span></li>
           <li>${icon(Compass)} <span>Tap the compass to reset. North follows each modeled scene. The maps are illustrated layouts.</span></li>
           <li>${icon(Volume2)} <span>Enable sound to hear the lake bed, hangar and craft. All the sounds are original effects.</span></li>

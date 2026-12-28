@@ -3,11 +3,11 @@ import stops from '../../tools/studio/stops.json' with { type:'json' }
 import { type Point,type Level,local,range,gravityHatch,world } from './navigation.ts'
 
 export const order=[
-  'court','threshold','hangar','rim','gallery','annex','fluted','thin',
+  'angel','oxcart','groom','ramp','coach','driver','papoose','court','threshold','hangar','rim','gallery','annex','fluted','thin',
   'corridor','passage','lab','cylinder','briefing','stairs','hatch','cabin','seat','reactor','lower',
 ] as const
 export type Landmark=typeof order[number]
-export type Seat='seat'|'briefing'
+export type Seat='seat'|'briefing'|'driver'
 export type Survey={find:Point,station:Stop,level:Level,title:string,yaw:number,pitch:number,sit?:Seat}
 type Dest=Partial<Survey>
 function mark(station:Stop,level:Level,title:string,opts:Dest={}):Survey{
@@ -15,6 +15,13 @@ function mark(station:Stop,level:Level,title:string,opts:Dest={}):Survey{
   return {station,level,title,find:{x:pos[0],y:pos[1]},yaw:bearing,pitch,...opts}
 }
 export const places:Record<Landmark,Survey>={
+  angel:mark('angel','angel','U-2 · Dry lake'),
+  oxcart:mark('oxcart','oxcart','A-12 · OXCART'),
+  groom:mark('groom','groom','Flight line'),
+  ramp:mark('ramp','groom','Passenger stairs'),
+  coach:mark('coach','coach','Shuttle bus'),
+  driver:mark('driver','coach','Driver’s seat',{sit:'driver'}),
+  papoose:mark('papoose','bay','Papoose Lake'),
   court:mark('court','bay','Papoose apron'),
   threshold:mark('threshold','bay','Hangar doors'),
   hangar:mark('hangar','bay','Hangar 01'),
@@ -36,15 +43,18 @@ export const places:Record<Landmark,Survey>={
   lower:mark('lower','lower','Lower level'),
 }
 export function landing(id:Stop):Landmark{
-  if((order as readonly string[]).includes(id))return id as Landmark
-  if(['driver','coach','papoose'].includes(id))return 'court'
-  return 'hangar'
+  return id
 }
 
 export function name(level:Level,p:Point){
+  if(level==='angel')return 'U-2 · Dry lake'
+  if(level==='oxcart')return 'A-12 · OXCART'
+  if(level==='groom')return Math.abs(p.x+10.235)<.64&&p.y>-7.5&&p.y<-1.95?'Passenger stairs':'Flight line'
+  if(level==='coach')return p.x<-.4?'Driver’s seat':'Shuttle bus'
   if(level==='lower')return 'Lower level'
   if(level==='gallery')return 'Upper walkway'
   if(level==='work')return p.x>20.64?p.y>0?'Briefing room':'Propulsion lab':p.y<-10.44?'Check-in':'S-4 corridor'
+  if(p.x<-42.6)return 'Papoose Lake'
   if(p.x<-16.84)return 'Papoose apron'
   if(p.y<-43.21)return 'Hangar 03'
   if(p.y<-20.85)return 'Hangar 02'
@@ -63,6 +73,18 @@ export const reader={x:18.41,y:-11.79}
 /** A short list of local actions for either the E key or the touch button. */
 export function nearby(level:Level,p:Point,arch:boolean,seat?:Seat):Cue[]{
   if(seat)return [{label:'Stand up',do:'stand'},...(seat==='seat'?[{label:arch?'Close arch':'Activate arch',do:'arch'}]:[])]
+  if(level==='angel')return [{label:'Next decade · A-12',do:'goto-oxcart'}]
+  if(level==='oxcart')return [{label:'To the flight line',do:'goto-groom'}]
+  if(level==='groom'){
+    if(range(p,places.ramp.find)<1.29)return [{label:'Walk down to apron',do:'walk-apron'}]
+    if(range(p,{x:-23.1,y:-18.12})<3.7)return [{label:'Board shuttle',do:'goto-coach'}]
+    return [{label:'Climb passenger stairs',do:'walk-ramp'},{label:'Board shuttle',do:'goto-coach'}]
+  }
+  if(level==='coach'){
+    const exit={label:'To Papoose Lake',do:'goto-papoose'}
+    if(p.y>2.12)return [{label:'Sit at the wheel',do:'driver'},exit]
+    return [{label:'Walk down aisle',do:'walk-aisle'},exit]
+  }
   if(level==='lower')return [{label:'Return to deck',do:'ascend'}]
   if(level==='gallery')return [{label:'Hangar floor',do:'floor'}]
   const {x,y}=p
@@ -75,6 +97,10 @@ export function nearby(level:Level,p:Point,arch:boolean,seat?:Seat):Cue[]{
     if(range(p,places.cylinder.find)<1.612)return [{label:'Inspect cylinder',do:'inspect-cylinder'}]
     return []
   }
+  if(x<-42.6)return [{label:'Walk to apron',do:'walk-court'}]
+  if(x<-22&&y>16.3)return [{label:'Board shuttle',do:'goto-coach'},{label:'Walk to doors',do:'walk-doors'}]
+  if(x<-23)return [{label:'Walk to doors',do:'walk-doors'}]
+  if(x<-13.9&&y>-14.66&&y<13.8)return [{label:'Walk into hangar',do:'walk-hangar'}]
   if(x>13.94&&door>=0)return [{label:'Enter corridor',do:'door',detail:door}]
   if(x>13.2&&Math.abs(y)<16.28)return [{label:'Upper walkway',do:'gallery'}]
   if(y<-19.245&&y>-22.73)return [{label:'About the red lines',do:'boundary'}]

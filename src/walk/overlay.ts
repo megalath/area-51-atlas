@@ -74,7 +74,7 @@ function controls(){
       <div>${icon(DoorOpen)} Approach a door marked LAB to enter the corridor. A prompt appears when you’re close.</div>
       <div>${icon(touch()?Hand:MousePointer2)} ${touch()?'Pinch to zoom in.':'Scroll to zoom in. Press P to look with the mouse without dragging.'}</div>
     </div>
-    <p class="walk-copy">This route interprets Bob Lazar’s account of S-4. The building layout, neighboring craft and connections between rooms are illustrative.</p>
+    <p class="walk-copy">The U-2 and A-12 flew at Groom Lake. Their surroundings here are illustrative. The shuttle and S-4 rooms interpret Bob Lazar’s unverified account.</p>
     ${touch()?'':`<div class="walk-keys">${guide.map(([label,keys])=>`<div><span>${label}</span><b>${keys.split(' ').map(k=>`<kbd>${k}</kbd>`).join('')}</b></div>`).join('')}</div>`}
     <button class="walk-return" data-w="resume">Resume walk ${icon(ArrowRight,17)}</button>`
 }
@@ -99,14 +99,16 @@ export function closest(walker:Walker):Landmark{
 
 function placesList(walker:Walker){
   const near=closest(walker)
-  const indices=[0,6,8,13,15]
-  const names=['Papoose & hangar 01','Other bays · interpretation','Corridor & workrooms','Boarding','Inside the Sport Model']
+  const sections:Partial<Record<Landmark,string>>={
+    angel:'Groom Lake · Flight tests',groom:'Flight line & shuttle',papoose:'Papoose & hangar 01',
+    fluted:'Other bays · interpretation',corridor:'Corridor & workrooms',stairs:'Boarding',cabin:'Inside the Sport Model',
+  }
   return `<p class="walk-copy">Pick a starting point, then explore on foot.</p>
-    <div class="walk-listing">${order.map((id,i)=>{
+    <div class="walk-listing">${order.map(id=>{
       const {title,station}=places[id]
-      const group=indices.indexOf(i)
+      const group=sections[id]
       const special=id==='fluted'||id==='thin'
-      return `${group>=0?`<h4 class="mono">${names[group]}</h4>`:''}
+      return `${group?`<h4 class="mono">${group}</h4>`:''}
         <button data-w="goto-${id}" ${id===near?'aria-current="location"':''}>
           ${special?`<span class="disc-mark ${id}">${icon(Orbit,24)}</span>`:thumbnail(station)}
           <span>${title}</span>${id===near?icon(MapPin,16):icon(ArrowUpRight,16)}

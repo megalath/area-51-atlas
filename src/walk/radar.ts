@@ -34,7 +34,7 @@ export class Radar{
     const center=this.canvas.width/2
     const {point:p,plan,level,trail}=walker
     const deck=walker.camera.inside
-    const size=level==='work'?10.23:level==='gallery'?18.3:20.5-15.54*deck
+    const size=level==='coach'?6.8:level==='work'?10.23:level==='gallery'?18.3:20.5-15.54*deck
     const pixels=center/size
     const x=(w:number)=>center+pixels*(w-p.x)
     const y=(w:number)=>center-pixels*(w-p.y)
@@ -50,7 +50,7 @@ export class Radar{
     const tile=pixels*plan.unit
     c.drawImage(this.layer(plan),x(plan.x)-tile*.5,y(plan.y)-tile*(plan.h-.5),tile*plan.w,tile*plan.h)
     c.lineWidth=1.4
-    const grid=level==='work'?1:deck>.5?.5:2.5
+    const grid=level==='coach'?.5:level==='work'?1:deck>.5?.5:2.5
     c.beginPath()
     for(let a=0;a<2;a++){
       const val=a===0?p.x:p.y

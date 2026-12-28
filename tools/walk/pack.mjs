@@ -14,6 +14,7 @@ let offset=0,parts=[],vertices=0,triangles=0
 let reduced=0
 const first={...layout,blocks:[]},coarse=[]
 await Promise.all([codec.ready,reducer.ready])
+const slabs=layout.materials.map(m=>['Ramp slabs','Blacktop','Runway','Tar','Faded stripes','Apron red','Centerline','Scuffed rubber marks'].includes(m.name))
 for(const group of layout.blocks){
   const src=new Uint32Array(data.buffer,data.byteOffset+offset,group.n*5)
   offset+=group.n*20
@@ -34,7 +35,7 @@ for(const group of layout.blocks){
   for(let k=0;k<size;k++)for(let a=0;a<3;a++)p[k*3+a]=v[k*10+a]*group.step[a]
   const hull=['shell','passage','inside','below','grid','arch'].includes(group.key)
   const main=group.key==='set'
-  const ratio=hull?.246:main?.176:.132
+  const ratio=hull?.246:name==='groom'?.143:main?.176:.132
   const epsilon=hull?.019:name==='work'?.028:main?.046:group.key==='roof'?.176:.112
   // Simplification can reduce a flat stencil to a single broken triangle,
   // however small the error limit. Keep printed faces and hull markings intact.
@@ -46,7 +47,17 @@ for(const group of layout.blocks){
     // A narrow mast can have less area than the light it supports.
     const a=p[idx[i]*3+2],b=p[idx[i+1]*3+2],c=p[idx[i+2]*3+2]
     const mast=group.key==='outer'&&Math.max(a,b,c)-Math.min(a,b,c)>3
-    const dest=tag==='Print'||tag==='Flag'||mast?fixed:body
+    // Preserve the top of each paving slab. Moving a perimeter point to
+    // the underside lets the blacktop show through a long triangle.
+    const slab=slabs[bytes[k+6]]&&bytes[k+10]>218
+    // At the driver's eye even a centimetre error can lose the instrument
+    // pointers, wipers or a spoke of the steering wheel.
+    let controls=false
+    if(name==='coach'){
+      const x=group.base[0]+p[idx[i]*3],y=group.base[1]+p[idx[i]*3+1],z=group.base[2]+a
+      controls=(y>4.76&&z>1.51&&z<2.77)||(x<0&&y>3.78&&y<4.51&&z>1.24&&z<1.92)
+    }
+    const dest=tag==='Print'||tag==='Flag'||mast||slab||controls?fixed:body
     dest.push(idx[i],idx[i+1],idx[i+2])
   }
   const [indices]=reducer.simplify(new Uint32Array(body),p,3,3*Math.round(body.length*ratio/3),epsilon,['Permissive','ErrorAbsolute','Prune'])

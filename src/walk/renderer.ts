@@ -3,7 +3,9 @@ import {
   Mesh, PerspectiveCamera, RawShaderMaterial, UnsignedByteType, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three'
 import {clamp,rad} from '../space'
-import {common,zone,type Area} from './surfaces'
+import {common,zone} from './surfaces'
+import type {Area} from './sets'
+import type {Texture} from 'three'
 import {display,flat,sky} from './shaders'
 
 export type CameraState={
@@ -64,7 +66,8 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
     return mesh
   }
   const skyData={
-    uSky:{value:shared.basin},
+    uSky:{value:null as Texture|null},
+    uRoad:{value:new Vector3()},
     forward:{value:new Vector3()},
     right:{value:new Vector3()},
     up:{value:new Vector3()},
@@ -75,16 +78,38 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
     grade:{value:new Vector3()},light:{value:.69},room:{value:0},fade:{value:0},
   }
   const pass=quad(display,grading)
-  const loaded=new Map<Area,Promise<District>>()
+  // Keep the last two sets while the visitor heads back and forth through
+  // a doorway. Evict only after a successful arrival so a weak connection
+  // cannot strand the visitor with a disposed scene.
+  type Entry={ready:Promise<District>,controller:AbortController}
+  const loaded=new Map<Area,Entry>()
+  signal.addEventListener('abort',()=>{
+    for(const value of loaded.values())value.controller.abort()
+    loaded.clear()
+  },{once:true})
   async function load(area:Area,quick=false){
-    let value=loaded.get(area)
-    if(!value){
-      value=zone(area,shared,packed,signal)
-      loaded.set(area,value)
-      value.catch(()=>loaded.delete(area))
+    signal.throwIfAborted()
+    let entry=loaded.get(area)
+    if(!entry){
+      const controller=new AbortController()
+      const ready=zone(area,shared,packed,controller.signal)
+      entry={ready,controller}
+      loaded.set(area,entry)
+      ready.catch(()=>{
+        controller.abort()
+        if(loaded.get(area)===entry)loaded.delete(area)
+      })
     }
-    const set=await value
+    const set=await entry.ready
     if(!quick)await set.upgrade()
+    entry.controller.signal.throwIfAborted()
+    loaded.delete(area)
+    loaded.set(area,entry)
+    while(loaded.size>2){
+      const [key,value]=loaded.entries().next().value!
+      loaded.delete(key)
+      value.controller.abort()
+    }
     return set
   }
   let sizeKey=''
@@ -113,7 +138,7 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
     if(signal.aborted)return
     const work=zone.area==='work'
     const {inside,torch,screen,grid}=state
-    if(!work){
+    if(zone.area==='bay'){
       const [x,y,z]=state.pos
       const lower=inside>.999&&z<1.694
       const a=state.yaw*rad
@@ -129,6 +154,7 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
       zone.show(['outer'],external&&(x<-9||y>-24))
       zone.show(['roof'],external&&y>-65)
     }
+    skyData.uSky.value=zone.sky
     const uniform=zone.uniforms
     const pitch=state.pitch*rad,yaw=state.yaw*rad
     const aspect=w/h
@@ -137,6 +163,8 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
     camera.updateProjectionMatrix()
     aim.set(Math.sin(yaw)*Math.cos(pitch),Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch))
     eye.fromArray(state.pos)
+    if(zone.area==='coach')skyData.uRoad.value.copy(eye)
+    else skyData.uRoad.value.set(0,0,0)
     uniform.uAim.value.copy(aim)
     uniform.uScreen.value=screen
     uniform.uInDeck.value=inside
@@ -145,7 +173,7 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
     gpu.info.reset()
     const moving=screen<.001&&((cpu&&!zone.detailed)||(!stable&&(cpu||scale<.655)))
     zone.detail(moving)
-    const reflect=state.pos[2]>.16&&inside<.48&&pitch<.46&&!moving&&state.pos[0]>-37
+    const reflect=(zone.area==='bay'||work||zone.area==='oxcart')&&state.pos[2]>.16&&inside<.48&&pitch<.46&&!moving&&state.pos[0]>-37
     function render(inverted:boolean){
       const sign=inverted?-1:1
       gpu.setRenderTarget(inverted?mirror:paper)
@@ -169,11 +197,15 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
     }
     if(reflect)render(true)
     render(false)
-    const weight=work?1:inside
+    const weight=work?1:zone.area==='coach'?.87:inside
     grading.grade.value.copy(pale).lerp(room,weight)
     grading.room.value=weight
     const bay=.604-clamp((-eye.x-12)/16,0,1)*.109+clamp((-eye.y-18)/12,0,1)*.043
-    grading.light.value=work?.79:bay+inside*((state.pos[2]<1.68?4.22:2.418)-bay)
+    const exposure={
+      bay:bay+inside*((state.pos[2]<1.68?4.22:2.418)-bay),
+      work:.79,coach:1.14,groom:.548,angel:.611,oxcart:.76,
+    }
+    grading.light.value=exposure[zone.area]
     grading.fade.value=state.fade
     gpu.setRenderTarget(null)
     gpu.render(pass,plane)

@@ -43,10 +43,13 @@ export class Walker{
   get autopilot(){return !!(this.trail.length||this.target)}
   get camera():CameraState{
     const result=eye(this.level,this.point,this.crouch,this.bob)
-    if(this.seat)result.pos[2]=this.seat==='briefing'?1.218:2.82
+    if(this.seat)result.pos[2]=this.seat==='briefing'?1.218:this.seat==='driver'?2.116:2.82
     return {...result,yaw:this.yaw,pitch:this.pitch,zoom:this.zoom,torch:this.lamp,screen:result.inside>.2?this.screen:0,grid:this.level==='lower',fade:0}
   }
-  get context(){return this.level==='work'?'hangar':this.camera.inside>.48?'deck':this.point.x<-17?'playa':'hangar'}
+  get context(){
+    if(this.level!=='bay'&&this.level!=='lower')return ['groom','angel','coach'].includes(this.level)?'playa':'hangar'
+    return this.camera.inside>.48?'deck':this.point.x<-17?'playa':'hangar'
+  }
   jump(id:Landmark,plan:Plan,at?:Point,look?:number){
     this.clear()
     const place=places[id]
@@ -64,15 +67,15 @@ export class Walker{
     this.crouch=0
     this.bob=0
     this.pace=0
-    if(id==='seat'||id==='briefing')this.sit(id,0)
+    if(place.sit&&!at)this.sit(place.sit,0)
   }
   sit(seat:Seat,index=0){
     this.clear()
     this.standAt=this.point
     this.seat=seat
-    this.point=seat==='briefing'?{...places.briefing.find}:{...stools[index]}
-    this.yaw=seat==='briefing'?0:Math.atan2(-this.point.x,-this.point.y)/rad
-    this.pitch=seat==='briefing'?-25.3:-19.1
+    this.point=seat==='seat'?{...stools[index]}:{...places[seat].find}
+    this.yaw=seat==='seat'?Math.atan2(-this.point.x,-this.point.y)/rad:places[seat].yaw
+    this.pitch=seat==='briefing'?-25.3:seat==='driver'?places.driver.pitch:-19.1
     this.zoom=1
   }
   rise(){
@@ -146,7 +149,9 @@ export class Walker{
         const left=delta(yaw-this.yaw)
         const turn=clamp(left*(1-Math.exp(-seconds*6.5)),-seconds*152,seconds*152)
         this.yaw=delta(this.yaw+turn)
-        this.pitch=relax(this.pitch,this.level==='bay'&&u>7.88&&u<12.1?6:-5,seconds*3.61)
+        const climbing=this.level==='groom'&&this.place==='Passenger stairs'
+        const grade=climbing?(goal.y>this.point.y?11:-22):this.level==='bay'&&u>7.88&&u<12.1?6:-5
+        this.pitch=relax(this.pitch,grade,seconds*3.61)
         rate*=clamp(1-amount/135,.072,1)
       }
       const step=Math.min(distance,seconds*rate)
@@ -174,7 +179,8 @@ export class Walker{
     if(walking){this.clear();this.rise()}
     if(turn||lift){this.aim(turn*seconds*96/this.zoom,lift*seconds*69/this.zoom);change++}
     const {inside}=this.camera
-    const speed=(sprint?4.18:this.autopilot?2.72:1.973)*(this.low?.52:1)*(1-.515*inside)
+    const narrow=this.level==='coach'||this.place==='Passenger stairs'
+    const speed=(sprint?4.18:this.autopilot?2.72:1.973)*(this.low?.52:1)*(narrow?.579:1-.515*inside)
     let moved=0
     if(walking){
       const k=seconds*speed/Math.max(1,Math.hypot(forward,right))
@@ -200,7 +206,9 @@ export class Walker{
       this.pace+=moved/(inside>.41?.483:.687)
       if(Math.floor(this.pace)>prev){
         const zone=this.place
-        const surface=inside>.48?'deck':zone==='Stand 41'||this.level==='gallery'?'grate':this.point.x<-16.7?'sand':'concrete'
+        const surface=inside>.48?'deck':
+          zone==='Stand 41'||zone==='Passenger stairs'||this.level==='gallery'||this.level==='coach'?'grate':
+          this.level==='angel'||(this.level==='bay'&&this.point.x<-16.7)?'sand':'concrete'
         this.onStep?.(surface,sprint?1:this.low?.38:.73)
       }
     }

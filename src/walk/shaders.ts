@@ -77,6 +77,8 @@ uniform vec2 uViewport;
 uniform vec4 uBounds;
 uniform vec2 uAtlas;
 uniform bool uShop;
+// See scenes in sets.ts. The other four environments have three local probes.
+uniform int uSite;
 uniform vec3 uProbe[7];
 uniform vec3 uEye;
 uniform vec3 uAim;
@@ -115,6 +117,26 @@ vec3 radiance(int index,vec3 d,float rough){
 vec3 reflected(vec3 q,vec3 ray,float rough,int type,float ao,vec3 irradiance){
   int index=0;
   vec3 d=ray;
+  if(uSite>=2){
+    if(uSite==5){
+      float outside=smoothstep(4.6,5.7,q.y);
+      vec3 a=projectBox(q,ray,vec3(-1.19,-5.,.95),vec3(1.19,5.,2.92),uProbe[0]);
+      vec3 b=projectBox(q,ray,vec3(-1.19,-5.,.95),vec3(1.19,5.,2.92),uProbe[1]);
+      vec3 cabin=mix(radiance(0,a,rough),radiance(1,b,rough),smoothstep(-1.2,2.1,q.y));
+      return mix(cabin,radiance(2,ray,rough),outside);
+    }
+    if(uSite==4){
+      vec3 lo=vec3(-24.89,-22.4,0.),hi=vec3(24.89,22.4,12.2);
+      index=q.x<0.?0:q.y>0.?1:2;
+      return radiance(index,projectBox(q,ray,lo,hi,uProbe[index]),rough);
+    }
+    // Outdoor aircraft reflect a distant sky and a soft local apron.
+    vec3 c0=radiance(0,ray,rough);
+    vec3 c1=radiance(1,ray,rough);
+    vec3 c2=radiance(2,ray,rough);
+    vec3 result=mix(mix(c0,c2,smoothstep(-9.,8.,q.x)),c1,smoothstep(-4.,6.,q.y));
+    return result*mix(.27,1.,ao);
+  }
   if(uShop){
     index=q.x<20.8?1:q.y>1.?2:0;
     vec3 lo=index==0?vec3(20.7,-10.42,0.):index==1?vec3(16.89,-18.,0.):vec3(20.71,1.,0.);
@@ -173,6 +195,11 @@ void slab(inout vec2 bounds,vec3 p,vec3 ray,vec3 low,vec3 high){
   bounds.y=min(bounds.y,min(hi.x,min(hi.y,hi.z)));
 }
 vec3 haze(vec3 c,vec3 eye,vec3 d,float range){
+  if(uSite>1){
+    bool sunset=uSite==3||uSite==5;
+    vec3 air=sunset?vec3(.744,.497,.298):uSite==4?vec3(.163,.179,.184):vec3(.609,.703,.819);
+    return mix(c,air,1.-exp(-max(0.,range-(uSite==5?5.:6.))*(uSite==4?.0039:.00285)));
+  }
   if(uShop)return c+min(12.,range)*vec3(.00022,.00034,.0004);
   if(uInDeck<.013&&P.x<-17.11){
     float t=1.-exp(-clamp(range-17.,0.,100.)*.0047);
@@ -222,10 +249,21 @@ void main(){
   if(dot(n,V)<0.)n=-n;
   int type=int(finish.z+.1);
   bool onSlab=abs(P.z)<.006&&n.z>.91&&P.x>uBounds.x-.03&&P.x<uBounds.z+.03;
+  if(uSite>1){
+    bool floorHeight=uSite==5?abs(P.z-.98)<.028:abs(P.z)<.064;
+    onSlab=floorHeight&&n.z>.82&&all(greaterThan(P.xy,uBounds.xy))&&all(lessThan(P.xy,uBounds.zw));
+  }
   vec3 paint=base.rgb;
   float rough=finish.y,metal=finish.x;
   float ao=light.a;
   vec3 irradiance=light.rgb;
+  if(uSite==5){
+    // Soft fill from the frosted strip over the aisle and the reading lights.
+    float bounce=.19+.72*max(0.,dot(n,normalize(vec3(-P.x,.43,2.71-P.z))));
+    float strength=.63+.46*ao;
+    irradiance+=strength*bounce*(vec3(.193,.202,.209)+vec3(.21,.135,.078)*smoothstep(2.4,4.9,P.y));
+    irradiance*=1.33;
+  }
   float mask=dot(P.xy,entry);
   float offset=dot(P.xy,port);
   #if MASK == 1
@@ -261,7 +299,7 @@ void main(){
       irradiance=decodeLight(texture(uMap,(P.xy-uBounds.xy)/(uBounds.zw-uBounds.xy)).rgb);
       vec3 wear=texture(uFloor,P.xy*.145).rgb-.5;
       paint*=.94+wear.g*.78;
-      if(!uShop){
+      if(uSite==0){
         paint*=.73;
         irradiance*=.23+.81*smoothstep(1.82,7.66,length(P.xy));
       }
@@ -290,7 +328,8 @@ void main(){
     if(uTorch>.01){
       col+=uTorch*ndv*paint*smoothstep(.91,.994,-dot(V,uAim))*9./(.54+range*range);
     }
-    if(!uShop)col=mix(col,vec3(.114,.124,.141),min(.41,range*.0082)*(1.-uInDeck));
+    if(uSite>1)col=haze(col,uEye,-V,range);
+    else if(!uShop)col=mix(col,vec3(.114,.124,.141),min(.41,range*.0082)*(1.-uInDeck));
     color=vec4(encodeFrame(col),1.);
     return;
   #else
@@ -313,13 +352,20 @@ void main(){
       metal=uShop?.013:.047;
     }
     n=normalize(n+vec3(wear.rb*.036+detail.gr*.023,0.));
-    if(!uShop){
+    if(uSite==0){
       float shadow=smoothstep(1.77,7.66,length(P.xy));
       irradiance*=.24+.677*shadow;
       ao*=.43+.57*shadow;
       paint*=.674;
       if(type==1||type==2)rough=clamp(rough,.146,.34);
     }
+    if(uSite==3||type==16||type==17){
+      vec3 salt=texture(uRock,P.xy*.073).rgb-.5;
+      paint*=clamp(.968+salt.b*.82+salt.r*.39+grain*.157,.26,1.44);
+      n=normalize(n+vec3(salt.rg*.072,0.));
+      rough=.815;
+    }
+    if(type==18)rough=clamp(.515+wear.r*.18+detail.b*.26,.36,.79);
   }else if(uShop&&type==13&&n.z>.68){
     // Tabletop charts share one texture. Coordinates are in stage metres.
     int layer=P.x<20.1?1:P.y>2.?2:P.y<-8.?3:0;
@@ -363,10 +409,14 @@ void main(){
     paint*=type==9?vec3(.88,1.11,1.38):vec3(1.03,.93,.83);
     n=normalize(n+vec3(stratum.g,pebble.b,stratum.r+pebble.g)*.34);
     if(type==14)irradiance=max(irradiance,vec3(1.41,1.08,.702));
-  }else if(type==15){
+  }else if(type==16||type==17){
+    vec3 sand=texture(uRock,P.xy*.108).rgb-.5;
+    paint*=clamp(.942+sand.b*.914+grain*.321,.36,1.56);
+    n=normalize(n+vec3(sand.rg*.063,0.));
+  }else if(type==15||type==18){
     vec3 weather=texture(uFloor,P.xy*.161).rgb-.5;
     paint*=clamp(.953+weather.g*1.171+surface*.42+grain*.319,.246,1.71);
-    if(n.z>.91)irradiance=max(irradiance,vec3(.665,.611,.538));
+    if(type==15&&n.z>.91)irradiance=max(irradiance,vec3(.665,.611,.538));
   }else if(type!=6&&type!=12&&base.a<.08){
     paint*=clamp(.947+grain*.57+surface*.263+cloud*.18,.45,1.32);
     rough+=grain*.145;
@@ -417,14 +467,23 @@ export const sky=common+`
 in vec2 uv;
 out vec4 color;
 uniform sampler2D uSky;
+uniform vec3 uRoad;
 uniform vec3 forward;
 uniform vec3 right;
 uniform vec3 up;
 void main(){
   vec3 d=normalize(forward+(uv.x*2.-1.)*right+(uv.y*2.-1.)*up);
+  // On the shuttle the landscape includes the road, stones, shrubs and
+  // roadside posts. Parallax comes from the eye ray meeting the road.
+  bool road=uRoad.z>0.;
+  if(road&&d.z<0.){
+    vec3 driver=vec3(-.619,3.612,2.116);
+    d=normalize(d-(uRoad-driver)*d.z/uRoad.z);
+  }
   vec2 q=sphereUV(d);
-  q.y=min(1.,q.y*2048./1250.);
-  vec3 sky=exp2(textureLod(uSky,q,.61).rgb*16.-7.)-.0078125;
+  q.y=min(1.,q.y*2048./float(textureSize(uSky,0).y));
+  vec3 sky=exp2(textureLod(uSky,q,road?.08:.61).rgb*16.-7.)-.0078125;
+  if(road)sky*=vec3(.64,.65,.68);
   color=vec4(encodeFrame(min(sky,vec3(46.))),1.);
 }`
 

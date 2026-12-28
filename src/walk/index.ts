@@ -8,10 +8,9 @@ import { closest,Overlay } from './overlay'
 import { exitDoors,landing,order,places,type Landmark } from './places'
 import { prepare,type District,type LiveWorld } from './renderer'
 import { Walker } from './walker'
+import { setFor } from './sets'
 import './walk.css'
 export { layout } from './overlay'
-
-const internal=(level:Level)=>level==='work'?'work':'bay'
 
 export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:AbortSignal,go:(id:Stop)=>void){
   const controller=new AbortController()
@@ -153,7 +152,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     // stays on screen until the next place has a complete, interactive view.
     if(delivered)veilTimer=window.setTimeout(()=>overlay.loading('Preparing '+title.toLowerCase()),300)
     try{
-      const [area,plan]=await Promise.all([world.load(internal(level),true),planFor(level)])
+      const [area,plan]=await Promise.all([world.load(setFor(level),true),planFor(level)])
       if(signal.aborted)return
       clearTimeout(veilTimer)
       scene=area
@@ -173,7 +172,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       previous=0
       overlay.loading()
       canvas.focus({preventScroll:true})
-      if(!delivered&&landing(id)!==id)overlay.say('Free walk begins at S-4 · Papoose Lake')
+      if(stop==='angel'||stop==='oxcart')overlay.say('Historical aircraft · Reconstructed surroundings',3800)
       if(stop==='fluted'||stop==='thin')overlay.say('Neighboring craft · Artist’s interpretation',4600)
       delivered=true
       improve(scene)
@@ -258,7 +257,14 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     }
     switch(action){
       case 'stop':walker.clear();break
+      case 'walk-apron':stepTo('groom');return
+      case 'walk-ramp':stepTo('ramp');return
+      case 'walk-aisle':stepTo('driver');return
+      case 'walk-doors':stepTo('threshold');return
+      case 'walk-court':stepTo('court');return
+      case 'walk-hangar':stepTo('hangar');return
       case 'walk-stand':stepTo('stairs');return
+      case 'driver':walker.sit('driver');break
       case 'board':stepTo('cabin');return
       case 'exit-hull':stepTo('stairs');return
       case 'follow-lab':stepTo('lab');return

@@ -11,7 +11,11 @@ C,S=np.cos(np.deg2rad(36)),np.sin(np.deg2rad(36))
 
 def bounds(scope):
     if scope=='work':return (16.75,-18.25,29.,18.25,.025)
-    if scope=='bay':return (-52.,-72.,17.,18.,.04)
+    if scope=='bay':return (-61.,-72.,17.,24.,.04)
+    if scope=='coach':return (-1.25,-5.1,1.25,4.99,.0125)
+    if scope=='groom':return (-34.,-33.,34.,32.,.04)
+    if scope=='angel':return (-27.5,-25.5,27.5,25.5,.04)
+    if scope=='oxcart':return (-24.87,-22.38,24.87,22.38,.04)
     return (-3.75,-3.75,3.75,3.75,.015)
 
 def parts(area):
@@ -21,7 +25,7 @@ def parts(area):
 
 def base(area,x,y,x0,y0,step):
     v,t,_,info=load(area,refined=False)
-    valid=[i for i,s in enumerate(info['sections']) if s in ('Set','Print','Tools')]
+    valid=[i for i,s in enumerate(info['sections']) if s in ('Set','Print','Tools','Crew shuttle')]
     groups=np.int32(v[t[:,0],9])
     q=v[t[np.isin(groups,valid)],:3]
     z=q[:,:,2]
@@ -41,7 +45,7 @@ def carve(area):
         raw=base(area,x,y,x0,y0,step)
         if area=='bay':
             # Limit this entrance to the apron in front of the open door.
-            raw[(x<-16.65)&((np.abs(y)>14.66)|((x>-24.6)&(np.abs(y)>11.23)))]=1
+            raw[(x<-16.65)&((y<-14.66)|((x>-26.7)&(np.abs(y)>11.23))|((x>-34)&(y>15.2)))]=1
             raw[(x<-16.56)&(y<-17.92)]=1
             raw[(y<-17.92)&(x>-16.55)&(x<-15.94)]=1
             raw[(abs(x)<2.41)&(abs(y+15.63)<.98)]=0
@@ -76,6 +80,25 @@ def carve(area):
         else:
             mask[(x>20.7)&(y>8.2)]=False
             seed=[18.99,-13.211]
+    elif area=='coach':
+        # A single aisle between the bench ends, then the wider driver bay.
+        mask=(abs(x)<.19)&(y>-4.49)&(y<3.57)
+        mask|=(x>-.282)&(x<.22)&(y>3.07)&(y<3.62)
+        mask|=(x>.09)&(x<.62)&(y>2.343)&(y<2.688)
+        seed=[0,-2.062]
+    elif area in ('groom','angel','oxcart'):
+        raw=base(area,x,y,x0,y0,step)
+        raw[[0,-1],:]=1
+        raw[:,[0,-1]]=1
+        mask=cv2.distanceTransform(1-raw,cv2.DIST_L2,5)*step>.25
+        if area=='groom':
+            # Board up the 12 treads. Only the foot of the stairs connects
+            # to the apron, so it is impossible to walk through a side rail.
+            stair=abs(x+10.235)
+            mask[(stair<.97)&(y>-7.45)&(y<-1.86)]=False
+            # The low central tow loop is a step, like the approach cables.
+            mask[(stair<.394)&(y>-8.6)&(y<-2.27)]=True
+        seed={'angel':[-16.126,-9.062],'groom':[-16.13,-21.522],'oxcart':[-17.219,-14.3]}[area]
     else:
         mask=r<3.242
         for a in [np.pi/3,np.pi,5*np.pi/3]:
@@ -104,7 +127,10 @@ def carve(area):
     image[safe]=(201,195,176)
     for name,item in json.loads((ROOT/'tools/studio/stops.json').read_text()).items():
         group='work' if item['zone']=='lab' else 'lower' if name=='lower' else 'bay'
-        if group!=area or item['zone'] not in ('hall','door','gallery','cabin','hatch','lower','lab','apron'):continue
+        if item['zone'] in ('drylake','oxcart','groom','airside','coach'):
+            group={'drylake':'angel','airside':'groom'}.get(item['zone'],item['zone'])
+        elif item['zone'] not in ('hall','door','gallery','cabin','hatch','lower','lab','apron'):continue
+        if group!=area:continue
         j,i=cell(item['pos'])
         if 0<=i<width and 0<=j<height:
             if not safe[j,i]:
@@ -117,4 +143,5 @@ def carve(area):
     cv2.imwrite(str(OUT/(area+'-floor.png')),np.flipud(image))
 
 if __name__=='__main__':
-    for room in ('bay','work','lower'):carve(room)
+    import sys
+    for room in sys.argv[1:] or ('bay','work','lower','coach','groom','angel','oxcart'):carve(room)

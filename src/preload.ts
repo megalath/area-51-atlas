@@ -1,5 +1,6 @@
 import { asset } from './assets'
 import type { Stop } from './route'
+import {arrivalSet,backdrop,hasCharts} from './walk/sets'
 import { saveData } from './ui'
 
 /** Start the binary requests before loading Three.js and creating a graphics
@@ -21,12 +22,31 @@ export function preloadStudio(flight:boolean,signal:AbortSignal){
   hint('./model/'+(flight?'outdoors':'bay')+'-specular.webp','image',signal)
 }
 
+// Keep the first requests independent of JS parsing and GPU creation. A
+// Response body belongs to one reader. Hand it over only once, and drop
+// abandoned entries when the user closes the panel or switches modes.
+const primed=new Map<string,Promise<Response>>()
+export function walkAsset(name:string,signal:AbortSignal) {
+  const pending=primed.get(name)
+  if(pending){
+    primed.delete(name)
+    return pending
+  }
+  return fetch(asset('./walk/'+name),{signal})
+}
+
 export function preloadWalk(id:Stop,signal:AbortSignal){
-  if(saveData()||document.hidden)return
-  const set=['briefing','lab','cylinder','corridor','passage'].includes(id)?'work':'bay'
-  const maps=['grain-quick','floor-quick','tuff-quick','basin',
-    set+'-light',set+'-props-quick',set+'-irradiance',set+'-contacts']
+  if(saveData()||document.hidden||document.documentElement.hasAttribute('data-portable'))return
+  const set=arrivalSet(id)
+  const sky=backdrop(set)
+  const maps=['grain-quick','floor-quick','tuff-quick',set+'-light',set+'-props-quick',set+'-irradiance']
+  if(sky)maps.push(sky)
+  if(hasCharts(set))maps.push(set+'-contacts')
   for(const f of [set+'-quick.bin','film.bin',...maps.map(k=>k+'.webp')]){
-    hint('./walk/'+f,'fetch',signal)
+    const task=fetch(asset('./walk/'+f),{signal})
+    primed.set(f,task)
+    const clear=()=>{if(primed.get(f)===task)primed.delete(f)}
+    task.catch(clear)
+    signal.addEventListener('abort',clear,{once:true})
   }
 }

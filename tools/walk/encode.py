@@ -119,6 +119,11 @@ def tiles(stage,vertices,tri,sections,tables):
         key=np.where(materials('Arch · inactive'),208,key)
         key=np.where(section('Hatch'),209,key)
         key=np.where(materials('Hardpan','Scree','Tracks'),552,key)
+    if stage=='coach':
+        # These stay in the lighting solve for the light coming through the
+        # windshield. landscape.py projects the higher detail exterior in Walk.
+        mask=~(materials('Dusty road','Flatland')|(z<.32)|(y>5.12))
+        tri,key=tri[mask],key[mask]
     for k in np.unique(key):
         name={204:'shell',205:'passage',206:'inside',207:'below',208:'arch',209:'grid'}.get(int(k),'set')
         if stage=='bay' and k>=300:name='outer' if k>=500 else 'extension' if k>=400 else 'roof'
@@ -157,6 +162,12 @@ def main(name):
     v,f,sources,info=load(name)
     lit=np.load(OUT/(name+'-lit.npz'))
     colors=smooth(v,f,lit['light'],info['materials'])
+    # For the textured Blender materials the stored RGB is a multiplier on
+    # the image, not its albedo. The real-time shader provides the variation.
+    tints={'Ramp slabs':[.373,.365,.334], 'Blacktop':[.094,.087,.086],
+           'Runway':[.267,.25,.22], 'Concrete piers':[.32,.305,.279]}
+    for mat in info['materials']:
+        if mat['name'] in tints:mat['color']=tints[mat['name']]
     meta=dict(materials=info['materials'],sections=info['sections'])
     meta['atlas']=texture(info['materials'],name)
     meta['blocks']=geometry(name,v,f,info['sections'],info['materials'],colors)

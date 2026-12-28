@@ -15,9 +15,17 @@ path.mkdir(exist_ok=True,parents=True)
 raw=path/('landscape.exr' if key=='bay' else file+'.exr')
 if os.getenv('DEVELOP')!='1':
     name,angle,strength,alt,bearing,power,tint,pos,groom=SETTINGS[key]
-    environment.sky(name,angle,strength)
-    environment.terrain(groom)
-    environment.warm_sun(alt,bearing,power,tint)
+    if key=='coach':
+        # Shoot the real ruts and brush from the driver's eye. In Walk, rays
+        # from the moving camera are reprojected onto this ground plane.
+        import coach
+        for k in ['shrub_01','shrub_04','namaqualand_boulder_04']:prop(k,None)
+        coach.background()
+        pos=(-.619,3.612,2.116)
+    else:
+        environment.sky(name,angle,strength)
+        environment.terrain(groom)
+        environment.warm_sun(alt,bearing,power,tint)
     scene.render.engine='CYCLES'
     scene.render.threads_mode='FIXED'
     scene.render.threads=int(os.getenv('THREADS','4'))
@@ -30,7 +38,8 @@ if os.getenv('DEVELOP')!='1':
     scene.render.image_settings.exr_codec='ZIP'
     scene.view_layers[0].use_pass_z=True
     scene.render.filepath=str(raw)
-    scene.cycles.samples=4 if key=='bay' else 3
+    scene.cycles.samples=5 if key=='coach' else 4 if key=='bay' else 3
+    scene.cycles.transparent_max_bounces=5
     scene.cycles.max_bounces=1
     scene.cycles.use_denoising=True
     scene.cycles.denoiser='OPENIMAGEDENOISE'
@@ -44,7 +53,7 @@ img,z=read(raw)
 img=np.clip(img,0.,511.)
 np.save(path/('sky.npy' if key=='bay' else file+'.npy'),cv2.resize(img,(512,256),interpolation=cv2.INTER_AREA))
 # Low latitudes are only used close to the horizon.
-img=img[:1250]
+img=img[:1712 if key=='coach' else 1250]
 pixels=np.uint8((np.maximum(-7,np.log2(img+.0078125))+7)*255/16+.5)
 target=HOME/'public'/'walk'
 target.mkdir(exist_ok=True)

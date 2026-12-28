@@ -1,4 +1,4 @@
-import { asset } from '../assets'
+import { walkAsset } from '../preload'
 import {
   BufferAttribute, BufferGeometry, Data3DTexture, DataTexture, FloatType, LinearFilter, LinearMipmapLinearFilter,
   Mesh, RepeatWrapping, RGBAFormat, Scene, Texture, Vector2, Vector3, Vector4, RawShaderMaterial,
@@ -7,7 +7,7 @@ import {
 import { decode, type Layout, type Section, type Paint, type Chunk } from './codec'
 import { vertex, fragment } from './shaders'
 
-export type Area='bay'|'work'
+import { scenes,backdrop,hasCharts,type Area } from './sets'
 
 // Per-material shader functions. Ordinary equipment, enamel and metal use zero.
 function treatment({name,slot}:Paint) {
@@ -17,6 +17,7 @@ function treatment({name,slot}:Paint) {
     'Worn epoxy':1,'Unpolished silver':3,'Cast pewter':4,'Polished pewter':4,'Darkened pewter':4,
     'Black panels':6,'Arch · inactive':7,'Honeycomb':8,'Worn speckled linoleum':10,
     'Stonework':9,'Tuff outcrop':9,'Shadowed outcrop':9,'Hardpan':14,'Tracks':14,'Scree':14,'Apron':15,
+    'Dusty road':16,'Flatland':16,'Alkali flat':17,'Blowing sand':17,'Runway':18,'Ramp slabs':18,'Blacktop':18,
     'Pewter finish':11,'Damaged finish':11, 'Waveguide':4,'Dark ring':6,
     'Canton':12,'Stripe':12,'Off-white':12,'Bench top':13,'Mat':13,
   }
@@ -48,7 +49,7 @@ function surface(chunk:Chunk){
 }
 
 async function read(name:string,signal:AbortSignal){
-  const response=await fetch(asset('./walk/'+name),{signal})
+  const response=await walkAsset(name,signal)
   if(!response.ok)throw new Error('Missing surface '+name)
   return response
 }
@@ -92,8 +93,7 @@ export async function common(renderer:WebGLRenderer,signal:AbortSignal){
     ground.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8)
     return {ground,grain,tuff}
   }
-  const [first,basin,lut]=await Promise.all([maps(true),texture('basin',signal,true),film(signal)])
-  basin.wrapS=RepeatWrapping
+  const [first,lut]=await Promise.all([maps(true),film(signal)])
   let detailed:ReturnType<typeof maps>|undefined
   function full(){
     if(!detailed){
@@ -102,7 +102,7 @@ export async function common(renderer:WebGLRenderer,signal:AbortSignal){
     }
     return detailed
   }
-  return {...first,basin,lut,full}
+  return {...first,lut,full}
 }
 
 const uniform=<T>(value:T)=>({value})
@@ -115,7 +115,7 @@ function shade(info:Layout,area:Area,shared:Awaited<ReturnType<typeof common>>,l
     uMirror:uniform<Texture>(light),
     uViewport:uniform(new Vector2()),
     uBounds:uniform(new Vector4(...info.bounds)),
-    uShop:uniform(area==='work'),
+    uShop:uniform(area==='work'),uSite:uniform(scenes[area]),
     uAtlas:uniform(new Vector2(...info.atlas)),
     uProbe:uniform(probes),
     uEye:uniform(new Vector3()),uAim:uniform(new Vector3()),
@@ -156,12 +156,15 @@ export async function zone(area:Area,shared:Awaited<ReturnType<typeof common>>,r
     objects.clear()
   }
   signal.addEventListener('abort',reset,{once:true})
-  const [first,light,ground,props,contacts]=await Promise.all([
+  const background=backdrop(area)
+  const [first,light,ground,props,contacts,sky]=await Promise.all([
     collect(true),texture(area+'-light',signal,false),texture(area+'-irradiance',signal,true),
-    texture(area+'-props-quick',signal,true),texture(area+'-contacts',signal,true),
+    texture(area+'-props-quick',signal,true),hasCharts(area)?texture(area+'-contacts',signal,true):null,
+    background?texture(background,signal,true):null,
   ])
   signal.throwIfAborted()
-  const {material,clipped,motion,uniforms,paint}=shade(first.meta,area,shared,light,ground,props,contacts,rgbe)
+  if(sky)sky.wrapS=RepeatWrapping
+  const {material,clipped,motion,uniforms,paint}=shade(first.meta,area,shared,light,ground,props,contacts??ground,rgbe)
   let simplified=false
   function populate(meshes:Surface[]){
     simplified=false
@@ -207,5 +210,5 @@ export async function zone(area:Area,shared:Awaited<ReturnType<typeof common>>,r
     }
     return upgrading
   }
-  return {area,scene,uniforms,show,clipped,motion,detail,upgrade,get detailed(){return detailed}}
+  return {area,scene,sky,uniforms,show,clipped,motion,detail,upgrade,get detailed(){return detailed}}
 }

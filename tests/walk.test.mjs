@@ -4,14 +4,17 @@ import {readFileSync} from 'node:fs'
 import { Plan,range,world,footing,eye } from '../src/walk/navigation.ts'
 import { Walker,input } from '../src/walk/walker.ts'
 import { order,places,exitDoors,landing } from '../src/walk/places.ts'
+import { order as tour } from '../src/route.ts'
+import { arrivalSet,setFor,scenes } from '../src/walk/sets.ts'
 import { decode } from '../src/walk/codec.ts'
 const file=name=>{
   const bytes=readFileSync(new URL('../public/walk/'+name,import.meta.url))
   return bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)
 }
-const plans=Object.fromEntries(['bay','work','lower'].map(level=>[level,new Plan(file(level+'-nav.bin'))]))
-test('Both 3D sets decompress completely and all full and reduced indices have vertices',async()=>{
-  for(const area of ['bay','work']){
+const areas=Object.keys(scenes)
+const plans=Object.fromEntries([...areas,'lower'].map(level=>[level,new Plan(file(level+'-nav.bin'))]))
+test('All six 3D sets decompress completely and all full and reduced indices have vertices',async()=>{
+  for(const area of areas){
     let triangles=0,coarse=0
     const layout=await decode(file(area+'.bin'),({positions,index,preview,data,uv})=>{
       const n=positions.length/3
@@ -42,7 +45,7 @@ test('Both 3D sets decompress completely and all full and reduced indices have v
     assert.deepEqual(first.bounds,layout.bounds)
     assert.ok(quick.byteLength<file(area+'.bin').byteLength*.4)
     assert.ok(layout.materials.length<256)
-    assert.ok(triangles>230000)
+    assert.ok(triangles>(area==='coach'?100000:230000))
     assert.ok(coarse>17000&&coarse<triangles*.45)
     assert.ok(layout.blocks.every(b=>b.key&&b.i&&b.n&&b.ib&&b.vb))
   }
@@ -58,8 +61,11 @@ test('All walking locations have a stable landing and a way to stand up',()=>{
     assert.ok(walker.plan.free(walker.point.x,walker.point.y),id)
     assert.equal(walker.seat,undefined)
   }
-  assert.equal(landing('oxcart'),'hangar')
-  assert.equal(landing('coach'),'court')
+  for(const station of tour){
+    assert.equal(landing(station),station)
+    assert.equal(places[station].station,station)
+    assert.equal(setFor(places[station].level),arrivalSet(station))
+  }
 })
 test('Forward from the inspection riser and through the low hatch is continuous at normal and accelerated pace',()=>{
   const walker=new Walker('hangar',plans.bay)
@@ -85,6 +91,9 @@ test('A walk between successive landmarks stays inside the footprint, including 
   for(const route of [
     ['hangar','stairs','cabin','reactor','stairs','rim','court','threshold','annex','fluted','thin','hangar','hatch','seat','stairs'],
     ['corridor','lab','cylinder','briefing','corridor','passage'],
+    ['groom','ramp','groom'],
+    ['coach','driver','coach'],
+    ['papoose','court','threshold','hangar'],
   ]){
     const id=route[0]
     const walker=new Walker(id,plans[places[id].level])
@@ -118,4 +127,23 @@ test('Solid walls and the disc body block long steps. A manual direction cancels
   assert.ok(w.walkTo('cabin'))
   w.tick({...input(),right:1},.03)
   assert.equal(w.autopilot,false)
+})
+test('Shuttle aisle, passenger stairs and apron are navigable without crossing a railing',()=>{
+  const stairs=places.ramp.find
+  assert.ok(footing('groom',stairs).floor>2.56)
+  let previous=0
+  for(let y=-8.62;y<=-2.46;y+=.025){
+    assert.ok(plans.groom.free(stairs.x,y))
+    const current=footing('groom',{x:stairs.x,y}).floor
+    assert.ok(Math.abs(current-previous)<.021)
+    if(y>-7.48)assert.ok(current>=previous)
+    previous=current
+  }
+  assert.ok(!plans.groom.free(stairs.x+.6,-5))
+  assert.ok(!plans.coach.free(-.63,-1.32))
+  assert.ok(plans.coach.free(0,-1.32))
+  const atSeat=new Walker('driver',plans.coach)
+  assert.equal(atSeat.camera.pos[2],2.116)
+  atSeat.rise()
+  assert.ok(atSeat.camera.pos[2]>2.45)
 })

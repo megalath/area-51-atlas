@@ -1,7 +1,8 @@
 import { asset } from '../assets.ts'
 import { clamp, smooth, type Vector } from '../space.ts'
 
-export type Level='bay'|'lower'|'work'|'gallery'
+import type { Level } from './sets.ts'
+export type { Level } from './sets.ts'
 export type Point={x:number,y:number}
 export const range=(a:Point,b:Point)=>Math.hypot(b.x-a.x,b.y-a.y)
 export const approach=(n:number,low:number,high:number)=>smooth(clamp((n-low)/(high-low),0,1))
@@ -16,6 +17,14 @@ export function footing(level:Level,p:Point){
   const {x,y}=p
   if(level==='gallery')return {floor:4.564,height:1.626,inside:0}
   if(level==='work')return {floor:0,height:1.604,inside:0}
+  if(level==='coach')return {floor:.983,height:1.515,inside:0}
+  if(level==='oxcart'||level==='angel')return {floor:0,height:1.64,inside:0}
+  if(level==='groom'){
+    const ramp=Math.abs(x+10.235)<.586&&y<-1.97
+    const step=.092*(1-approach(Math.abs(y+8.02),.048,.54))*(1-approach(Math.abs(x+10.235),.13,.55))
+    const floor=step+(ramp?2.591*clamp((y+7.52)/3.76,0,1):0)
+    return {floor,height:1.609,inside:0}
+  }
   if(level==='lower'){
     const r=Math.hypot(x,y)
     return {floor:.081+approach(r,1.39,3.44)*.379,height:1.014-.35*approach(r,1.36,3.32),inside:1}
