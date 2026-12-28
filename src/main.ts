@@ -63,7 +63,14 @@ function nearby(id:Stop){
   },800)
 }
 
+let panelLink=''
+function forgetPanelLink(){
+  if(panelLink&&location.hash===panelLink)history.replaceState(null,'','#'+tour.id)
+  panelLink=''
+}
+
 async function travel(id:Stop,pose?:Pose,remember=true){
+  forgetPanelLink()
   closeGuide(false)
   clearTimeout(anticipated)
   panels.close()
@@ -116,12 +123,26 @@ async function useLink(){
   if(hash==='#guide'&&tour.ready){await playGuide(false);return}
   const walk=hash.startsWith('#walk/')
   const {id,pose,arch}=entry()
-  if(walk)history.replaceState(null,'','#'+id)
+  if(walk){
+    if(!tour.ready&&!tour.busy){
+      panelLink=hash
+      // A direct Walk link only needs one graphics context. Leave the
+      // panorama engine dormant until the visitor exits the 3D scene.
+      tour.id=id
+      document.title='Area 51 Atlas — '+sites[id].title
+      tour.preview(id)
+      await panels.show('walk',hash.split('@')[1])
+      return
+    }
+  }
   const address=location.hash
   await travel(id,pose,false)
   if(location.hash!==address||tour.id!==id||tour.busy||panels.open)return
   if(hash==='#guide')await playGuide(false)
-  else if(walk)await panels.show('walk',hash.split('@')[1])
+  else if(walk){
+    panelLink=hash
+    await panels.show('walk',hash.split('@')[1])
+  }
   else if(arch&&!tour.arch)await tour.variant('arch')
 }
 
@@ -166,7 +187,10 @@ async function action(key:string) {
     hud.clean()
     return
   }
-  if(!tour.ready)return
+  if(!tour.ready){
+    if(key==='walk'&&panels.open)await panels.show('walk')
+    return
+  }
   if(isStop(key)){await travel(key);return}
   switch(key){
     case 'guide':await playGuide(true);break
@@ -233,6 +257,11 @@ document.addEventListener('keydown',e=>{
   if(key){e.preventDefault();void action(key)}
 })
 window.addEventListener('hashchange',useLink)
+panels.el.addEventListener('close',()=>{
+  if(panels.open||panels.pending)return
+  forgetPanelLink()
+  if(!tour.busy&&!tour.ready)void start(firstCatalog)
+})
 
 async function start(catalog=readCatalog()){
   const guided=location.hash==='#guide'
@@ -241,6 +270,7 @@ async function start(catalog=readCatalog()){
     document.body.classList.add('launching-guide')
     void loadModule.guide().catch(()=>{})
   }else if(location.hash.startsWith('#walk/')){
+    document.body.classList.add('launching-walk')
     void loadModule.walk().catch(()=>{})
   }
   try{
@@ -250,7 +280,7 @@ async function start(catalog=readCatalog()){
     info.insertAdjacentHTML('beforeend',`<div class="error glass" role="alert"><h1>View unavailable</h1><p>Check your connection and try again.</p><button id="retry">Retry</button></div>`)
     $('#retry').onclick=()=>{ $('.error').remove();void start() }
   }finally{
-    document.body.classList.remove('launching-guide')
+    document.body.classList.remove('launching-guide','launching-walk')
   }
 }
 void start(firstCatalog)

@@ -26,9 +26,12 @@ export function opening(id:string,v:View,front:boolean){
     const base=new Image()
     base.alt=''
     base.src=path(id,'index.webp')
-    base.style.width='300%'
-    base.style.left=-100*(side%3)+'%'
-    base.style.top=-100*Math.floor(side/3)+'%'
+    // A filtered edge of the packed 3 × 2 image would pick up the next
+    // face. Inset by a fraction of a texel while the full faces arrive.
+    const scale=448/(448-1.6)
+    base.style.width=300*scale+'%'
+    base.style.left=100*(.5-(side%3+.5)*scale)+'%'
+    base.style.top=100*(.5-(Math.floor(side/3)+.5)*scale)+'%'
     holder.append(base)
     if(side===0&&front){
       const high=new Image()

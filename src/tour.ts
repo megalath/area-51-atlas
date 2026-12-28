@@ -67,6 +67,11 @@ export class Tour {
     }).observe(this.viewport)
   }
 
+  preview(id:Stop){
+    if(!this.ready)this.viewport.replaceChildren(opening(id,
+      view(this.home(id),this.viewport.clientWidth,this.viewport.clientHeight),has(id,'arrival')))
+  }
+
   private create(){
     try {
       const renderer=webgl(()=>{

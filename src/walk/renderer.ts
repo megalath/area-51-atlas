@@ -1,9 +1,9 @@
 import {
   BufferGeometry, Camera, Float32BufferAttribute, GLSL3, HalfFloatType, LinearMipmapLinearFilter,
-  Mesh, PerspectiveCamera, RawShaderMaterial, UnsignedByteType, Vector3, WebGLRenderer, WebGLRenderTarget,
+  Mesh, PerspectiveCamera, RawShaderMaterial, Scene, UnsignedByteType, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three'
 import {clamp,rad} from '../space'
-import {common,zone} from './surfaces'
+import {common,surfaceProgram,zone} from './surfaces'
 import type {Area} from './sets'
 import type {Texture} from 'three'
 import {display,flat,sky} from './shaders'
@@ -53,8 +53,7 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
     gpu.dispose()
     if(!gl.isContextLost())gpu.forceContextLoss()
   },{once:true})
-  const shared=await common(gpu,signal)
-  signal.throwIfAborted()
+  const resources=common(gpu,signal)
   function quad(shader:string,uniforms:Record<string,{value:unknown}>){
     const m=new RawShaderMaterial({
       uniforms,glslVersion:GLSL3,vertexShader:flat,fragmentShader:shader,
@@ -74,10 +73,24 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
   }
   const vista=quad(sky,skyData)
   const grading={
-    uFrame:{value:paper.texture},uFilm:{value:shared.lut},
+    uFrame:{value:paper.texture},uFilm:{value:null as Texture|null},
     grade:{value:new Vector3()},light:{value:.69},room:{value:0},fade:{value:0},
   }
   const pass=quad(display,grading)
+  const preview=surfaceProgram(packed,false,cpu)
+  cleared.push(preview)
+  const programs=new Scene()
+  programs.add(new Mesh(tri,preview),new Mesh(tri,pass.material),new Mesh(tri,vista.material))
+  void gpu.compileAsync(programs,camera).then(()=>{
+    if(signal.aborted)return
+    // Ask for uniforms before the first real draw. Otherwise a synchronous
+    // shader query on the final pass can wait for the entire set to draw.
+    for(const program of gpu.info.programs??[])program.getUniforms()
+    programs.clear()
+  }).catch(()=>{/* The normal render path checks shader errors too. */})
+  const shared=await resources
+  signal.throwIfAborted()
+  grading.uFilm.value=shared.lut
   // Keep the last two sets while the visitor heads back and forth through
   // a doorway. Evict only after a successful arrival so a weak connection
   // cannot strand the visitor with a disposed scene.

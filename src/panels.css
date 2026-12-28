@@ -39,6 +39,8 @@ dialog.overlay::backdrop{background:#030509ab;backdrop-filter:blur(6px)}
 .book-pad{padding:0 var(--pad) var(--pad)}
 .help-book{width:min(551px,92%);height:fit-content;max-height:89%;--pad:clamp(21px,3vw,36px)}
 .help-book h2{margin-bottom:15px}
+.credits-link{display:inline-flex;align-items:center;gap:6px;margin-top:22px;font-size:13px;color:var(--muted)}
+.credits-link:hover{color:#fff}
 .help-list{padding:0;list-style:none;margin:22px 0 24px;display:grid;gap:15px}
 .help-list li{display:flex;align-items:start;gap:14px;font-size:14px;line-height:1.56;color:#d2d9dc;letter-spacing:-.005em}
 .help-list svg{color:var(--pale);margin-top:2px}

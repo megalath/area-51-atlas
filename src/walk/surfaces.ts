@@ -48,13 +48,13 @@ function surface(chunk:Chunk){
   return g
 }
 
-async function read(name:string,signal:AbortSignal){
-  const response=await walkAsset(name,signal)
+async function read(name:string,signal:AbortSignal,background=false){
+  const response=await walkAsset(name,signal,background)
   if(!response.ok)throw new Error('Missing surface '+name)
   return response
 }
-async function texture(name:string,signal:AbortSignal,mipmap:boolean){
-  const blob=await (await read(name+'.webp',signal)).blob()
+async function texture(name:string,signal:AbortSignal,mipmap:boolean,background=false){
+  const blob=await (await read(name+'.webp',signal,background)).blob()
   const image=await createImageBitmap(blob,{colorSpaceConversion:'none'})
   if(signal.aborted){image.close();throw signal.reason}
   const t=new Texture(image)
@@ -88,7 +88,7 @@ async function film(signal:AbortSignal){
 export async function common(renderer:WebGLRenderer,signal:AbortSignal){
   async function maps(quick:boolean){
     const suffix=quick?'-quick':''
-    const [ground,grain,tuff]=await Promise.all(['floor','grain','tuff'].map(k=>texture(k+suffix,signal,true)))
+    const [ground,grain,tuff]=await Promise.all(['floor','grain','tuff'].map(k=>texture(k+suffix,signal,true,!quick)))
     tuff.wrapS=tuff.wrapT=grain.wrapS=grain.wrapT=ground.wrapS=ground.wrapT=RepeatWrapping
     ground.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8)
     return {ground,grain,tuff}
@@ -105,6 +105,15 @@ export async function common(renderer:WebGLRenderer,signal:AbortSignal){
   return {...first,lut,full}
 }
 
+// All walking sets use this same shader and feed it different uniforms.
+// This also lets the renderer link it while the first mesh is downloading.
+export function surfaceProgram(rgbe:boolean,mask:boolean,fast=false,uniforms:Record<string,{value:unknown}>={}){
+  return new RawShaderMaterial({
+    uniforms,glslVersion:GLSL3,side:DoubleSide,
+    vertexShader:vertex,fragmentShader:fragment,
+    defines:{ENCODED:rgbe?1:0,MASK:mask?1:0,MOVING:fast?1:0},
+  })
+}
 const uniform=<T>(value:T)=>({value})
 function shade(info:Layout,area:Area,shared:Awaited<ReturnType<typeof common>>,light:Texture,ground:Texture,props:Texture,contacts:Texture,rgbe:boolean){
   const probes=Array.from({length:7},(_,i)=>new Vector3(...(info.probes[i]??[0,0,0])))
@@ -123,11 +132,7 @@ function shade(info:Layout,area:Area,shared:Awaited<ReturnType<typeof common>>,l
     uUseMirror:uniform(false),
     uTorch:uniform(0),uScreen:uniform(0),uInDeck:uniform(0),
   }
-  const compile=(mask:boolean,fast=false)=>new RawShaderMaterial({
-    uniforms,glslVersion:GLSL3,side:DoubleSide,
-    vertexShader:vertex,fragmentShader:fragment,
-    defines:{ENCODED:rgbe?1:0,MASK:mask?1:0,MOVING:fast?1:0},
-  })
+  const compile=(mask:boolean,fast=false)=>surfaceProgram(rgbe,mask,fast,uniforms)
   return {material:compile(false),clipped:compile(true),motion:compile(false,true),uniforms,paint}
 }
 
@@ -137,7 +142,7 @@ export async function zone(area:Area,shared:Awaited<ReturnType<typeof common>>,r
   const surfaces:Surface[]=[]
   const scene=new Scene()
   async function collect(quick:boolean){
-    const response=await read(area+(quick?'-quick':'')+'.bin',signal)
+    const response=await read(area+(quick?'-quick':'')+'.bin',signal,!quick)
     const meshes:Surface[]=[]
     const meta=await decode(await response.arrayBuffer(),block=>{
       meshes.push({key:block.key,g:surface(block)})
@@ -191,7 +196,7 @@ export async function zone(area:Area,shared:Awaited<ReturnType<typeof common>>,r
   let detailed=false,upgrading:Promise<void>|undefined
   async function refine(){
     const [fine,maps,atlas]=await Promise.all([
-      collect(false),shared.full(),texture(area+'-props',signal,true),
+      collect(false),shared.full(),texture(area+'-props',signal,true,true),
     ])
     signal.throwIfAborted()
     // Switch the complete set at once. The camera, route and lighting are shared.

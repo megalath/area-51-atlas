@@ -1,5 +1,6 @@
 import { $, $$, icon, tool, reduced } from './ui'
-import { X, EyeOff, Link2, Compass, Keyboard, Headphones, CircleHelp, ImageOff, Volume2, Move, ChevronRight } from 'lucide'
+import { asset } from './assets'
+import { X, EyeOff, Link2, Compass, Keyboard, Headphones, CircleHelp, ImageOff, Volume2, Move, ChevronRight, ArrowUpRight } from 'lucide'
 import type { Sound } from './sound'
 import type { Tour } from './tour'
 import type { Stop } from './route'
@@ -42,6 +43,7 @@ function help(){
           <summary>${icon(Keyboard,18)} Keyboard shortcuts ${icon(ChevronRight,16)}</summary>
           ${rows.map(([name,keys])=>`<div>${name}<span>${keycaps(keys)}</span></div>`).join('')}
         </details>
+        <a class="credits-link" target="_blank" rel="noopener noreferrer" href="${asset('./credits.html')}">Credits &amp; licenses ${icon(ArrowUpRight,15)}</a>
       </div>
     </div>
   </section>`
@@ -57,6 +59,9 @@ export class Panels{
   private displayed?:AbortController
   private child?:HTMLDialogElement
   get open(){return this.el.open}
+  // A different panel may still be importing when the native dialog sends
+  // the previous panel's queued close event.
+  get pending(){return !!this.controller&&!this.controller.signal.aborted&&this.controller!==this.displayed}
   constructor(public tour:Tour, public sound:Sound,private go:(id:Stop)=>void){
     this.el.addEventListener('click',e=>{if(e.target===this.el)this.close()})
     this.el.addEventListener('close',()=>{

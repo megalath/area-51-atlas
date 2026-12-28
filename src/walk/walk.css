@@ -116,19 +116,27 @@
 .muted-hud .bring-back{display:grid;opacity:.33}
 .muted-hud .bring-back:hover{opacity:1}
 .walk-veil{background:#0c1115;opacity:0;transition:opacity .255s}
+.walk-veil:after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(#02070cb8,#0710152b 24%,#080e1230 59%,#050b10cc)
+}
 .walk-pending{
-  color:#f8fafb;display:grid;align-content:center;justify-items:center;gap:19px;
+  inset:auto auto var(--safe-b) 50%;transform:translateX(-50%);
+  width:max-content;max-width:90%;height:auto;
+  color:#f8fafb;display:flex;align-items:center;justify-content:center;gap:13px;
+  padding:15px 24px 15px 20px;border-radius:40px;border:1px solid var(--rule);
+  background:#0e1417d9;box-shadow:0 3px 24px #02060929;
   visibility:hidden;opacity:0;transition:opacity .15s,visibility .15s
 }
 .walk-pending b{font-size:15px;letter-spacing:-.02em;font-weight:490}
 .walk-pending span{
-  border-radius:50%;width:35px;height:35px;border:2px solid #f7feff24;
+  flex:none;border-radius:50%;width:20px;height:20px;border:2px solid #f7feff33;
   border-top-color:var(--accent);animation:preflight .86s linear infinite
 }
 @keyframes preflight{to{transform:rotate(1turn)}}
 .waiting .walk-veil{opacity:1;transition:none;pointer-events:auto}
 .waiting .walk-pending{opacity:1;visibility:visible}
-.waiting :is(.walk-actions,.walk-back div,.roam-heading){visibility:hidden}
+.waiting :is(.walk-actions,.walk-back div,.roam-heading,.walk-next,.walk-reminder,.walk-overview,.stick,.walk-tip,.cross-dot){visibility:hidden}
 .roam.failed{display:grid;place-items:center}
 .walk-fail{border-radius:22px;padding:30px;width:min(446px,91%);text-align:center}
 .walk-fail h2{font-size:23px;letter-spacing:-.045em;font-weight:570}

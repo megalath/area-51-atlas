@@ -26,13 +26,14 @@ export function preloadStudio(flight:boolean,signal:AbortSignal){
 // Response body belongs to one reader. Hand it over only once, and drop
 // abandoned entries when the user closes the panel or switches modes.
 const primed=new Map<string,Promise<Response>>()
-export function walkAsset(name:string,signal:AbortSignal) {
+export function walkAsset(name:string,signal:AbortSignal,background=false) {
   const pending=primed.get(name)
   if(pending){
     primed.delete(name)
     return pending
   }
-  return fetch(asset('./walk/'+name),{signal})
+  // A newly requested room must take priority over optional upgrades.
+  return fetch(asset('./walk/'+name),{signal,priority:background?'low':'auto'})
 }
 
 export function preloadWalk(id:Stop,signal:AbortSignal){

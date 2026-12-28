@@ -143,14 +143,14 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
 
   async function enter(stop:Landmark,at?:Point,yaw?:number){
     if(signal.aborted)return
-    const {level,title}=places[stop]
+    const {level}=places[stop]
     overlay.close()
     controls?.clear()
     walker?.clear()
     inProgress=true
     // A jump inside the current set needs no loading screen. The old image
     // stays on screen until the next place has a complete, interactive view.
-    if(delivered)veilTimer=window.setTimeout(()=>overlay.loading('Preparing '+title.toLowerCase()),300)
+    if(delivered)veilTimer=window.setTimeout(()=>overlay.loading(stop),300)
     try{
       const [area,plan]=await Promise.all([world.load(setFor(level),true),planFor(level)])
       if(signal.aborted)return
@@ -310,7 +310,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     wake(true)
   }
   try{
-    overlay.loading('Preparing '+places[landing(id)].title.toLowerCase())
+    overlay.loading(landing(id))
     controls=bind(overlay.el,canvas,overlay.pad,{look,pick,magnify:zoom,command,paused,wake:()=>wake()},signal)
     overlay.el.addEventListener('click',e=>{
       const target=e.target as Element
@@ -339,6 +339,13 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     observer.observe(root)
     signal.addEventListener('abort',()=>observer.disconnect(),{once:true})
     const initial=places[landing(id)].level
+    // A software graphics driver can block the main thread during startup.
+    // Let the destination appear before asking for the WebGL context.
+    if(!document.hidden)await new Promise<void>(resolve=>{
+      const timeout=window.setTimeout(resolve,165)
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(timeout);resolve()}))
+    })
+    if(signal.aborted)return
     const [prepared]=await Promise.all([
       prepare(canvas,signal,()=>fail(new Error('WebGL context lost'))),
       planFor(initial),

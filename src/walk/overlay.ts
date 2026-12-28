@@ -3,7 +3,10 @@ import {
   Flashlight, Footprints, Hand, Link2, Map, MapPin, Maximize, Mouse, MousePointer2, Orbit,
   ScanLine, Volume2, VolumeX, X, type IconNode,
 } from 'lucide'
-import { $, $$, icon, thumbnail, tool } from '../ui'
+import { $, $$, has, icon, saveData, thumbnail, tool } from '../ui'
+import { opening } from '../cube'
+import { initial } from '../route'
+import { view } from '../space'
 import type { Sound } from '../sound'
 import type { Walker } from './walker'
 import { order,places,type Landmark } from './places'
@@ -62,8 +65,8 @@ export function layout(sound:Sound){
     <span class="walk-tip">Drag to look · Tap to walk</span>
     ${button('quiet','Show controls',Eye,'bring-back')}
     <div class="walk-toast glass" role="status"></div>
-    <div class="walk-veil"></div>
-    <div class="walk-pending" role="status"><span></span><b>Preparing the hangar</b></div>
+    <div class="walk-veil" aria-hidden="true"></div>
+    <div class="walk-pending" role="status"><span></span><b></b></div>
     <div class="local-sheet" hidden></div>
   </section>`
 }
@@ -141,6 +144,7 @@ export class Overlay{
   sheet:HTMLElement
   private radar:Radar
   private toastTimer=0
+  private stillTimer=0
   private last=''
   private mode=''
   private status=''
@@ -157,7 +161,10 @@ export class Overlay{
       const a=(i+36)%72
       return `<i ${a%3?'':'class="major"'}>${a%9?'':`<span>${['N','NE','E','SE','S','SW','W','NW'][a/9]}</span>`}</i>`
     }).join('')
-    signal.addEventListener('abort',()=>clearTimeout(this.toastTimer),{once:true})
+    signal.addEventListener('abort',()=>{
+      clearTimeout(this.toastTimer)
+      clearTimeout(this.stillTimer)
+    },{once:true})
     if(!('requestPointerLock' in HTMLCanvasElement.prototype))$('[data-w=capture]',root).hidden=true
   }
   get paused(){return !this.sheet.hidden}
@@ -173,9 +180,23 @@ export class Overlay{
     clearTimeout(this.toastTimer)
     this.toastTimer=window.setTimeout(()=>toast.classList.remove('shown'),ms)
   }
-  loading(text=''){
-    this.el.classList.toggle('waiting',!!text)
-    $('.walk-pending b',this.el).textContent=text
+  loading(stop?:Landmark){
+    const cover=$('.walk-veil',this.el)
+    this.el.classList.toggle('waiting',!!stop)
+    this.el.setAttribute('aria-busy',String(!!stop))
+    const note=$('.walk-pending b',this.el)
+    clearTimeout(this.stillTimer)
+    if(!stop){
+      note.textContent=''
+      this.stillTimer=window.setTimeout(()=>cover.replaceChildren(),320)
+      return
+    }
+    const {station,title}=places[stop]
+    note.textContent='Preparing '+title
+    if(!saveData()&&has(station,'atlas')){
+      const look=view(initial(station),this.root.clientWidth,this.root.clientHeight)
+      cover.replaceChildren(opening(station,look,has(station,'arrival')))
+    }
   }
   update(walker:Walker,force=false){
     const name=walker.place
@@ -241,7 +262,7 @@ export class Overlay{
     else $('.walk-view',this.el).focus({preventScroll:true})
   }
   failed(){
-    this.loading('')
+    this.loading()
     this.el.classList.add('failed')
     this.el.innerHTML=`<div class="walk-fail glass"><h2 id="panel-title">Walking view unavailable</h2>
       <p>Free movement requires WebGL 2 and the 3D set. You can still visit every stop in the panoramic tour.</p>

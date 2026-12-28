@@ -11,7 +11,7 @@ import { specs } from '../src/research/specs.ts'
 const root=fileURLToPath(new URL('../',import.meta.url))
 const executablePath=process.env.CHROMIUM || (existsSync(chromium.executablePath())?undefined:existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined)
 const port=Number(process.env.TEST_PORT||5496)
-const server=await preview({root,logLevel:'error',preview:{host:'127.0.0.1',port,open:false,strictPort:true}})
+const server=await preview({root,build:{outDir:process.env.TEST_DIST||'dist'},logLevel:'error',preview:{host:'127.0.0.1',port,open:false,strictPort:true}})
 const url='http://127.0.0.1:'+port+'/'
 const errors=[]
 const out=root+'test-results/'
@@ -389,6 +389,47 @@ await check('model',async({page,visit,act,click,text,press,screenshot,gone,visib
     await visible('[data-act=arch]')
     await screenshot('narrow')
   },{gl:false,touch:true})
+  await check('direct',async({page,press,visible,gone,id,screenshot,find,expected})=>{
+    let resume
+    const held=new Promise(r=>{resume=r})
+    await page.route(url=>url.pathname==='/walk/bay-quick.bin',async route=>{
+      await held
+      await route.continue().catch(()=>{})
+    })
+    await page.goto(url+'#walk/hatch',{waitUntil:'domcontentloaded'})
+    await visible('.roam.waiting .walk-veil .panorama')
+    await page.waitForFunction(()=>document.querySelector('.walk-veil img')?.naturalWidth>0)
+    assert.equal(await page.locator('#viewport canvas').count(),0)
+    assert.equal(new URL(page.url()).hash,'#walk/hatch')
+    await screenshot('walk-preview')
+    expected(true)
+    await press('Escape')
+    await gone('#panel')
+    resume()
+    await id('hatch')
+    assert.equal(new URL(page.url()).hash,'#hatch')
+    expected(false)
+    await page.goto(url+'#walk/cabin')
+    await visible('.roam:not(.waiting) .walk-view')
+    await page.reload({waitUntil:'domcontentloaded'})
+    await visible('.roam:not(.waiting) .walk-view[data-landmark=cabin]')
+    assert.equal(new URL(page.url()).hash,'#walk/cabin')
+    assert.equal(await find('.walk-veil').getAttribute('aria-hidden'),'true')
+    await press('Escape')
+    await gone('#panel')
+    await id('cabin')
+    assert.equal(new URL(page.url()).hash,'#cabin')
+  },{touch:true,reduce:false})
+  await check('direct-fallback',async({page,soft,visible,id,click,gone})=>{
+    await page.goto(url+'#walk/seat')
+    await visible('.walk-fail')
+    await click('.walk-retry')
+    await visible('.walk-fail')
+    await click('.walk-return')
+    await gone('#panel')
+    await id('seat')
+    assert.equal(await soft(),'canvas2d')
+  },{gl:false})
   await check('share-walk',async({page,visit,press,act,click,visible,gone,screenshot})=>{
     const ready=()=>visible('.roam:not(.waiting):not(.failed) .walk-view')
     const clip=async fragment=>{

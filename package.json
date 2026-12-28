@@ -18,6 +18,7 @@
     "predev": "npm run catalog",
     "prebuild": "npm run catalog",
     "cover": "node tools/cover.mjs",
+    "credits": "python3 tools/credits.py",
     "guides": "node tools/research.mjs",
     "print": "node tools/research.mjs --print",
     "portable": "npm run catalog && node tools/portable.mjs",
