@@ -6,7 +6,8 @@
   --right:calc(var(--hud) + env(safe-area-inset-right));
   background:radial-gradient(ellipse 68% 73% at 50% 40%,#344450,#172127 47%,#0b1116 86%,#080e12 100%);
   isolation:isolate;
-  position:absolute;inset:0;overflow:hidden;
+  /* Focusing a control must never pan the oversized backdrop. */
+  position:absolute;inset:0;overflow:hidden;overflow:clip;
   user-select:none;touch-action:none
 }
 .studio-heading{
@@ -17,7 +18,7 @@
 .studio .title-block .mono{color:var(--accent2);margin-bottom:6px;display:flex;align-items:center;gap:9px}
 .studio .title-block .mono:before{content:"";width:21px;height:2px;background:var(--accent)}
 .studio .title-block h2{letter-spacing:-.048em;font-size:clamp(32px,2.85vw,50px);font-weight:590;line-height:1.02}
-.studio-actions{display:flex;align-items:center;gap:18px}
+.studio-actions{margin-left:auto;display:flex;align-items:center;gap:18px}
 .switcher{display:flex;border-radius:40px;padding:4px;gap:1px;align-items:center;width:fit-content}
 .studio-heading .switcher{position:absolute;left:50%;transform:translateX(-50%);background:#101518ad}
 .switcher>button,.pill{
@@ -310,7 +311,54 @@
   .compares span{font-size:10px}
 }
 @media(max-height:550px) and (max-width:508px){
-  .compares{left:var(--left);transform:none;max-width:calc(100% - 88px);width:287px}
+  .compares{left:var(--left);transform:none;max-width:calc(100% - var(--left) - var(--right) - 100px);width:287px}
   .compares button{min-width:0;padding-inline:4px}
   .compares span{font-size:9px}
+}
+.studio-share{margin-right:-7px}
+.studio-share:after{left:auto;right:0;transform:translateY(0)!important}
+.studio-copied{position:absolute;right:0;top:calc(100% + 12px);z-index:4}
+.studio-copied:not(:empty){
+  padding:10px 15px;border-radius:22px;font-size:13px;line-height:1.5;
+  background:#151d21f7;color:white;box-shadow:inset 0 0 0 1px var(--rule),0 5px 15px #0003;
+  pointer-events:none
+}
+@media(max-width:1080px){
+  .studio-actions{gap:9px}
+  .studio-share{margin:0}
+  .simulation .studio-actions .pill{padding:0 13px}
+}
+@media(min-width:736px) and (max-width:870px), (min-width:651px) and (max-width:735px) and (max-height:550px){
+  .studio-heading .switcher button{min-width:47px;gap:0;padding:0 11px}
+  .studio-heading .switcher button span{display:none}
+}
+@media(max-width:735px), (max-height:550px){
+  .studio-copied:not(:empty){top:calc(100% + 70px);font-size:12px}
+  .studio-share:after{display:none}
+}
+@media(max-height:550px){
+  .studio-copied:not(:empty){top:calc(100% + 8px)}
+}
+@media(max-width:390px){
+  .simulation .studio-actions{gap:5px}
+  .simulation .studio-actions button.round{width:33px;height:33px}
+  .simulation .title-block .mono{letter-spacing:.09em}
+}
+@media(max-width:380px) and (max-height:550px){
+  .simulation .studio-heading .switcher button{font-size:11px;padding:0 8px}
+  .measuring .compares span{font-size:8px}
+  .measuring .compares b{font-size:11px}
+}
+@media(max-width:510px) and (max-height:550px){
+  .studio .study-bottom{align-items:center;bottom:var(--foot)}
+  .study-bottom .readouts{margin-bottom:49px}
+  .study-bottom .model-rail{left:0;right:0}
+  .study-bottom .switcher{width:100%}
+  .study-bottom .switcher button{flex:1;padding:0 2px}
+  .study-bottom .mobile-board{display:flex;margin-bottom:49px}
+  .simulation .transport{width:calc(100% - var(--left) - var(--right));gap:10px}
+  .simulation .gauges,.simulation .flight-settings{bottom:calc(var(--foot) + 60px)}
+  .simulation .flight-settings{gap:4px}
+  .simulation .panel-rail{gap:3px}
+  .simulation #cutoff{display:none}
 }

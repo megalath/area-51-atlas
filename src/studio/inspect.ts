@@ -9,6 +9,7 @@ import { $, $$, ease, animate, reduced } from '../ui'
 import { diameter, length, baseline, ratio } from '../diameters'
 import { rad } from '../space'
 import type { Inspection, Mode } from './index'
+import type { Orbit } from './links'
 
 const radius=7.9248
 const deck=1.82
@@ -244,7 +245,7 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
     iso.update()
     iso.enableDamping=damping
   }
-  function arrange(newMode:Mode,instant=false){
+  function arrange(newMode:Mode,instant=false,orbit?:Orbit){
     mode=newMode
     root.dataset.layer=mode
     if(mode!=='Exterior')root.classList.add('orbiting')
@@ -252,10 +253,11 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
     const up=Number(mode==='Exploded')
     const section=Number(mode==='Cutaway')
     const start={spread,cut,pos:camera.position.clone(),pivot:iso.target.clone()}
-    const alpha=measure?0:section?.156:up?.138:.321
-    const tilt=measure?.045:up?.103:section?.117:.232
+    const alpha=orbit?orbit[0]*rad:measure?0:section?.156:up?.138:.321
+    const tilt=orbit?orbit[1]*rad:measure?.045:up?.103:section?.117:.232
+    const distance=orbit?.[2]??28
     const dest=new Vector3(0,2.24+up*1.38,0)
-    const toward=new Vector3().setFromSphericalCoords(28,Math.PI*.5-tilt,alpha).add(dest)
+    const toward=new Vector3().setFromSphericalCoords(distance,Math.PI*.5-tilt,alpha).add(dest)
     stopDrag()
     canvas.style.pointerEvents='none'
     void animate(instant?0:660,t=>{
@@ -267,17 +269,28 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
       // Rotate about the target, retaining a nonzero radius through the transition.
       aim.lerpVectors(start.pos,toward,k).sub(focus)
       if(aim.length()<10)aim.y+=13*Math.sin(k*Math.PI)
-      aim.setLength(start.pos.distanceTo(start.pivot)*(1-k)+28*k)
+      aim.setLength(start.pos.distanceTo(start.pivot)*(1-k)+distance*k)
       camera.position.copy(aim).add(focus)
       iso.target.copy(focus)
       iso.update()
       stage.schedule()
     }).then(()=>{if(n===version)canvas.style.pointerEvents=''})
   }
+  // First draw is scheduled for the next frame. A shared transform can be
+  // installed now, before the default position would ever reach the screen.
   arrange(mode,true)
-  stage.render(0)
   return {
-    set(next){arrange(next)},
+    set(next,saved){
+      if(saved){
+        measure=saved.measure!==undefined
+        selected=saved.measure??baseline
+        model.scale.x=model.scale.z=ratio(selected)
+      }
+      arrange(next,!!saved,saved?.orbit)
+    },
+    orbit(){
+      return [iso.getAzimuthalAngle()/rad,90-iso.getPolarAngle()/rad,iso.getDistance()]
+    },
     reset(){arrange(mode)},
     spin(x,y){iso.rotateLeft(-x*.144);iso.rotateUp(-y*.092);iso.update();stage.schedule()},
     zoom(scale){iso.dollyIn(1/scale);iso.update();stage.schedule()},

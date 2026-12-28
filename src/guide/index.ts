@@ -1,5 +1,6 @@
 import type { Tour } from '../tour'
 import { asset } from '../assets'
+import { shareView } from '../sharing'
 import { clamp, type Pose } from '../space'
 import { reduced, saveData } from '../ui'
 import { captionAt, chapterAt, chapters, duration, starts } from './chapters'
@@ -157,15 +158,10 @@ export class Guide{
     }
   }
   private async share(){
-    const url=new URL(location.href)
-    url.search=''
-    url.hash='guide'
-    try{
-      await navigator.clipboard.writeText(url.href)
-      if(this.visible)this.ui.copied()
-    }catch{
-      this.ui.report('Use the address bar to share this tour.')
-    }
+    const result=await shareView('#guide')
+    if(!this.visible)return
+    if(result)this.ui.report(result)
+    else this.ui.copied()
   }
   private readOnly(){
     if(!this.visible||this.silent)return

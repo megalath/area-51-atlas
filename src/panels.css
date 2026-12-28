@@ -82,7 +82,7 @@ dialog.overlay::backdrop{background:#030509ab;backdrop-filter:blur(6px)}
   background:var(--inside);box-shadow:0 1px 1px #0003;border:1px solid var(--line);border-radius:5px;color:white
 }
 .lost-page{width:min(450px,95%);height:max-content;padding:35px;gap:16px}
-[data-motion=reduce] *,[data-motion=reduce] *::before,[data-motion=reduce] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+[data-motion=reduce] *,[data-motion=reduce] *::before,[data-motion=reduce] *::after{animation:none!important;transition:none!important}
 @media(max-width:996px){
   .notebook{width:95%;height:94%}
   .book-header{height:76px;padding:0 18px 0 24px}

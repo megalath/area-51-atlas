@@ -103,7 +103,7 @@ export class Panels{
     const {signal}=this.controller=new AbortController()
     return {root:this.el,signal}
   }
-  async show(key:string,walkPosition?:string){
+  async show(key:string,link?:string){
     const nested=this.open&&['flight-notes','craft-guide','facility-guide','more'].includes(key)
     const {root,signal}=nested?this.secondary():this.primary()
     const open=()=>{
@@ -123,7 +123,7 @@ export class Panels{
         await start(root,this.tour.id,this.sound,signal,id=>{
           this.close()
           this.go(id)
-        },walkPosition)
+        },link?.split('@')[1])
       }else if(key==='model'||key==='compare'||key==='flight'){
         preloadStudio(key==='flight',signal)
         const {layout,start}=await import('./studio')
@@ -132,7 +132,7 @@ export class Panels{
         open()
         const id=this.tour.id
         const opening=['cylinder','lower'].includes(id)?'Exploded':['reactor','seat','cabin'].includes(id)?'Cutaway':'Exterior'
-        await start(root,key==='flight',this.sound,signal,opening,key==='compare')
+        await start(root,key==='flight',this.sound,signal,opening,key==='compare',link)
       }else if(key==='map'){
         const {locations}=await import('./research/maps')
         if(!signal.aborted)locations(root,this.tour,open,signal)

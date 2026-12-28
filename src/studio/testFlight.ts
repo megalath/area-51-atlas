@@ -2,6 +2,8 @@ import { Pause, Play, RotateCcw } from 'lucide'
 import { $, $$, available, icon, load, path, reduced } from '../ui'
 import { duration, flight, lens, align, angles, type Account, type Angle, type DrawFlight } from './flightPath'
 import type { Sound } from '../sound'
+import { flightLink, type FlightView } from './links'
+import { shareControl } from './share'
 import curves from '../profile.json' with {type:'json'}
 
 function diagram(el:HTMLElement):DrawFlight{
@@ -38,7 +40,7 @@ function diagram(el:HTMLElement):DrawFlight{
   }
 }
 
-export async function test(el:HTMLElement,sound:Sound,signal:AbortSignal,onError:()=>void){
+export async function test(el:HTMLElement,sound:Sound,signal:AbortSignal,onError:()=>void,saved?:FlightView){
   const home=sound.track
   void sound.mix('playa')
   const timeline=$<HTMLInputElement>('.transport input',el)
@@ -54,9 +56,10 @@ export async function test(el:HTMLElement,sound:Sound,signal:AbortSignal,onError
   const nextView=()=>positions[(positions.indexOf(view)+1)%positions.length]
   angle.hidden=positions.length<2
   let present:DrawFlight|undefined
-  let view:Angle='test',year:Account='2019'
-  let t=0,prev=0,request=0,lastLoad=0,aspect=1
-  let speed=true,automatic=!reduced()
+  let view:Angle='test',year:Account=saved?.year??'2019'
+  let t=saved?.time??0,prev=0,request=0,lastLoad=0,aspect=1
+  const automatic=!saved&&!reduced()
+  let speed=automatic
   let gpu:AbortController|undefined
   function setAngle(name:Angle){
     const stamp=++lastLoad
@@ -115,7 +118,8 @@ export async function test(el:HTMLElement,sound:Sound,signal:AbortSignal,onError
     setPlaying(false)
     update()
   }
-  const ready=setAngle('test')
+  const chosen=saved?.angle??'test'
+  const ready=setAngle(positions.includes(chosen)?chosen:'test')
   const observer=new ResizeObserver(()=>update())
   observer.observe(el)
   signal.addEventListener('abort',()=>{
@@ -143,18 +147,20 @@ export async function test(el:HTMLElement,sound:Sound,signal:AbortSignal,onError
   try{await Promise.all([ready,graphics()])}
   catch{onError();return}
   if(signal.aborted||!present)return
-  update()
+  function selectAccount(value:Account){
+    year=value
+    for(const b of yearBtns)b.ariaPressed=String(b.dataset.year===year)
+    cutoff.textContent=year==='1989'?'20–30 ft':'5–10 ft or less'
+    update()
+  }
+  selectAccount(year)
   setPlaying(automatic)
+  shareControl(el,signal,()=>flightLink({angle:view,year,time:t}))
   play.addEventListener('click',()=>setPlaying(!speed),{signal})
   timeline.addEventListener('input',()=>seek(timeline.valueAsNumber),{signal})
   $('[data-key="reset"]',el).addEventListener('click',()=>seek(0),{signal})
   for(const cue of $$('[data-time]',el))cue.addEventListener('click',()=>seek(Number(cue.dataset.time)),{signal})
-  for(const btn of yearBtns)btn.addEventListener('click',()=>{
-    year=btn.dataset.year as Account
-    for(const b of yearBtns)b.ariaPressed=String(btn===b)
-    cutoff.textContent=year==='1989'?'20–30 ft':'5–10 ft or less'
-    update()
-  },{signal})
+  for(const btn of yearBtns)btn.addEventListener('click',()=>selectAccount(btn.dataset.year as Account),{signal})
   angle.addEventListener('click',()=>{
     if(angle.ariaBusy==='true')return
     angle.setAttribute('aria-busy','true')

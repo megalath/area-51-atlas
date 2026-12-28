@@ -5,7 +5,8 @@ import { Sound } from './sound'
 import { HUD } from './hud'
 import { isStop, order, sites, type Stop } from './route'
 import { $, readCatalog, saveData, toast } from './ui'
-import { bookmark, current } from './links'
+import { bookmark, current, sharedPanel } from './links'
+import { shareView } from './sharing'
 import { Panels, restorePreferences } from './panels'
 import { type Pose } from './space'
 
@@ -121,45 +122,36 @@ async function playGuide(autoplay:boolean){
 async function useLink(){
   const hash=location.hash
   if(hash==='#guide'&&tour.ready){await playGuide(false);return}
-  const walk=hash.startsWith('#walk/')
+  const panel=sharedPanel(hash)
   const {id,pose,arch}=entry()
-  if(walk){
-    if(!tour.ready&&!tour.busy){
-      panelLink=hash
-      // A direct Walk link only needs one graphics context. Leave the
-      // panorama engine dormant until the visitor exits the 3D scene.
-      tour.id=id
-      document.title='Area 51 Atlas — '+sites[id].title
-      tour.preview(id)
-      await panels.show('walk',hash.split('@')[1])
-      return
-    }
+  if(panel&&!tour.ready&&!tour.busy){
+    panelLink=hash
+    // A direct 3D link only needs one graphics context. Leave the
+    // panorama engine dormant until the visitor exits the scene.
+    tour.id=id
+    document.title='Area 51 Atlas — '+(panel==='model'?'Sport Model':panel==='flight'?'Test Flight':sites[id].title)
+    tour.preview(id)
+    await panels.show(panel,hash)
+    return
   }
   const address=location.hash
   await travel(id,pose,false)
   if(location.hash!==address||tour.id!==id||tour.busy||panels.open)return
   if(hash==='#guide')await playGuide(false)
-  else if(walk){
+  else if(panel){
     panelLink=hash
-    await panels.show('walk',hash.split('@')[1])
-  }
-  else if(arch&&!tour.arch)await tour.variant('arch')
+    await panels.show(panel,hash)
+  }else if(arch&&!tour.arch)await tour.variant('arch')
 }
 
 async function copy(){
-  const url=new URL(location.href)
-  url.search=''
-  url.hash=bookmark(tour.id,tour.pose,tour.arch)
+  const fragment=bookmark(tour.id,tour.pose,tour.arch)
   const feedback=(message:string)=>{
     const line=$('.link-status',panels.el)
     if(line&&panels.open)line.textContent=message
     else toast(message)
   }
-  try{await navigator.clipboard.writeText(url.toString());feedback('View link copied')}
-  catch{
-    history.replaceState(null,'',url)
-    feedback('View saved in the address bar')
-  }
+  feedback((await shareView(fragment))||'View link copied')
 }
 async function full(){
   try{
@@ -187,10 +179,7 @@ async function action(key:string) {
     hud.clean()
     return
   }
-  if(!tour.ready){
-    if(key==='walk'&&panels.open)await panels.show('walk')
-    return
-  }
+  if(!tour.ready&&!panels.open)return
   if(isStop(key)){await travel(key);return}
   switch(key){
     case 'guide':await playGuide(true);break
@@ -265,13 +254,14 @@ panels.el.addEventListener('close',()=>{
 
 async function start(catalog=readCatalog()){
   const guided=location.hash==='#guide'
+  const panel=sharedPanel(location.hash)
   // Keep the panorama controls out of the first frame of a guided link.
   if(guided){
     document.body.classList.add('launching-guide')
     void loadModule.guide().catch(()=>{})
-  }else if(location.hash.startsWith('#walk/')){
-    document.body.classList.add('launching-walk')
-    void loadModule.walk().catch(()=>{})
+  }else if(panel){
+    document.body.classList.add('launching-panel')
+    void loadModule[panel]?.().catch(()=>{})
   }
   try{
     await catalog
@@ -280,7 +270,7 @@ async function start(catalog=readCatalog()){
     info.insertAdjacentHTML('beforeend',`<div class="error glass" role="alert"><h1>View unavailable</h1><p>Check your connection and try again.</p><button id="retry">Retry</button></div>`)
     $('#retry').onclick=()=>{ $('.error').remove();void start() }
   }finally{
-    document.body.classList.remove('launching-guide','launching-walk')
+    document.body.classList.remove('launching-guide','launching-panel')
   }
 }
 void start(firstCatalog)

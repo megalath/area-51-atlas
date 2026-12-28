@@ -1,5 +1,6 @@
 import { clamp,rad,type Vector } from '../space'
 import type { Sound } from '../sound'
+import { shareView } from '../sharing'
 import type { Stop } from '../route'
 import { $, reduced, saveData } from '../ui'
 import { bind,type Controls } from './controls'
@@ -238,17 +239,8 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
   }
 
   async function share(){
-    const url=new URL(location.href)
-    url.search=''
-    url.hash=walker.bookmark(closest(walker))
-    try{
-      await navigator.clipboard.writeText(url.href)
-      if(!signal.aborted)overlay.say('Walking view link copied')
-    }catch{
-      if(signal.aborted)return
-      history.replaceState(null,'',url)
-      overlay.say('View saved in the address bar')
-    }
+    const result=await shareView(walker.bookmark(closest(walker)))
+    if(!signal.aborted)overlay.say(result||'Walking view link copied')
   }
   function command(action:string){
     if(inProgress||signal.aborted)return

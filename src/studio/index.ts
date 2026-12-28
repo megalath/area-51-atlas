@@ -1,18 +1,20 @@
 import {
   ArrowUpRight, Box, Cuboid, Layers3, Orbit, PlaneTakeoff, Split,
   Ruler, X, Plus, Minus, RotateCcw, Tags, BookOpen, Move3d, Hand,
-  Volume2, VolumeX, ChevronRight, Play, SkipBack, Video,
+  Volume2, VolumeX, ChevronRight, Play, SkipBack, Video, Link2,
 } from 'lucide'
 import { $, $$, icon, tool } from '../ui'
 import type { Sound } from '../sound'
 import { baseline, widths, diameter, length } from '../diameters'
 import { fallback } from './plate'
+import { modes, readModel, modelLink, readFlight, type Mode, type Orbit as CameraOrbit, type ModelView } from './links'
+import { shareControl } from './share'
 import './studio.css'
 
-export const modes = ['Exterior','Cutaway','Exploded'] as const
-export type Mode = typeof modes[number]
+export {modes,type Mode}
 export type Inspection = {
-  set:(mode:Mode)=>void, spin:(x:number,y:number)=>void,
+  set:(mode:Mode,saved?:ModelView)=>void, spin:(x:number,y:number)=>void,
+  orbit?:()=>CameraOrbit,
   zoom:(scale:number)=>void, reset:()=>void, measure:(on:boolean,index:number)=>void,
 }
 const glyphs=[Cuboid,Split,Layers3]
@@ -39,12 +41,14 @@ const brand=(flight:boolean,soundOn:boolean)=>`<div class="studio-heading">
   <div class="title-block"><div class="mono">${flight?'Illustrated account':'3D reconstruction'}</div>
   <h2 id="panel-title">${flight?'Test Flight':'Sport Model'}</h2></div>
   <nav class="switcher glass" aria-label="Sport Model views">
-    <button data-act="model" ${flight?'':'aria-current="page"'}>${icon(Box,17)}<span>3D model</span></button>
-    <button data-act="flight" ${flight?'aria-current="page"':''}>${icon(PlaneTakeoff,18)}<span>Test flight</span></button>
+    <button data-act="model" aria-label="3D model" ${flight?'':'aria-current="page"'}>${icon(Box,17)}<span>3D model</span></button>
+    <button data-act="flight" aria-label="Test flight" ${flight?'aria-current="page"':''}>${icon(PlaneTakeoff,18)}<span>Test flight</span></button>
   </nav>
   <div class="studio-actions">${flight?`<button class="pill plain story" data-act="flight-notes">${icon(BookOpen,16)} Flight notes</button>
     <button data-act="audio" aria-pressed="${soundOn}" aria-label="${soundOn?'Mute sound':'Enable sound'}" class="round glass">${icon(soundOn?Volume2:VolumeX,18)}</button>`:`<button class="pill plain" data-act="board">Enter craft ${icon(ArrowUpRight,17)}</button>`}
+    <button disabled type="button" class="studio-share round glass" aria-label="Copy ${flight?'flight':'model'} view link" data-tooltip="Copy view link · L">${icon(Link2,19)}</button>
     ${tool('close','Return to tour',X,'dismiss',21)}</div>
+  <span class="studio-copied" role="status"></span>
 </div>`
 
 function study(){
@@ -99,10 +103,10 @@ function explain(root:HTMLElement,v:string|undefined) {
     <button class="quiet-link" data-act="${action}">${next}${icon(ArrowUpRight,16)}</button>`
 }
 
-function controls(el:HTMLElement,viewer:Inspection,signal:AbortSignal,opening:Mode,compare:boolean){
+function controls(el:HTMLElement,viewer:Inspection,signal:AbortSignal,opening:Mode,compare:boolean,saved?:ModelView){
   const labels=$('[data-view="labels"]',el)
   const ruler=$('[data-view="ruler"]',el)
-  let active='Exterior'
+  let active:Mode='Exterior'
   let selection=baseline
   const comparison=$('.compares',el)
   const options=$$('[data-width]',comparison)
@@ -141,14 +145,33 @@ function controls(el:HTMLElement,viewer:Inspection,signal:AbortSignal,opening:Mo
     else if(action==='reset')viewer.reset()
     else if(action==='ruler'||action==='labels')toggle(action)
     else if(modes.includes(action as Mode)){
-      active=action
+      active=action as Mode
       for(const m of $$('[data-mode]',el))m.ariaPressed=String(m.dataset.mode===active)
       if(ruler.ariaPressed==='true')toggle('labels',true)
       viewer.set(action as Mode)
     }
   }
-  if(compare)toggle('ruler',true)
+  if(saved){
+    active=saved.mode
+    selection=saved.measure??baseline
+    el.classList.toggle('metric',saved.metric)
+    labels.ariaPressed=String(saved.labels)
+    el.classList.toggle('unmarked',!saved.labels)
+    ruler.ariaPressed=String(saved.measure!==undefined)
+    for(const m of $$('[data-mode]',el))m.ariaPressed=String(m.dataset.mode===active)
+    viewer.set(active,saved)
+    readout()
+    if(saved.note!==undefined&&topics[saved.note])explain(el,String(saved.note))
+  }else if(compare)toggle('ruler',true)
   else if(opening!=='Exterior')view(opening)
+  shareControl(el,signal,()=>{
+    const point=el.querySelector<HTMLElement>('[data-detail][aria-expanded=true]')?.dataset.detail
+    return modelLink({
+      mode:active,metric:el.classList.contains('metric'),labels:labels.ariaPressed==='true',
+      measure:ruler.ariaPressed==='true'?selection:undefined,orbit:viewer.orbit?.(),
+      note:point===undefined?undefined:Number(point),
+    })
+  })
   el.addEventListener('click',e=>{
     const btn=(e.target as Element).closest<HTMLElement>('button')
     if(!btn)return
@@ -224,8 +247,9 @@ function player(){
   </div>`
 }
 
-export async function start(el:HTMLElement,flight:boolean,sound:Sound,signal:AbortSignal,opening:Mode='Exterior',compare=false){
+export async function start(el:HTMLElement,flight:boolean,sound:Sound,signal:AbortSignal,opening:Mode='Exterior',compare=false,link?:string){
   const root=$('.studio',el)
+  const saved=link&&!flight?readModel(link):undefined
   let session:AbortController
   let alternate=false
   function init(){
@@ -238,7 +262,7 @@ export async function start(el:HTMLElement,flight:boolean,sound:Sound,signal:Abo
     if(signal.aborted||alternate)return
     alternate=true
     const alive=init()
-    if(!flight)controls(root,fallback(root),alive,opening,compare)
+    if(!flight)controls(root,fallback(root),alive,opening,compare,saved)
     else {
       root.classList.add('static')
       root.insertAdjacentHTML('beforeend','<div class="flight-error glass" role="alert">This scene could not load. <button data-act="flight">Try again</button></div>')
@@ -248,12 +272,12 @@ export async function start(el:HTMLElement,flight:boolean,sound:Sound,signal:Abo
     const alive=init()
     if(flight){
       const {test}=await import('./testFlight')
-      if(!alive.aborted)await test(root,sound,alive,backup)
+      if(!alive.aborted)await test(root,sound,alive,backup,link?readFlight(link):undefined)
     }else{
       const {inspect}=await import('./inspect')
       if(alive.aborted)return
       const viewer=await inspect(root,alive,backup)
-      if(viewer&&!alive.aborted)controls(root,viewer,alive,opening,compare)
+      if(viewer&&!alive.aborted)controls(root,viewer,alive,opening,compare,saved)
     }
   }catch(error){
     if(signal.aborted)return

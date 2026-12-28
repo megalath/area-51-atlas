@@ -12,7 +12,7 @@ export function fallback(el:HTMLElement):Inspection{
   }
   set('Exterior')
   return {
-    set, measure(on,i){set(on?'Exterior':el.dataset.layer as Mode,i)},
+    set(mode,shared){set(mode,shared?.measure)}, measure(on,i){set(on?'Exterior':el.dataset.layer as Mode,i)},
     reset(){set('Exterior')},zoom(){},spin(){},
   }
 }

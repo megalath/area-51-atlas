@@ -15,3 +15,8 @@ export function current(hash:string):{id:Stop,pose?:Pose,arch?:true}{
 export function bookmark(id:Stop,p:Pose,arch=false){
   return '#'+id+'@'+[delta(p.yaw),p.pitch,p.zoom].map(n=>Math.round(n*100)/100).join(',')+(arch&&id==='cabin'?',arch':'')
 }
+export function sharedPanel(hash:string){
+  if(hash.startsWith('#walk/'))return 'walk'
+  if(hash==='#model'||hash.startsWith('#model/'))return 'model'
+  if(hash==='#flight'||hash.startsWith('#flight/'))return 'flight'
+}
