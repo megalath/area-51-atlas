@@ -421,6 +421,7 @@ header>*{pointer-events:auto}
 /* The tour player and its stylesheet load only on request. */
 .guide-start{display:flex;justify-content:center;gap:8px;padding:0 16px;width:auto;border-radius:25px;white-space:nowrap;font-size:13.5px;font-weight:530;letter-spacing:-.012em}
 .guide-start>svg{color:#ffa878}
+:is(.launching-guide,.guiding) :is(header,#markers,#location,#tools,#strip){transition:none;visibility:hidden;opacity:0}
 .guiding #focusbar{display:none}
 .guiding.quiet .shade{opacity:.78}
 @media(max-width:1190px){

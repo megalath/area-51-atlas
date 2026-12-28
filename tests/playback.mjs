@@ -25,6 +25,8 @@ try{
   })
   await page.goto(new URL('#guide',origin).href,{waitUntil:'domcontentloaded',timeout:90000})
   await page.waitForSelector('#guide[data-playback=paused]')
+  assert.equal(await page.locator('#tour header').isVisible(),false)
+  assert.equal(await page.locator('#location').isVisible(),false)
   await page.screenshot({path:prefix+'arrival.png'})
   assert.equal(clips.length,0)
   await page.click('[data-guide=play]')

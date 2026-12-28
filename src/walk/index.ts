@@ -12,7 +12,7 @@ import { setFor } from './sets'
 import './walk.css'
 export { layout } from './overlay'
 
-export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:AbortSignal,go:(id:Stop)=>void){
+export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:AbortSignal,go:(id:Stop)=>void,bookmark?:string){
   const controller=new AbortController()
   const {signal}=controller
   lifetime.addEventListener('abort',()=>controller.abort(),{once:true})
@@ -163,6 +163,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
         walker.onStep=(material,volume)=>sound.step(material,volume)
       }
       if(!at&&stop==='stairs'&&id==='stairs'&&!delivered)walker.pitch=12
+      const stale=!delivered&&bookmark&&!walker.restore(stop,bookmark)
       present()
       if(!delivered)await finishFrame()
       if(signal.aborted)return
@@ -172,7 +173,8 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       previous=0
       overlay.loading()
       canvas.focus({preventScroll:true})
-      if(stop==='angel'||stop==='oxcart')overlay.say('Historical aircraft · Reconstructed surroundings',3800)
+      if(stale)overlay.say('This viewpoint has changed. Showing the nearest stop.',4400)
+      else if(stop==='angel'||stop==='oxcart')overlay.say('Historical aircraft · Reconstructed surroundings',3800)
       if(stop==='fluted'||stop==='thin')overlay.say('Neighboring craft · Artist’s interpretation',4600)
       delivered=true
       improve(scene)
@@ -235,6 +237,19 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     }catch{overlay.say('Mouse capture is unavailable. Drag to look.')}
   }
 
+  async function share(){
+    const url=new URL(location.href)
+    url.search=''
+    url.hash=walker.bookmark(closest(walker))
+    try{
+      await navigator.clipboard.writeText(url.href)
+      if(!signal.aborted)overlay.say('Walking view link copied')
+    }catch{
+      if(signal.aborted)return
+      history.replaceState(null,'',url)
+      overlay.say('View saved in the address bar')
+    }
+  }
   function command(action:string){
     if(inProgress||signal.aborted)return
     if(action==='action'||action.startsWith('action-')){
@@ -276,6 +291,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       case 'reset':walker.zoom=1;walker.pitch=0;break
       case 'closer':zoom(1.178);return
       case 'farther':zoom(1/1.178);return
+      case 'share':void share();return
       case 'capture':capture();return
       case 'resume':overlay.close();break
       case 'quiet':overlay.hide();hud(true);break

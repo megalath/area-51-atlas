@@ -88,3 +88,9 @@ test('The main controls of the entry view are visible in both orientations',()=>
     }
   }
 })
+test('An active arch is shareable only on the middle deck',()=>{
+  const pose={yaw:-1,pitch:0,zoom:1.45}
+  assert.deepEqual(current(bookmark('cabin',pose,true)),{id:'cabin',pose,arch:true})
+  assert.deepEqual(current(bookmark('lower',pose,true)),{id:'lower',pose})
+  assert.deepEqual(current('#hatch@0,0,1,arch'),{id:'hatch'})
+})

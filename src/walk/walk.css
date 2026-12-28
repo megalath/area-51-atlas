@@ -78,8 +78,8 @@
 .walk-switch button+button:before{
   content:"";position:absolute;left:-.5px;top:11px;width:1px;height:15px;background:var(--rule)
 }
-.walk-switch button:last-child{padding:0 14px}
-.walk-switch button:last-child:after{top:auto;bottom:calc(100% + 8px)}
+.walk-switch button:is([data-w=share],:last-child){padding:0 14px}
+.walk-switch button[data-tooltip]:after{top:auto;bottom:calc(100% + 8px)}
 .vicinity{flex-wrap:wrap;gap:8px}
 .vicinity button{
   cursor:pointer;gap:11px;padding:0 18px;height:44px;border-radius:26px;
@@ -204,7 +204,7 @@
   .walk-top .round svg{width:17px;height:17px}
   .walk-overview{width:81px;padding:2px}
   .walk-switch button{padding:0 12px;gap:7px;font-size:12px;height:32px}
-  .walk-switch button:last-child{padding:0 11px}
+  .walk-switch button:is([data-w=share],:last-child){padding:0 11px}
   .walk-next{gap:12px}
   .vicinity{gap:6px;max-width:74vw}
   .vicinity button{padding:0 13px;font-size:12px;height:39px;gap:7px}

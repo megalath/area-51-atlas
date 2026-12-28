@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import { Plan,range,world,footing,eye } from '../src/walk/navigation.ts'
+import { Plan,range,world,footing,eye,loadPlan } from '../src/walk/navigation.ts'
 import { Walker,input } from '../src/walk/walker.ts'
 import { order,places,exitDoors,landing } from '../src/walk/places.ts'
 import { order as tour } from '../src/route.ts'
@@ -13,6 +13,8 @@ const file=name=>{
 }
 const areas=Object.keys(scenes)
 const plans=Object.fromEntries([...areas,'lower'].map(level=>[level,new Plan(file(level+'-nav.bin'))]))
+plans.gallery=await loadPlan('gallery',new AbortController().signal)
+
 test('All six 3D sets decompress completely and all full and reduced indices have vertices',async()=>{
   for(const area of areas){
     let triangles=0,coarse=0
@@ -146,4 +148,44 @@ test('Shuttle aisle, passenger stairs and apron are navigable without crossing a
   assert.equal(atSeat.camera.pos[2],2.116)
   atSeat.rise()
   assert.ok(atSeat.camera.pos[2]>2.45)
+})
+test('Walking links preserve location, view and controls on all six sets',()=>{
+  for(const id of order){
+    const {level,station}=places[id]
+    const walker=new Walker(id,plans[level])
+    walker.aim(33.145,-1.63)
+    walker.zoom=1.37
+    walker.low=walker.torch=walker.open=true
+    const url=walker.bookmark(id)
+    assert.ok(url.startsWith('#walk/'+station+'@'),id)
+    const visitor=new Walker(station,plans[level])
+    assert.ok(visitor.restore(station,url.split('@')[1]),id)
+    assert.ok(range(visitor.point,walker.point)<.0011,id)
+    assert.ok(Math.abs(walker.yaw-visitor.yaw)<.0011,id)
+    assert.equal(visitor.zoom,1.37)
+    assert.equal(visitor.seat,walker.seat)
+    assert.ok(visitor.torch&&visitor.open&&visitor.low)
+    visitor.rise()
+    assert.ok(visitor.plan.free(visitor.point.x,visitor.point.y),id)
+  }
+  for(let i=0;i<3;i++){
+    const walker=new Walker('cabin',plans.bay)
+    walker.sit('seat',i)
+    const url=walker.bookmark('reactor')
+    const visitor=new Walker('seat',plans.bay)
+    assert.ok(visitor.restore('seat',url.split('@')[1]))
+    assert.deepEqual(visitor.camera.pos,walker.camera.pos)
+    visitor.rise()
+    walker.rise()
+    assert.ok(range(visitor.point,walker.point)<.001)
+  }
+})
+test('Invalid links leave the original safe landing intact',()=>{
+  const visitor=new Walker('hangar',plans.bay)
+  const at=visitor.camera
+  for(const val of ['','NaN,0,1,2,1,0,0','0,-13,5,0,0,0,0','-10000,-4000,0,0,1,0,0',
+    '0,-14,0,0,1,9,0','0,-14,0,0,1,0,1','0,-14,0,-94,1,0,0','0,-14,0,12,1,0,99']){
+    assert.equal(visitor.restore('hangar',val),false)
+    assert.deepEqual(visitor.camera,at)
+  }
 })

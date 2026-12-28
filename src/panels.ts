@@ -98,7 +98,7 @@ export class Panels{
     const {signal}=this.controller=new AbortController()
     return {root:this.el,signal}
   }
-  async show(key:string){
+  async show(key:string,walkPosition?:string){
     const nested=this.open&&['flight-notes','craft-guide','facility-guide','more'].includes(key)
     const {root,signal}=nested?this.secondary():this.primary()
     const open=()=>{
@@ -118,7 +118,7 @@ export class Panels{
         await start(root,this.tour.id,this.sound,signal,id=>{
           this.close()
           this.go(id)
-        })
+        },walkPosition)
       }else if(key==='model'||key==='compare'||key==='flight'){
         preloadStudio(key==='flight',signal)
         const {layout,start}=await import('./studio')

@@ -21,6 +21,7 @@ async function check({mobile=false,path='',place='hangar'}={}){
   page.setDefaultTimeout(75000)
   const prefix=mobile?'phone':'desktop'
   const network=[],failures=[]
+  await page.addInitScript(()=>performance.setResourceTimingBufferSize(900))
   page.on('pageerror',e=>failures.push(e.message))
   page.on('console',m=>{if(m.type()==='warning'&&!m.text().includes('stall due to ReadPixels'))console.warn(m.text().slice(0,180))})
   page.on('response',r=>{
@@ -96,8 +97,29 @@ async function check({mobile=false,path='',place='hangar'}={}){
     await shoot('model')
   }
   assert.deepEqual(failures,[])
-  const repeats=network.filter((p,i)=>network.indexOf(p)<i&&/\.(?:webp|glb|bin)$/.test(p))
-  console.log(prefix,first,'→ cabin → arch'+(mobile?'':' → walk → hangar → model'),network.length,'responses, duplicate resources',repeats)
+  // Chromium also emits response events for memory and disk cache hits.
+  const transfers=()=>page.evaluate(()=>performance.getEntriesByType('resource')
+    .filter(r=>/\.(?:webp|glb|bin)$/.test(new URL(r.name).pathname))
+    .map(r=>({file:new URL(r.name).pathname,bytes:r.transferSize,body:r.decodedBodySize})))
+  const actual=await transfers()
+  const bytes=actual.filter(a=>a.bytes>0)
+  const repeats=bytes.filter(({file},i)=>bytes.findIndex(a=>a.file===file)<i)
+  console.log(prefix,first,'→ cabin → arch'+(mobile?'':' → walk → hangar → model'),
+    bytes.length,'transfers,',actual.length-bytes.length,'cached, duplicate transfers',repeats)
+  if(mobile&&process.env.VERIFY_CACHE){
+    await page.goto('about:blank')
+    await page.goto(new URL(path,base).href)
+    await ready(place)
+    await page.waitForFunction(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/hatch/arrival.webp')))
+    const warm=(await transfers()).filter(a=>a.file===first||a.file==='/tour/'+place+'/arrival.webp')
+    assert.equal(warm.length,2)
+    for(const r of warm){
+      assert.ok(r.body>0,'No body for '+r.file)
+      assert.equal(r.bytes,0,'Expected immutable browser cache hit for '+r.file)
+    }
+    assert.deepEqual(failures,[])
+    console.log('Returning phone visitor reused',warm.map(r=>r.file).join(', '),'without downloading again')
+  }
   await context.close()
 }
 try{

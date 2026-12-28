@@ -50,6 +50,44 @@ export class Walker{
     if(this.level!=='bay'&&this.level!=='lower')return ['groom','angel','coach'].includes(this.level)?'playa':'hangar'
     return this.camera.inside>.48?'deck':this.point.x<-17?'playa':'hangar'
   }
+  /** Store only a position in the fictional set and view controls. For a
+   * seated visitor keep the last safe standing position as the exit point. */
+  bookmark(near:Landmark){
+    const seat=this.seat
+    const station=seat??places[near].station
+    const p=seat&&this.standAt?this.standAt:this.point
+    const index=!seat?0:seat==='seat'?1+stools.findIndex(s=>range(s,this.point)<.001):1
+    const flags=Number(this.torch)+2*Number(this.low)+4*Number(this.open)
+    const view=[p.x,p.y,delta(this.yaw),this.pitch,this.zoom,flags,index]
+    return '#walk/'+station+'@'+view.map(v=>Math.round(v*1000)/1000).join(',')
+  }
+  restore(id:Landmark,raw:string){
+    if(raw.length>106||places[id].level!==this.level)return false
+    const data=raw.split(',')
+    if(data.length!==7||data.some(s=>!/^[-]?\d+(?:\.\d+)?$/.test(s)))return false
+    const [x,y,yaw,pitch,zoom,flags,chair]=data.map(Number)
+    const seat=places[id].sit
+    if(!Number.isFinite(x+y+yaw+pitch+zoom)||Math.abs(yaw)>360||pitch< -85||pitch>86||zoom<.82||zoom>2.73)return false
+    if(!Number.isInteger(flags)||flags<0||flags>7||!Number.isInteger(chair)||chair<0||chair>(seat==='seat'?3:seat?1:0))return false
+    // A bookmark cannot move a viewer through a wall or outside the
+    // walkable floor. Allow one grid cell of tolerance for rounding.
+    const point=this.plan.nearest({x,y},this.plan.unit*1.5,0)
+    if(!point)return false
+    this.clear()
+    this.point=point
+    this.seat=undefined
+    if(chair&&seat)this.sit(seat,chair-1)
+    this.yaw=delta(yaw)
+    this.pitch=pitch
+    this.zoom=zoom
+    this.torch=!!(flags&1)
+    this.low=!!(flags&2)
+    this.open=!!(flags&4)
+    this.lamp=+this.torch
+    this.crouch=+this.low
+    this.screen=+this.open
+    return true
+  }
   jump(id:Landmark,plan:Plan,at?:Point,look?:number){
     this.clear()
     const place=places[id]

@@ -158,6 +158,7 @@ export class Guide{
   }
   private async share(){
     const url=new URL(location.href)
+    url.search=''
     url.hash='guide'
     try{
       await navigator.clipboard.writeText(url.href)

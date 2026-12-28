@@ -99,7 +99,7 @@
   },
   "gallery": {
     "arrival": true,
-    "faces": "frb",
+    "faces": "frblud",
     "depth": true,
     "still": true,
     "atlas": true

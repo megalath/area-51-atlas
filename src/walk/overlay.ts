@@ -1,6 +1,6 @@
 import {
   ArrowLeft,ArrowRight, ArrowUpRight, BadgeCheck, ChevronRight, CircleHelp, Crosshair, DoorOpen, Eye, EyeOff,
-  Flashlight, Footprints, Hand, Map, MapPin, Maximize, Mouse, MousePointer2, Orbit,
+  Flashlight, Footprints, Hand, Link2, Map, MapPin, Maximize, Mouse, MousePointer2, Orbit,
   ScanLine, Volume2, VolumeX, X, type IconNode,
 } from 'lucide'
 import { $, $$, icon, thumbnail, tool } from '../ui'
@@ -15,7 +15,7 @@ const button=(name:string,label:string,shape:IconNode,extra='')=>
 const touch=()=>matchMedia('(pointer:coarse)').matches
 const guide=[
   ['Move around','W A S D'],['Look around','← ↑ ↓ →'],['Walk faster','Shift'],['Use nearby object','E'],
-  ['Crouch','C'],['Flashlight','F'],['Sound','V'],['Places','M'],['Hide controls','H'],['Mouse capture','P'],['Return to tour','Esc'],
+  ['Crouch','C'],['Flashlight','F'],['Sound','V'],['Places','M'],['Copy walking view','L'],['Hide controls','H'],['Mouse capture','P'],['Return to tour','Esc'],
 ]
 
 export function layout(sound:Sound){
@@ -51,6 +51,7 @@ export function layout(sound:Sound){
       <nav class="walk-switch glass" aria-label="Walking tools">
         <button data-w="destinations">${icon(Map,17)} Places</button>
         <button data-w="panorama">${icon(Orbit,18)} <span>360° view</span></button>
+        <button data-w="share" aria-label="Copy walking view link" data-tooltip="Copy walking view link · L">${icon(Link2,17)}</button>
         <button data-w="quiet" aria-label="Hide controls" data-tooltip="Hide controls · H">${icon(EyeOff,17)}</button>
       </nav>
     </div>

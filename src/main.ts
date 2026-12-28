@@ -11,7 +11,11 @@ import { type Pose } from './space'
 
 // Start the catalog in parallel with the rendering context and UI.
 const firstCatalog=readCatalog()
-const entry=()=>current(location.hash==='#guide'?'#papoose':location.hash.replace(/^#walk\//,'#'))
+function entry(){
+  const hash=location.hash
+  if(hash.startsWith('#walk/'))return current('#'+hash.slice(6).split('@')[0])
+  return current(hash==='#guide'?'#papoose':hash)
+}
 let guide:Guide|undefined
 let guideEpoch=0
 restorePreferences()
@@ -107,15 +111,24 @@ async function playGuide(autoplay:boolean){
     toast('Couldn’t open the guided tour. Please try again.')
   }
 }
-function useLink(){
-  if(location.hash==='#guide'){void playGuide(false);return}
-  const {id,pose}=entry()
-  void travel(id,pose,false)
+async function useLink(){
+  const hash=location.hash
+  if(hash==='#guide'&&tour.ready){await playGuide(false);return}
+  const walk=hash.startsWith('#walk/')
+  const {id,pose,arch}=entry()
+  if(walk)history.replaceState(null,'','#'+id)
+  const address=location.hash
+  await travel(id,pose,false)
+  if(location.hash!==address||tour.id!==id||tour.busy||panels.open)return
+  if(hash==='#guide')await playGuide(false)
+  else if(walk)await panels.show('walk',hash.split('@')[1])
+  else if(arch&&!tour.arch)await tour.variant('arch')
 }
 
 async function copy(){
   const url=new URL(location.href)
-  url.hash=bookmark(tour.id,tour.pose)
+  url.search=''
+  url.hash=bookmark(tour.id,tour.pose,tour.arch)
   const feedback=(message:string)=>{
     const line=$('.link-status',panels.el)
     if(line&&panels.open)line.textContent=message
@@ -222,17 +235,22 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('hashchange',useLink)
 
 async function start(catalog=readCatalog()){
+  const guided=location.hash==='#guide'
+  // Keep the panorama controls out of the first frame of a guided link.
+  if(guided){
+    document.body.classList.add('launching-guide')
+    void loadModule.guide().catch(()=>{})
+  }else if(location.hash.startsWith('#walk/')){
+    void loadModule.walk().catch(()=>{})
+  }
   try{
     await catalog
-    const walk=location.hash.startsWith('#walk/')
-    const {id,pose}=entry()
-    if(walk)history.replaceState(null,'','#'+id)
-    await travel(id,pose,false)
-    if(location.hash==='#guide')await playGuide(false)
-    else if(walk&&tour.id===id&&!panels.open)await action('walk')
+    await useLink()
   }catch{
     info.insertAdjacentHTML('beforeend',`<div class="error glass" role="alert"><h1>View unavailable</h1><p>Check your connection and try again.</p><button id="retry">Retry</button></div>`)
     $('#retry').onclick=()=>{ $('.error').remove();void start() }
+  }finally{
+    document.body.classList.remove('launching-guide')
   }
 }
 void start(firstCatalog)
