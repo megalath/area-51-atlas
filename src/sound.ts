@@ -5,6 +5,11 @@ import {toast} from './ui'
 /** Each room has an original, seamless field of sound. Nothing loads until opt-in. */
 export class Sound {
   enabled=false
+  private narrating=false
+  duck(on:boolean) {
+    this.narrating=on
+    if(this.enabled)void this.mix()
+  }
   track:Track='hangar'
   room?:AudioContext
   channels=new Map<Track,{ level:GainNode, audio:AudioBufferSourceNode }>()
@@ -51,7 +56,7 @@ export class Sound {
     for(const [key,{level}] of this.channels) {
       const a=level.gain,t=this.room.currentTime
       a.cancelScheduledValues(t)
-      a.setTargetAtTime(this.enabled&&key===this.track ? .55 : 0,t,.14)
+      a.setTargetAtTime(this.enabled&&key===this.track ? (this.narrating?.115:.55) : 0,t,.14)
     }
     if(!this.enabled){
       this.effect?.gain.setTargetAtTime(0,this.room.currentTime,.04)

@@ -1,8 +1,18 @@
 import { defineConfig } from 'vite'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
 import { order } from './src/route.ts'
 
-function firstLook(){
+function revisions(){
+  const root=fileURLToPath(new URL('./public/',import.meta.url))
+  return Object.fromEntries(readdirSync(root,{recursive:true,encoding:'utf8'})
+    .filter(item=>/^(tour|walk|model|media)\/[.\w\/-]+\.(webp|png|glb|mp3|bin)$/.test(item))
+    .sort()
+    .map(item=>[item,createHash('sha256').update(readFileSync(root+item)).digest('hex').slice(0,12)]))
+}
+
+function firstLook(production){
   return {
     name:'preload-starting-panorama',
     transformIndexHtml(html){
@@ -12,27 +22,30 @@ function firstLook(){
       // the chosen stop even when arriving by a friend's deep link.
       const boot=`(()=>{
         const views=${JSON.stringify(sizes)}
+        const versions=window.atlasRevisions=${JSON.stringify(production?revisions():{})}
         let id=location.hash.replace(/^#(?:walk\\/|\\/)?/,'').split('@')[0]
+        if(id==='guide')id='papoose'
         if(!Object.hasOwn(views,id))id='hangar'
         for(const file of views[id]?['index','arrival']:['index']){
           const link=document.createElement('link')
           link.rel='preload'
           link.as='image'
           link.fetchPriority='high'
-          link.href='./tour/'+id+'/'+file+'.webp'
+          const path='tour/'+id+'/'+file+'.webp'
+          link.href='./'+path+(versions[path]?'?v='+versions[path]:'')
           document.head.append(link)
         }
       })()`
       const origin=process.env.SITE_ORIGIN||(process.env.VERCEL_PROJECT_PRODUCTION_URL&&'https://'+process.env.VERCEL_PROJECT_PRODUCTION_URL)
       if(origin)html=html.replace('content="./share.jpg"','content="'+new URL('share.jpg',origin).href+'"')
-      return html.replace('<meta charset="UTF-8">','<meta charset="UTF-8">\n  <script>'+boot+'</script>')
+      return html.replace('<meta charset="UTF-8">','<meta charset="UTF-8">\n  <link rel="preload" as="fetch" href="./tour/catalog.json" crossorigin>\n  <script>'+boot+'</script>')
     },
   }
 }
 
-export default defineConfig({
+export default defineConfig(({command})=>({
   base: './',
-  plugins: [firstLook()],
+  plugins: [firstLook(command==='build')],
   optimizeDeps: { include: ['three', 'three/addons/loaders/GLTFLoader.js', 'three/addons/controls/OrbitControls.js', 'three/addons/libs/meshopt_decoder.module.js'] },
   server: {
     port: 3000,
@@ -42,4 +55,4 @@ export default defineConfig({
     watch: { ignored: ['**/.studio/**'] },
   },
   preview: { port: 3000, strictPort: true },
-})
+}))

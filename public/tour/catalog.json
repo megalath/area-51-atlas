@@ -127,7 +127,7 @@
   },
   "hatch": {
     "arrival": true,
-    "faces": "frl",
+    "faces": "frblud",
     "depth": true,
     "still": true,
     "atlas": true

@@ -3,8 +3,14 @@
  * exactly once. Nothing is decoded until the tour asks for it. */
 const opened=new Map<string,string>()
 export function asset(path:string):string{
-  if(typeof document==='undefined'||!document.documentElement.hasAttribute('data-portable'))return path
+  if(typeof document==='undefined')return path
   const key=path.replace(/^\.?\//,'')
+  if(!document.documentElement.hasAttribute('data-portable')){
+    // Vite and the head preloader share fingerprints. A new texture never
+    // invalidates the other stops already in the visitor's browser.
+    const files=(window as Window & {atlasRevisions?:Record<string,string>}).atlasRevisions
+    return files?.[key]?path+'?v='+files[key]:path
+  }
   const cached=opened.get(key)
   if(cached)return cached
   const script=document.getElementById('asset:'+key)

@@ -1,7 +1,7 @@
 import { asset } from '../assets'
 import { $, $$, icon, tool, path, available, has, thumbnail } from '../ui'
 import { X, ArrowUpRight, ArrowRight, ArrowLeft, BookOpen, BookMarked, Download, Search, ChevronDown,
-  ExternalLink, PanelTopOpen, Library, Box, Ruler, FileText, MapPin, PlaneTakeoff, FileJson, Layers, Undo2 } from 'lucide'
+  ExternalLink, PanelTopOpen, Library, Box, Ruler, FileText, MapPin, Link2, PlaneTakeoff, FileJson, Layers, Undo2 } from 'lucide'
 import { evidence, groups, keys, checked, type Key } from '../evidence'
 import { sites, numberOf, two, type Stop } from '../route'
 import { facility, craft, conflicts, meanings, type Field, type Topic, type Guide } from './specs'
@@ -71,7 +71,10 @@ function notes(id:Stop){
         <p class="lead">${s.note}</p>
         <h3>Reconstruction notes</h3>
         <p>${s.interpretation}</p>
-        <div class="guide-actions">${actions}<button data-act="${g}">${icon(FileText,16)} ${g==='craft-guide'?'Craft':'Facility'} specification</button></div>
+        <div class="guide-actions">${actions}<button data-act="${g}">${icon(FileText,16)} ${g==='craft-guide'?'Craft':'Facility'} specification</button>
+          <button data-act="copy">${icon(Link2,16)} Copy view link</button>
+        </div>
+        <div role="status" class="link-status"></div>
         <h3>Sources</h3>
         <div class="ref-list">
           ${s.refs.map(k=>`<button data-cite="${k}" aria-haspopup="dialog">${byline(k)}${icon(PanelTopOpen,15)}</button>`).join('')}

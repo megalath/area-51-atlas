@@ -323,13 +323,21 @@ export class Tour {
       }
     }
   }
-  async variant(kind:'arch'|'fold'){
+  prepareView(kind:'arch'|'fold'){
+    if(available(kind,'f')&&!saveData()&&!document.hidden)
+      this.requestImage(path(kind,'f.webp'),'low','detail').catch(()=>{})
+  }
+  stopLook(){
+    this.motion++
+    this.inertia++
+  }
+  async variant(kind:'arch'|'fold',hold=false){
     if(this.busy)return
     const id=this.id, epoch=this.epoch,stamp=++this.token
     this.cancelMotion()
     const name=kind==='arch'&&this.arch?id:kind
     if(!available(name,'f')){
-      if(kind==='fold')await this.go('lower')
+      if(kind==='fold'&&!hold)await this.go('lower')
       else toast('The arch view is unavailable.')
       return
     }
@@ -338,7 +346,10 @@ export class Tour {
     try{
       const image=await this.requestImage(path(name,'f.webp'),'high','detail')
       if(this.epoch!==epoch||stamp!==this.token)return
-      if(!reduced())this.capture()
+      // Avoid forcing a blocking GPU readback when WebGL itself runs on
+      // the CPU. The alternate painting can be presented directly there.
+      const dissolve=!reduced()&&!this.raster.cpu
+      if(dissolve)this.capture()
       this.epoch++
       this.loading.clear()
       this.arch=name==='arch'
@@ -348,12 +359,12 @@ export class Tour {
       this.indicate(false)
       if(!reduced()){
         if(kind==='fold'){
-          await Promise.all([this.dissolve(176,false),collapse(()=>this.v,()=>stamp===this.token)])
-        }else await this.dissolve(660,false)
+          await Promise.all([dissolve&&this.dissolve(176,false),collapse(()=>this.v,()=>stamp===this.token)])
+        }else if(dissolve)await this.dissolve(660,false)
       }
       if(this.id!==id||stamp!==this.token)return
       this.hooks.place(id,false)
-      if(kind==='fold'){
+      if(kind==='fold'&&!hold){
         await this.look({pitch:-22.6,yaw:-26.7,zoom:1.94},510)
         if(stamp===this.token&&this.id===id)await this.go('lower')
       }

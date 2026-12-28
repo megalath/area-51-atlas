@@ -1,4 +1,5 @@
 import './style.css'
+import type { Guide } from './guide'
 import { Tour } from './tour'
 import { Sound } from './sound'
 import { HUD } from './hud'
@@ -10,7 +11,9 @@ import { type Pose } from './space'
 
 // Start the catalog in parallel with the rendering context and UI.
 const firstCatalog=readCatalog()
-const entry=()=>current(location.hash.replace(/^#walk\//,'#'))
+const entry=()=>current(location.hash==='#guide'?'#papoose':location.hash.replace(/^#walk\//,'#'))
+let guide:Guide|undefined
+let guideEpoch=0
 restorePreferences()
 const hud=new HUD()
 const sound=new Sound()
@@ -21,10 +24,10 @@ const tour=new Tour({
     if(push&&current(location.hash).id!==id)history.pushState(null,'','#'+id)
     sound.mix(sites[id].audio)
   },
-  interact:()=>hud.used(),
-  tap:()=>{if(hud.focus())hud.clean()},
+  interact:()=>{hud.used();guide?.manual()},
+  tap:()=>{if(!guide&&hud.focus())hud.clean()},
   action:to=>void action(to),
-  active:()=>!panels.open,
+  active:()=>!panels.open&&!guide?.menuOpen,
 },entry().id)
 const panels=new Panels(tour,sound,id=>void travel(id))
 const info=$('#tour')
@@ -36,7 +39,7 @@ function destination(key?:string){
   if(isStop(key)) return key
 }
 function nearby(id:Stop){
-  if(saveData()||document.hidden||panels.open)return
+  if(saveData()||document.hidden||panels.open||guide)return
   const i=order.indexOf(id)
   const {next,back,pins}=sites[id]
   const linked=pins.filter(pin=>Math.abs(pin.yaw)<52).map(pin=>destination(pin.to))
@@ -57,6 +60,7 @@ function nearby(id:Stop){
 }
 
 async function travel(id:Stop,pose?:Pose,remember=true){
+  closeGuide(false)
   clearTimeout(anticipated)
   panels.close()
   if(id===tour.id&&!pose&&tour.ready&&!tour.busy&&!tour.arch){
@@ -66,8 +70,46 @@ async function travel(id:Stop,pose?:Pose,remember=true){
   await tour.go(id,{pose,remember})
   if(!tour.busy&&id===tour.id)anticipated=window.setTimeout(()=>nearby(id),120)
 }
+function closeGuide(update=true){
+  guideEpoch++
+  if(!guide)return
+  guide.dispose()
+  guide=undefined
+  sound.duck(false)
+  document.body.classList.remove('guiding')
+  if(hud.focus())hud.clean()
+  if(update){
+    history.replaceState(null,'','#'+tour.id)
+    $('[data-act="guide"]').focus({preventScroll:true})
+    nearby(tour.id)
+  }
+}
+async function playGuide(autoplay:boolean){
+  if(guide)return
+  clearTimeout(anticipated)
+  const version=++guideEpoch
+  panels.close()
+  try{
+    const {Guide}=await import('./guide')
+    if(version!==guideEpoch||panels.open)return
+    if(location.hash!=='#guide')history.pushState(null,'','#guide')
+    if(!hud.focus())hud.clean()
+    document.body.classList.add('guiding')
+    sound.duck(true)
+    guide=new Guide(tour,mode=>{
+      closeGuide()
+      if(mode!=='exit')void action(mode)
+    },autoplay)
+  }catch{
+    sound.duck(false)
+    document.body.classList.remove('guiding')
+    if(hud.focus())hud.clean()
+    toast('Couldn’t open the guided tour. Please try again.')
+  }
+}
 function useLink(){
-  const {id,pose}=current(location.hash)
+  if(location.hash==='#guide'){void playGuide(false);return}
+  const {id,pose}=entry()
   void travel(id,pose,false)
 }
 
@@ -114,6 +156,7 @@ async function action(key:string) {
   if(!tour.ready)return
   if(isStop(key)){await travel(key);return}
   switch(key){
+    case 'guide':await playGuide(true);break
     case 'home':await travel('hangar');break
     case 'in':tour.zoom(1.284);break
     case 'out':tour.zoom(1/1.284);break
@@ -127,6 +170,7 @@ async function action(key:string) {
 
 let intent=0
 const loadModule:Record<string,()=>Promise<unknown>>={
+  guide:()=>import('./guide'),
   map:()=>import('./research/maps'),
   research:()=>import('./research/reader'),
   walk:()=>import('./walk'),
@@ -157,7 +201,13 @@ document.addEventListener('click',e=>{
   void action(control.dataset.act!)
 })
 document.addEventListener('keydown',e=>{
-  if(e.altKey||e.metaKey||e.ctrlKey||e.repeat)return
+  if(e.altKey||e.metaKey||e.ctrlKey)return
+  if(guide){
+    if(e.key.toLowerCase()==='f'&&!e.repeat)void full()
+    else guide.key(e)
+    return
+  }
+  if(e.repeat)return
   if(e.key==='Escape'){
     if(panels.open)return
     if(hud.focus())hud.clean()
@@ -165,7 +215,7 @@ document.addEventListener('keydown',e=>{
     return
   }
   if(panels.open)return
-  const command:Record<string,string>={g:'walk',f:'full',m:'map',h:'hide',c:'model',r:'research',i:'notes','?':'help','0':'reset',v:'audio',l:'copy'}
+  const command:Record<string,string>={t:'guide',g:'walk',f:'full',m:'map',h:'hide',c:'model',r:'research',i:'notes','?':'help','0':'reset',v:'audio',l:'copy'}
   const key=command[e.key.toLowerCase()]
   if(key){e.preventDefault();void action(key)}
 })
@@ -178,7 +228,8 @@ async function start(catalog=readCatalog()){
     const {id,pose}=entry()
     if(walk)history.replaceState(null,'','#'+id)
     await travel(id,pose,false)
-    if(walk&&tour.id===id&&!panels.open)await action('walk')
+    if(location.hash==='#guide')await playGuide(false)
+    else if(walk&&tour.id===id&&!panels.open)await action('walk')
   }catch{
     info.insertAdjacentHTML('beforeend',`<div class="error glass" role="alert"><h1>View unavailable</h1><p>Check your connection and try again.</p><button id="retry">Retry</button></div>`)
     $('#retry').onclick=()=>{ $('.error').remove();void start() }
