@@ -17,6 +17,7 @@ export function bookmark(id:Stop,p:Pose,arch=false){
 }
 export function sharedPanel(hash:string){
   if(hash.startsWith('#walk/'))return 'walk'
+  if(hash==='#research'||hash.startsWith('#research/'))return 'research'
   if(hash==='#model'||hash.startsWith('#model/'))return 'model'
   if(hash==='#flight'||hash.startsWith('#flight/'))return 'flight'
 }

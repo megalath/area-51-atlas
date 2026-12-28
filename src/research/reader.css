@@ -248,3 +248,29 @@ p.intro{font-size:16px;line-height:1.66;color:#d1d9dd;letter-spacing:-.01em;marg
   .notes-book{--pad:17px}
   .notes-book h2{font-size:31px}
 }
+/* Permanent citations and the route from a source back to a claim. */
+.method-line,.ref-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.method-line .reading-link,.ref-meta .reading-link{
+  display:inline-flex;align-items:center;margin-left:auto;gap:6px;padding:6px 5px;
+  color:var(--pale);font-size:12px;font-weight:520;max-width:100%;min-height:34px
+}
+:is(.method-line,.ref-meta) .reading-link:is(:hover,:focus-visible){color:white}
+.guide-actions .reading-link{white-space:normal;min-height:39px;height:auto;padding-block:9px}
+.used-in{border-left:2px solid #ffffff21;margin-top:12px;padding-left:16px}
+.used-in summary{cursor:pointer;font-size:13px;color:#b7bec5;line-height:1.45;padding:8px 0}
+.used-in summary:hover{color:white}
+.used-in button{
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap;max-width:100%;padding:8px 0;
+  font-size:13.5px;text-align:left;line-height:1.44;letter-spacing:-.01em;font-weight:535
+}
+.used-in button span{color:var(--pale);font-weight:420}
+.used-in button span:after{content:" /";padding-left:3px}
+.used-in button:hover,.see-all:hover{color:var(--accent2)}
+.see-all{margin:12px 0}
+@media(max-width:475px){
+  .used-in button span{width:100%}
+  .used-in button span:after{content:none}
+  .used-in button{row-gap:1px}
+  .ref-meta{gap:6px;font-size:12px}
+  .ref-meta .reading-link{padding-inline:1px;font-size:11.5px}
+}

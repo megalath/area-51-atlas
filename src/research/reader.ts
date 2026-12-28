@@ -1,6 +1,8 @@
 import { asset } from '../assets'
+import { shareView } from '../sharing'
+import { citedIn, readResearch, sourceLink, sectionLink, type Reading } from './links'
 import { $, $$, icon, tool, path, available, has, thumbnail } from '../ui'
-import { X, ArrowUpRight, ArrowRight, ArrowLeft, BookOpen, BookMarked, Download, Search, ChevronDown,
+import { X, Check, ArrowUpRight, ArrowRight, ArrowLeft, BookOpen, BookMarked, Download, Search, ChevronDown,
   ExternalLink, PanelTopOpen, Library, Box, Ruler, FileText, MapPin, Link2, PlaneTakeoff, FileJson, Layers, Undo2 } from 'lucide'
 import { evidence, groups, keys, checked, type Key } from '../evidence'
 import { sites, numberOf, two, type Stop } from '../route'
@@ -20,15 +22,42 @@ const badge=(name:string)=>`<span class="origin" data-from="${name}"><i></i>${na
 const pdf=(g:Guide)=>`<a class="download" download="area-51-atlas-${g.slug}.pdf" href="${asset('./specs/'+g.slug+'.pdf')}" aria-label="Download ${esc(g.title)} as PDF">${icon(Download,16)}<span>Download PDF</span></a>`
 const register=()=>`<a class="download" download="area-51-atlas-sources.json" href="${asset('./specs/evidence.json')}" aria-label="Download the evidence register as JSON">${icon(FileJson,16)}<span>Download JSON</span></a>`
 
-function record(k:Key){
+const copyLink=(link:string,what:string)=>
+  `<button class="reading-link" data-reading="${link}" aria-label="Copy ${what} link" title="Copy ${what} link">${icon(Link2,16)}<span role="status">Copy link</span></button>`
+
+async function share(button:HTMLElement){
+  const saved=await shareView(button.dataset.reading!)
+  if(!button.isConnected)return
+  const label=$('span',button)
+  label.textContent=saved||'Copied'
+  button.querySelector('svg')!.outerHTML=icon(saved?Link2:Check,16)
+  window.setTimeout(()=>{
+    label.textContent='Copy link'
+    button.querySelector('svg')!.outerHTML=icon(Link2,16)
+  },2600)
+}
+
+function context(k:Key,expand:boolean){
+  const uses=citedIn(k)
+  if(!uses.length)return ''
+  return `<details class="used-in"${expand?' open':''}>
+    <summary>Cited in ${uses.length===1?'one section':uses.length+' sections'}</summary>
+    ${uses.map(({tab,page,book,topic})=>`<button data-book="${tab}" data-page="${page}">
+      <span>${book.title}</span> ${topic.name} ${icon(ArrowUpRight,15)}
+    </button>`).join('')}
+  </details>`
+}
+
+function record(k:Key,audit=false,expand=false){
   const {title,by,locator,url,use,group}=evidence[k]
-  return `<article class="record">
-    <div class="ref-meta"><span class="src-number">${k}</span>${group}</div>
+  return `<article class="record" data-record="${k}">
+    <div class="ref-meta"><span class="src-number">${k}</span>${group}${copyLink(sourceLink(k),'source '+k)}</div>
     <h4><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)} ${icon(ExternalLink,16)}</a></h4>
     <div class="ref-by">${esc(by)}</div>
     <p>${esc(use)}</p>
     <div class="locator">${icon(BookMarked,16)}<span>${esc(locator)}</span></div>
     <a class="visit" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open ${new URL(url).hostname.replace(/^www\./,'')} ${icon(ArrowUpRight,16)}</a>
+    ${audit?context(k,expand):''}
   </article>`
 }
 function cite(root:HTMLDialogElement,k:Key){
@@ -44,7 +73,9 @@ function cite(root:HTMLDialogElement,k:Key){
   root.append(credit)
   credit.addEventListener('click',e=>{
     e.stopPropagation()
-    if(e.target===credit||(e.target as Element).closest('button'))credit.close()
+    const copy=(e.target as Element).closest<HTMLElement>('[data-reading]')
+    if(copy)void share(copy)
+    else if(e.target===credit||(e.target as Element).closest('.dismiss'))credit.close()
   })
   credit.addEventListener('keydown',e=>e.stopPropagation())
   credit.addEventListener('close',()=>credit.remove(),{once:true})
@@ -124,6 +155,7 @@ function cover(g:Guide){
       <div class="guide-actions">
         <button data-topic="1" class="white">Read specification ${icon(ArrowRight,16)}</button>
         ${isCraft?`<button data-act="model">${icon(Box,16)} 3D model</button>`:visit(g.cover)}
+        ${copyLink(sectionLink(g),'specification')}
       </div>
       <div class="glossary">
         <h4>Reading the evidence</h4>
@@ -138,7 +170,7 @@ function leaf(g:Guide,t:Topic,n:number){
       <div class="strap mono">${g.title} · ${two(n)} / ${two(g.topics.length)}</div>
       <h3>${t.name}</h3>
       <p class="intro">${t.lead}</p>
-      <div class="guide-actions">${visit(t.stop)}${t.id==='scale'?`<button data-act="compare">${icon(Ruler,16)} Compare sizes</button>`:t.id==='flight'?`<button data-act="flight">${icon(PlaneTakeoff,16)} Test flight</button>`:g===craft?`<button data-act="model">${icon(Box,16)} 3D model</button>`:''}</div>
+      <div class="guide-actions">${visit(t.stop)}${t.id==='scale'?`<button data-act="compare">${icon(Ruler,16)} Compare sizes</button>`:t.id==='flight'?`<button data-act="flight">${icon(PlaneTakeoff,16)} Test flight</button>`:g===craft?`<button data-act="model">${icon(Box,16)} 3D model</button>`:''}${copyLink(sectionLink(g,t),'section')}</div>
     </div>
     <div class="reader-pad">
       ${t.id==='scale'?`<div class="profile-art">${profile('Cutaway',false)}<p>Section through the atlas model · crown height excludes the tip</p></div>`:''}
@@ -168,7 +200,7 @@ function contents(g:Guide){
 }
 function methods(){
   return `<div class="findings">
-    <div class="strap mono">Research method</div>
+    <div class="method-line"><div class="strap mono">Research method</div>${copyLink('#research/method','method')}</div>
     <h3>How we checked</h3>
     <p class="intro">${scope}</p>
     ${reading.map(m=>`<section><h4>${m.name}</h4><p>${m.copy}</p>${credits(m.refs)}</section>`).join('')}
@@ -218,11 +250,14 @@ function book(nested:boolean){
     <div class="reader"></div>
   </section>`
 }
-function browse(root:HTMLDialogElement,start:number,signal:AbortSignal){
+function browse(root:HTMLDialogElement,initial:Reading,signal:AbortSignal){
+  const {tab:start,source}=initial
+  let single=source
   const target=$('.reader',root)
   const pages=[0,0]
   let tab=start
-  let group=0,lastGroup=0,query=''
+  if(start<2)pages[start]=initial.page
+  let group=initial.method?-1:0,lastGroup=0,query=''
   const items=keys.map(k=>({id:k,index:[k,...Object.values(evidence[k])].join(' ').toLowerCase()}))
   function topic(page:number,focus=true){
     const guide=tab?craft:facility
@@ -239,6 +274,11 @@ function browse(root:HTMLDialogElement,start:number,signal:AbortSignal){
   }
   function search(){
     const results=$('.results',target)
+    if(single){
+      results.innerHTML=`<button class="visit see-all" data-clear>${icon(ArrowLeft,16)} Browse all sources</button>${record(single,true,true)}`
+      results.scrollTop=0
+      return
+    }
     const terms=query.toLowerCase().trim().split(/\s+/)
     const found=items.filter(x=>(group===0||evidence[x.id].group===groups[group-1])&&terms.every(term=>x.index.includes(term)))
     const meta=group>0?groups[group-1]:'Sources'
@@ -251,21 +291,29 @@ function browse(root:HTMLDialogElement,start:number,signal:AbortSignal){
           <button data-group="-1">How we checked ${icon(ArrowUpRight,15)}</button>${register()}
         </div>
       </div>
-      ${found.length?found.map(a=>record(a.id)).join(''):`
+      ${found.length?found.map(a=>record(a.id,true)).join(''):`
         <div class="no-results"><h4>No matching sources</h4><p>Try another name, date or subject.</p>
           <button data-clear class="visit">Clear the search and filters ${icon(X,16)}</button></div>`}`
     results.scrollTop=0
   }
-  function filter(index:number){
+  function filter(index:number,retain=false){
+    if(!retain)single=undefined
     group=index
     if(index>=0)lastGroup=index
     const input=$<HTMLInputElement>('input',target)
     input.value=query
-    for(const se of $$('nav [data-group]',target))se.ariaPressed=String(se.dataset.group===String(group))
+    for(const se of $$('nav [data-group]',target))se.ariaPressed=String(!single&&se.dataset.group===String(group))
     const toggle=$('.method-link',target)
     toggle.innerHTML=group<0?icon(ArrowLeft,15)+' Sources':'How we checked '+icon(ArrowUpRight,15)
     toggle.dataset.group=String(group<0?lastGroup:-1)
-    $<HTMLSelectElement>('select',target).value=String(index)
+    const select=$<HTMLSelectElement>('select',target)
+    select.querySelector('[data-pinned]')?.remove()
+    if(single){
+      const chosen=new Option('Source '+single,'pinned',true,true)
+      chosen.disabled=true
+      chosen.dataset.pinned=single
+      select.prepend(chosen)
+    }else select.value=String(index)
     search()
   }
   function section(index:number){
@@ -274,8 +322,8 @@ function browse(root:HTMLDialogElement,start:number,signal:AbortSignal){
     target.innerHTML=index===2?sourceList():contents(index===0?facility:craft)
     if(index===2){
       const input=$<HTMLInputElement>('input',target)
-      input.oninput=()=>{query=input.value;if(group<0)filter(0);else search()}
-      filter(group)
+      input.oninput=()=>{query=input.value;if(single||group<0)filter(0);else search()}
+      filter(group,true)
     }else topic(pages[index],false)
     const select=$<HTMLSelectElement>('select',target)
     select.onchange=()=>index===2?filter(+select.value):topic(+select.value,false)
@@ -284,9 +332,15 @@ function browse(root:HTMLDialogElement,start:number,signal:AbortSignal){
     const button=(e.target as Element).closest('button')
     if(!button)return
     const a=button.dataset
+    if(a.book!==undefined){
+      const book=Number(a.book)
+      pages[book]=Number(a.page)
+      section(book)
+      $('.reader-leaf',target).focus({preventScroll:true})
+    }
     if(a.topic!==undefined)topic(+a.topic)
     if(a.tab!==undefined)section(+a.tab)
-    if(a.toAudit!==undefined){group=0;query='';section(2);$('[data-tab="2"]',root).focus()}
+    if(a.toAudit!==undefined){single=undefined;group=0;query='';section(2);$('[data-tab="2"]',root).focus()}
     if(a.group!==undefined)filter(+a.group)
     if(a.backToList!==undefined){filter(lastGroup);$<HTMLInputElement>('input',target).focus()}
     if(a.clear!==undefined){query='';filter(0);$<HTMLInputElement>('input',target).focus()}
@@ -295,15 +349,17 @@ function browse(root:HTMLDialogElement,start:number,signal:AbortSignal){
   $(`[data-tab="${start}"]`,root).setAttribute('autofocus','')
 }
 
-export function read(root:HTMLDialogElement,id:Stop,key:string,nested:boolean,open:()=>void,signal:AbortSignal){
+export function read(root:HTMLDialogElement,id:Stop,key:string,nested:boolean,open:()=>void,signal:AbortSignal,link?:string){
   if(key==='notes')root.innerHTML=notes(id)
   else if(key==='flight-notes')root.innerHTML=flightNotes()
   else{
     root.innerHTML=book(nested)
     const start=key==='craft-guide'||(key==='research'&&chapter(id)==='sport')?1:0
-    browse(root,start,signal)
+    browse(root,link?readResearch(link):{tab:start,page:0},signal)
   }
   root.addEventListener('click',e=>{
+    const copy=(e.target as Element).closest<HTMLElement>('[data-reading]')
+    if(copy)void share(copy)
     const button=(e.target as Element).closest<HTMLElement>('[data-cite]')
     if(button)cite(root,button.dataset.cite as Key)
   },{signal})

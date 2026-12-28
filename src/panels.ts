@@ -146,7 +146,7 @@ export class Panels{
         }
       }else{
         const {read}=await import('./research/reader')
-        if(!signal.aborted)read(root,this.tour.id,key,nested,open,signal)
+        if(!signal.aborted)read(root,this.tour.id,key,nested,open,signal,link)
       }
     }catch(error){
       if(signal.aborted)return

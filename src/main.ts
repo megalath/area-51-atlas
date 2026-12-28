@@ -126,10 +126,10 @@ async function useLink(){
   const {id,pose,arch}=entry()
   if(panel&&!tour.ready&&!tour.busy){
     panelLink=hash
-    // A direct 3D link only needs one graphics context. Leave the
-    // panorama engine dormant until the visitor exits the scene.
+    // Leave the panorama engine dormant until a visitor following a
+    // direct link exits the scene or the reader.
     tour.id=id
-    document.title='Area 51 Atlas — '+(panel==='model'?'Sport Model':panel==='flight'?'Test Flight':sites[id].title)
+    document.title='Area 51 Atlas — '+(panel==='model'?'Sport Model':panel==='flight'?'Test Flight':panel==='research'?'Research':sites[id].title)
     tour.preview(id)
     await panels.show(panel,hash)
     return
