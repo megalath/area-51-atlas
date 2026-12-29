@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {NodeIO, getBounds} from '@gltf-transform/core'
 import {ALL_EXTENSIONS} from '@gltf-transform/extensions'
+import {gunzipSync} from 'node:zlib'
 import {MeshoptDecoder} from 'meshoptimizer'
 import {order,sites} from '../src/route.ts'
 import {faces,atlasWidth,atlasHeight} from '../src/space.ts'
@@ -66,7 +67,11 @@ test('Decoding both meshopt models preserves the scale, components, and closed f
   await MeshoptDecoder.ready
   const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder})
   for(const key of ['sport','flight']){
-    const doc=await io.readBinary(file('model/'+key+'.glb'))
+    const original=file('model/'+key+'.glb')
+    const wire=file('model/'+key+'.bin')
+    assert.ok(wire.length<original.length*.51)
+    assert.deepEqual(gunzipSync(wire),original)
+    const doc=await io.readBinary(original)
     const root=doc.getRoot()
     const names=root.listNodes().map(n=>n.getExtras().section)
     assert.ok(names.includes('Upper hull')&&names.includes('Belly'))

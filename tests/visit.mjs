@@ -64,6 +64,11 @@ async function check(name,run,{touch=false,gl=true,reduce=true,webgl=false,worke
   const act=async (key,area='')=>click(area+' [data-act="'+key+'"]:visible')
   const press=k=>page.keyboard.press(k)
   const screenshot=async label=>{
+    // A new shot may be in flight even once the controls have changed.
+    // Do not wait for a still during continuous playback or an approach.
+    if(await find('.inspection.software.loaded:not(.static)').count()){
+      await page.waitForFunction(()=>document.querySelector('.inspection .stage')?.dataset.quality==='still')
+    }
     const filename=String(++sequence).padStart(2,'0')+'-'+name+'-'+label+'.png'
     await page.screenshot({path:out+filename,animations:'disabled'})
   }
@@ -363,7 +368,7 @@ try{
     await page.waitForFunction(()=>performance.getEntriesByType('resource')
       .some(r=>new URL(r.name).pathname==='/tour/hangar/f.webp'))
     await page.waitForLoadState('networkidle')
-    assert.ok(!resources.includes('/model/sport.glb'))
+    assert.ok(!resources.includes('/model/sport.glb')&&!resources.includes('/model/sport.bin'))
     assert.ok(!resources.some(x=>x.endsWith('.mp3')))
     assert.ok(resources.includes('/tour/hangar/f.webp'))
     await screenshot('arrival')
@@ -587,6 +592,24 @@ try{
     await press('Escape')
     await gone('#panel')
   })
+  await check('studio-flat',async({page,visible,act,click})=>{
+    await page.goto(url+'#model/exterior')
+    await visible('.static .plate svg')
+    await click('[data-mode=Exploded]')
+    await visible('.inspection[data-layer=Exploded]')
+    await act('flight','#panel .studio-heading')
+    await visible('.diagram.loaded')
+  },{gl:false,workers:false,touch:true})
+  await check('studio-webgl',async({page,visible,click,screenshot,resources})=>{
+    await page.setViewportSize({width:734,height:490})
+    await page.goto(url+'#model/cutaway')
+    await visible('.inspection.loaded[data-layer=Cutaway] .stage[data-engine=webgl]')
+    assert.ok(!resources.includes('/model/view.wasm'))
+    await screenshot('cutaway')
+    await click('[data-mode=Exploded]')
+    await visible('.inspection[data-layer=Exploded]')
+    await screenshot('layers')
+  },{webgl:true})
   await check('phone',async({page,visit,act,click,soft,screenshot,id,visible,gone})=>{
     await visit('oxcart')
     assert.equal(await soft(),'canvas2d')
@@ -603,12 +626,12 @@ try{
     await id('cabin')
     await page.setViewportSize({width:844,height:390})
     await act('model','#sections')
-    await visible('.static .plate svg')
+    await visible('.inspection.loaded .stage[data-engine=wasm][data-frame]')
     await click('[data-mode=Exploded]')
     await visible('[data-layer="Exploded"]')
     await screenshot('profile')
     await act('flight','#panel .studio-heading')
-    await visible('.diagram.loaded')
+    await visible('.simulation.loaded .stage[data-engine=wasm][data-frame]')
     await page.locator('.transport input').fill('11.42')
     await screenshot('flight')
     await act('close','#panel')
@@ -789,7 +812,7 @@ try{
     await visible('.flight-book [data-act=below]')
     await act('below','.flight-book')
     await visible('.under.loaded [data-b=move][aria-label=Pause]')
-  },{touch:true,gl,reduce:false})
+  },{touch:true,gl,workers:gl,reduce:false})
   await check('walk-priority',async({page,visible,press,click,resources,text})=>{
     const ready=name=>visible('.roam:not(.waiting):not(.failed) .walk-view[data-landmark="'+name+'"]')
     const bay=req=>new URL(req.url()).pathname==='/walk/bay.bin'

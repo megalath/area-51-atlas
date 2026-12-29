@@ -60,7 +60,10 @@ const shade=`
     else attenuation=.62+.29*smoothstep(.25,1.8,p.y);
   }else if(code==7.){
     if(!gl_FrontFacing)attenuation=.089;
-    else attenuation=.15+.8*smoothstep(.06,2.3,p.y);
+    else {
+      attenuation=.15+.8*smoothstep(.06,2.3,p.y);
+      if(apron)attenuation=mix(attenuation,.94,.63);
+    }
   }
   outgoingLight*=max(.06,attenuation);
   if(code>0.&&code<6.)outgoingLight=1.2*outgoingLight+.029*attenuation*vec3(.65,1.,1.17);
@@ -79,7 +82,9 @@ const partCode:Record<string,number>={
   'Upper hull':6,Belly:7,
 }
 
-export function finish(model:Object3D,signal:AbortSignal){
+export const sections=new WeakMap<Mesh,{object:Object3D,base:number,code:number}>()
+
+export function finish(model:Object3D,signal:AbortSignal,apron=false){
   const layers={value:0}
   const texture=grain()
   signal.addEventListener('abort',()=>texture.dispose(),{once:true})
@@ -88,6 +93,11 @@ export function finish(model:Object3D,signal:AbortSignal){
     child.traverse(mesh=>{
       if(!(mesh instanceof Mesh))return
       const m=mesh.material as MeshStandardMaterial
+      // Both apron cameras see the same satin alloy in low-angle light.
+      if(apron&&m.name==='Unpolished silver'){
+        m.roughness=.291
+        m.metalness=.81
+      }
       if(m.name==='Black panels'||m.name==='Dark ring'){
         m.polygonOffset=true
         m.polygonOffsetFactor=-1.35
@@ -95,7 +105,9 @@ export function finish(model:Object3D,signal:AbortSignal){
         m.envMapIntensity=.085
       }
       if(['Stripe','Canton','Off-white'].includes(m.name))m.envMapIntensity=.29
+      sections.set(mesh,{object:child,base:child.position.y,code:partCode[section]||0})
       m.onBeforeCompile=shader=>{
+        shader.uniforms.apron={value:apron}
         shader.uniforms.layers=layers
         shader.uniforms.finishTex={value:texture}
         shader.uniforms.code={value:partCode[section]||0}
@@ -104,7 +116,7 @@ export function finish(model:Object3D,signal:AbortSignal){
           '#include <project_vertex>',`#include <project_vertex>
             pointInPart=position*center.w+center.xyz;`
         )
-        shader.fragmentShader='uniform sampler2D finishTex;uniform float code;uniform float layers;varying vec3 pointInPart;\n'+shader.fragmentShader
+        shader.fragmentShader='uniform bool apron;uniform sampler2D finishTex;uniform float code;uniform float layers;varying vec3 pointInPart;\n'+shader.fragmentShader
           .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+paint)
           .replace('#include <opaque_fragment>',shade+'\n#include <opaque_fragment>')
       }

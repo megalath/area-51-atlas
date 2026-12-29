@@ -26,7 +26,7 @@ try{
     if(width*height*3!==pixels.length)throw Error('Incomplete readback')
     const dest=root+'public/model/'+sky+'-specular.webp'
     const src=sharp(pixels,{raw:{width,height,channels:3}})
-    const saved=await src.webp({lossless:true,effort:5}).toFile(dest)
+    const saved=await src.webp({quality:94,smartSubsample:true,effort:6}).toFile(dest)
     console.log(sky,width,height,saved.size+' bytes')
   }
 }finally{await browser.close();await server.close()}

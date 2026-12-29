@@ -34,15 +34,20 @@ function plane(light:boolean){
 }
 
 export async function pilot(root:HTMLElement,signal:AbortSignal,backup:()=>void):Promise<DrawFlight|undefined>{
-  const stage=new Stage(root,signal,backup)
+  const stage=await Stage.create(root,signal,backup)
   const shape=await stage.fill(true)
   if(!shape)return
-  finish(shape,signal)
+  finish(shape,signal,true)
   const {camera,scene}=stage
   const sunlight=new DirectionalLight(0xffb58a,1.38)
-  const horizon=new HemisphereLight(0x89aaff,0xb99786,.4)
+  const horizon=new HemisphereLight(0x89aaff,0xcbbdb7,.62)
   const fill=new DirectionalLight(0x9db8ff,.78)
   fill.position.set(-9,-4,3.5)
+  const lamps=[-1,1].map(side=>{
+    const light=new PointLight(0xc3dfff,429,55)
+    scene.add(light)
+    return {side,light}
+  })
   const blue=new PointLight(0x3a9fff,0,10)
   const pool=plane(true)
   const shadow=plane(false)
@@ -74,6 +79,10 @@ export async function pilot(root:HTMLElement,signal:AbortSignal,backup:()=>void)
     scene.environmentRotation.y=1.92+alignment
     sunlight.position.set(-8*c+13*s,2.7,8*s+13*c)
     fill.position.set(7*c-9*s,-3,-7*s-9*c)
+    // Same fixed apron lights as the low-angle walk. Rotate the light
+    // coordinates with each view while the craft moves independently.
+    const u=Math.cos(alignment+201*Math.PI/180),v=Math.sin(alignment+201*Math.PI/180)
+    for(const {side,light} of lamps)light.position.set(lens.anchor+31.75*side*u+9.17*v,9.3,9.17*u-31.75*side*v)
     const fade=glow*(.97+.037*Math.sin(t*36))
     afterglow.position.set(sideX,y+.204,sideZ+3.66)
     blue.position.set(sideX,y-.79,sideZ+1.28)
@@ -86,6 +95,6 @@ export async function pilot(root:HTMLElement,signal:AbortSignal,backup:()=>void)
     shadow.material.uniforms.blur.value=.072+.051*y
     afterglow.material.uniforms.gain.value=1.22*fade
     pool.material.uniforms.gain.value=fade*.92
-    stage.draw()
+    stage.draw({kind:'flight',x:sideX,y,z:sideZ,fade,alignment})
   }
 }

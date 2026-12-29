@@ -108,10 +108,11 @@ function cones(){
 }
 
 export async function overhead(root:HTMLElement,signal:AbortSignal,backup:()=>void){
-  const stage=new Stage(root,signal,backup)
+  const stage=await Stage.create(root,signal,backup)
   const [shape,image]=await Promise.all([stage.fill(true),load(asset('./model/dusk.webp'),'high')])
   if(!shape||signal.aborted)return
   const {scene,camera}=stage
+  stage.background(image)
   const {dome,lens,move,shift,veil,gain}=surround(image,signal)
   const lamps=new Group()
   const warm=new DirectionalLight(0xffbb90,1.6)
@@ -128,17 +129,9 @@ export async function overhead(root:HTMLElement,signal:AbortSignal,backup:()=>vo
   scene.environmentIntensity=1.1
   scene.environmentRotation.y=1.92-201*Math.PI/180
   stage.renderer.toneMappingExposure=1.16
-  finish(shape,signal)
+  finish(shape,signal,true)
   shape.rotation.y=-201*Math.PI/180
   shape.position.y=elevation
-  shape.traverse(o=>{
-    if(!(o instanceof Mesh))return
-    const m=o.material as MeshStandardMaterial
-    if(m.name==='Unpolished silver'){
-      m.roughness=.269
-      m.metalness=.854
-    }
-  })
   stage.render=()=>stage.draw()
   return (s:Sightline)=>{
     camera.position.set(0,s.height,s.distance)
@@ -151,6 +144,6 @@ export async function overhead(root:HTMLElement,signal:AbortSignal,backup:()=>vo
     shape.visible=s.visibility>0
     veil.visible=s.visibility>0&&s.visibility<1
     gain.value=veil.visible?1-s.visibility:1
-    stage.draw()
+    stage.draw({kind:'below',visibility:s.visibility,advance:s.advance})
   }
 }

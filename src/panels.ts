@@ -143,6 +143,9 @@ export class Panels{
         },arrival)
       }else if(key==='model'||key==='compare'||key==='flight'||key==='below'){
         const flight=key==='flight'||key==='below'
+        // Fetch the selected renderer alongside the panel and binary model.
+        const view=key==='below'?import('./studio/below3d'):flight?import('./studio/flight3d'):import('./studio/inspect')
+        void view.catch(()=>{}) // start() handles any fallback if this fails
         preloadStudio(flight,signal,key==='below')
         const {layout,start}=await import('./studio')
         if(signal.aborted)return

@@ -61,7 +61,7 @@ function floor(){
 }
 
 export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>void):Promise<Inspection|undefined>{
-  const stage=new Stage(root,signal,backup)
+  const stage=await Stage.create(root,signal,backup)
   const filled=await stage.fill(false)
   if(!filled)return
   const model=filled
@@ -75,7 +75,9 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
   iso.maxDistance=72
   iso.enablePan=false
   iso.enableDamping=!reduced()
-  iso.dampingFactor=.136
+  // End residual movement promptly on slower machines, so a still can
+  // replace the interactive image even after a small trackpad gesture.
+  iso.dampingFactor=root.classList.contains('software')?.275:.136
   iso.rotateSpeed=.643
   iso.zoomSpeed=1.08
   scene.environmentRotation.y=.53
@@ -88,7 +90,7 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
   back.position.set(7,4,-9)
   low.position.set(5,-8,7)
   const ground=floor()
-  scene.add(ground,key,back,low,new HemisphereLight(0xe2f4ff,0x636c79,scene.environment?.24:2))
+  scene.add(ground,key,back,low,new HemisphereLight(0xe2f4ff,0x636c79,stage.lit?.24:2))
   const tungsten=new PointLight(0xffcd8d,0,4)
   const work=new PointLight(0x8ed2ff,0,4.5)
   const underside=new PointLight(0xb5dbff,0,5)
@@ -274,7 +276,7 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
     }
     ground.position.y=-.053-2.66*spread
     ground.material.uniforms.visibility.value=Math.min(1,Math.max(0,(camera.position.y-ground.position.y)/2.25))
-    stage.draw()
+    stage.draw({kind:'study',spread,cut,scale:model.scale.x})
     showMarkers()
   }
   stage.render=()=>{

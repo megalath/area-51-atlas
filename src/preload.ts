@@ -20,7 +20,7 @@ function hint(path:string,as:'image'|'fetch',signal:AbortSignal){
 export function preloadStudio(flight:boolean,signal:AbortSignal,below=false){
   discardWalk()
   if(saveData()||document.hidden)return
-  hint('./model/'+(flight?'flight':'sport')+'.glb','fetch',signal)
+  hint('./model/'+(flight?'flight':'sport')+'.bin','fetch',signal)
   hint('./model/'+(flight?'outdoors':'bay')+'-specular.webp','image',signal)
   if(below)hint('./model/dusk.webp','image',signal)
 }

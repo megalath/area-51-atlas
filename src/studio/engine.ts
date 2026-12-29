@@ -1,4 +1,7 @@
+import { walkDriver } from '../acceleration'
+import { Software,rasterModule,type View } from './software'
 import { asset } from '../assets'
+import { unpack } from '../walk/codec'
 import {
   ACESFilmicToneMapping, CompressedCubeTexture, DataUtils, LinearMipmapLinearFilter,
   HalfFloatType, Mesh, Object3D, PerspectiveCamera,
@@ -10,17 +13,22 @@ import { load, $ } from '../ui'
 
 /** The convolution runs once in the offline lighting studio. One log-RGB
  * WebP carries six mips per face, including the diffuse 8 px level. */
-export async function lightMap(outdoors:boolean){
-  const url=asset('./model/'+(outdoors?'outdoors':'bay')+'-specular.webp')
-  const image=await load(url,'high')
+async function lightMapSource(outdoors:boolean){
+  const image=await load(asset('./model/'+(outdoors?'outdoors':'bay')+'-specular.webp'),'high')
+  if(image.width!==1152||image.height!==512)throw new Error('Unexpected studio probe dimensions')
+  return pixels(image)
+}
+export function pixels(image:HTMLImageElement){
   const canvas=document.createElement('canvas')
   const {width,height}=image
-  if(width!==1152||height!==512)throw new Error('Unexpected studio probe dimensions')
   canvas.width=width
   canvas.height=height
   const ctx=canvas.getContext('2d')!
   ctx.drawImage(image,0,0)
-  const rgba=ctx.getImageData(0,0,width,height).data
+  return {pixels:ctx.getImageData(0,0,width,height).data,width,height}
+}
+export async function lightMap(outdoors:boolean){
+  const {width,pixels:rgba}=await lightMapSource(outdoors)
   const linear=new Uint16Array(256)
   for(let i=0;i<256;i++)linear[i]=DataUtils.toHalfFloat(Math.max(0,2**(i/255*16-9)-.002))
   const faces=Array.from({length:6},(_,side)=>{
@@ -50,9 +58,12 @@ export async function lightMap(outdoors:boolean){
   return tex
 }
 
-export async function loadReplica(outdoors:boolean){
+export async function loadReplica(outdoors:boolean,signal?:AbortSignal){
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  const data=await loader.loadAsync(asset('./model/'+(outdoors?'flight':'sport')+'.glb'))
+  const response=await fetch(asset('./model/'+(outdoors?'flight':'sport')+'.bin'),{signal,priority:'high'})
+  if(!response.ok)throw new Error('Model unavailable')
+  const geometry=await unpack(await response.arrayBuffer(),signal)
+  const data=await loader.parseAsync(geometry,'')
   const group=data.scene
   // Give each section its own materials so the section plane can be selective.
   const copies=new Set<Material>()
@@ -88,26 +99,41 @@ export class Stage{
   canvas:HTMLCanvasElement
   scene=new Scene()
   camera=new PerspectiveCamera(32,1,.08,270)
-  renderer:WebGLRenderer
+  renderer:WebGLRenderer|Software
+  private view?:View
   disposed=false
   current=0
   render=(now:number)=>{}
   observer:ResizeObserver
   get width(){return this.canvas.clientWidth}
   get height(){return this.canvas.clientHeight}
-  constructor(public root:HTMLElement,signal:AbortSignal,onLoss:()=>void){
+  static async create(root:HTMLElement,signal:AbortSignal,onLoss:()=>void){
+    const driver=await walkDriver()
+    signal.throwIfAborted()
+    const canRun=typeof Worker==='function'&&typeof WebAssembly==='object'
+    const module=driver!=='hardware'&&canRun?await rasterModule(signal):undefined
+    signal.throwIfAborted()
+    return new Stage(root,signal,onLoss,module)
+  }
+  private constructor(public root:HTMLElement,private signal:AbortSignal,onLoss:()=>void,module?:WebAssembly.Module){
     this.canvas=$<HTMLCanvasElement>('.stage',root)
-    const options={alpha:true,antialias:true,powerPreference:'high-performance' as const}
-    const context=this.canvas.getContext('webgl2',options) as WebGL2RenderingContext | null
-    if(!context)throw new Error('WebGL 2 unavailable')
-    this.renderer=new WebGLRenderer({canvas:this.canvas,context,...options})
-    this.renderer.toneMapping=ACESFilmicToneMapping
-    this.renderer.toneMappingExposure=1.08
-    this.renderer.localClippingEnabled=true
-    this.canvas.addEventListener('webglcontextlost',e=>{
-      e.preventDefault()
-      if(!this.disposed)onLoss()
-    },{signal})
+    if(module){
+      root.classList.add('software')
+      this.renderer=new Software(this.canvas,module,onLoss,()=>this.root.classList.add('loaded'))
+    }else{
+      const options={alpha:true,antialias:true,powerPreference:'high-performance' as const}
+      const context=this.canvas.getContext('webgl2',options) as WebGL2RenderingContext|null
+      if(!context)throw new Error('WebGL 2 unavailable')
+      this.renderer=new WebGLRenderer({canvas:this.canvas,context,...options})
+      this.canvas.dataset.engine='webgl'
+      this.renderer.toneMapping=ACESFilmicToneMapping
+      this.renderer.toneMappingExposure=1.08
+      this.renderer.localClippingEnabled=true
+      this.canvas.addEventListener('webglcontextlost',e=>{
+        e.preventDefault()
+        if(!this.disposed)onLoss()
+      },{signal})
+    }
     this.observer=new ResizeObserver(()=>this.size())
     this.observer.observe(this.canvas)
     this.size()
@@ -118,8 +144,10 @@ export class Stage{
     if(!w||!h||this.disposed)return
     this.camera.aspect=w/h
     this.camera.updateProjectionMatrix()
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio,2,Math.sqrt(4_300_000/(w*h))))
-    this.renderer.setSize(w,h,false)
+    if(this.renderer instanceof WebGLRenderer){
+      this.renderer.setPixelRatio(Math.min(devicePixelRatio,2,Math.sqrt(4_300_000/(w*h))))
+      this.renderer.setSize(w,h,false)
+    }
     this.schedule()
   }
   schedule(){
@@ -130,19 +158,32 @@ export class Stage{
     })
   }
   async fill(outdoors:boolean){
-    const [model,map]=await Promise.all([loadReplica(outdoors),lightMap(outdoors).catch(()=>null)])
-    if(this.disposed){
-      recycle(model)
-      map?.dispose()
-      return null
+    const renderer=this.renderer
+    const fillLight=async()=>{
+      if(renderer instanceof Software)renderer.probe=await lightMapSource(outdoors)
+      else{
+        const probe=await lightMap(outdoors)
+        if(this.disposed)probe.dispose()
+        else this.scene.environment=probe
+      }
     }
-    this.scene.environment=map
+    const [model]=await Promise.all([loadReplica(outdoors,this.signal),fillLight().catch(()=>null)])
+    if(this.disposed){recycle(model);return null}
     this.scene.add(model)
     return model
   }
-  draw(){
-    this.renderer.render(this.scene,this.camera)
-    this.root.classList.add('loaded')
+  get lit(){return this.renderer instanceof Software?!!this.renderer.probe:!!this.scene.environment}
+  background(image:HTMLImageElement){
+    if(this.renderer instanceof Software)this.renderer.sky=pixels(image)
+  }
+  draw(view?:View){
+    if(view)this.view=view
+    if(!this.view||this.disposed)return
+    if(this.renderer instanceof Software)this.renderer.draw(this.scene,this.camera,this.view)
+    else{
+      this.renderer.render(this.scene,this.camera)
+      this.root.classList.add('loaded')
+    }
   }
   destroy(){
     if(this.disposed)return
@@ -152,6 +193,6 @@ export class Stage{
     recycle(this.scene)
     this.scene.environment?.dispose()
     this.renderer.dispose()
-    this.renderer.forceContextLoss()
+    if(this.renderer instanceof WebGLRenderer)this.renderer.forceContextLoss()
   }
 }

@@ -27,8 +27,8 @@ export async function renderProbe(name:string){
   const result=pmrem.fromEquirectangular(probe)
   const gl=gpu.getContext() as WebGL2RenderingContext
   if(result.width!==256||result.texture.mipmaps?.length!==6)throw new Error('Unexpected PMREM layout')
-  // Log encoding over 16 stops keeps the prefiltered map small and lossless
-  // compression keeps adjacent mip levels independent. Store level 0 at left
+  // Log encoding over 16 stops keeps the prefiltered map small. The
+  // 8-pixel block boundaries separate mip levels. Store level 0 at left
   // and all smaller levels stacked vertically at the right.
   const W=4.5*result.width,H=2*result.width
   const raw=new Uint8Array(W*H*3)
