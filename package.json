@@ -14,6 +14,7 @@
     "test:release": "node tests/deployed.mjs",
     "test:playback": "node tests/playback.mjs",
     "test:browser": "node tests/visit.mjs",
+    "test:engines": "node tests/engines.mjs",
     "catalog": "node tools/catalog.mjs",
     "predev": "npm run catalog",
     "prebuild": "npm run catalog",
