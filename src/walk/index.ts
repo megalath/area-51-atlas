@@ -19,7 +19,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
   lifetime.addEventListener('abort',()=>controller.abort(),{once:true})
   const canvas=$<HTMLCanvasElement>('.walk-view',root)
   const overlay=new Overlay(root,signal)
-  const plans=new Map<Level,Plan>()
+  const plans=new Map<Level,Promise<Plan>>()
   const track=sound.track
   let scene:District
   let walker:Walker
@@ -34,8 +34,27 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
   let upgradeTimer=0,veilTimer=0
   function planFor(level:Level){
     const plan=plans.get(level)
-    if(plan)return Promise.resolve(plan)
-    return loadPlan(level,signal).then(result=>{plans.set(level,result);return result})
+    if(plan)return plan
+    const next=loadPlan(level,signal)
+    plans.set(level,next)
+    next.catch(()=>plans.delete(level))
+    return next
+  }
+  let hoverTimer=0
+  function preparePlace(e:PointerEvent|FocusEvent){
+    if(inProgress||!overlay.paused||document.hidden||saveData())return
+    const choice=(e.target as Element).closest<HTMLElement>('[data-w^="goto-"]')
+    if(!choice||(e.relatedTarget instanceof Node&&choice.contains(e.relatedTarget)))return
+    if('pointerType' in e&&e.pointerType==='touch')return
+    const stop=choice.dataset.w!.slice(5) as Landmark
+    if(!order.includes(stop))return
+    const level=places[stop].level
+    clearTimeout(hoverTimer)
+    hoverTimer=window.setTimeout(()=>{
+      if(signal.aborted||inProgress||!overlay.paused||!choice.matches(':hover,:focus-visible')||document.hidden)return
+      world.preview(setFor(level))
+      void planFor(level)
+    },185)
   }
   function improve(zone:District){
     clearTimeout(upgradeTimer)
@@ -63,6 +82,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
   signal.addEventListener('abort',()=>{
     cancelAnimationFrame(frame)
     clearTimeout(upgradeTimer)
+    clearTimeout(hoverTimer)
     clearTimeout(veilTimer)
     void sound.mix(track)
   },{once:true})
@@ -83,18 +103,16 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
   }
   function update(now:number){
     frame=0
-    if(signal.aborted||inProgress||document.hidden)return
+    if(signal.aborted||inProgress||document.hidden||overlay.paused)return
     try{
       const seconds=previous?Math.min(.212,(now-previous)*.001):.0167
       previous=now
       const keys=controls.read()
       const moving=keys.forward||keys.right||keys.lift||keys.turn
-      if(!overlay.paused){
-        const steady=reduced()
-        const n=Math.max(1,Math.ceil(seconds/.035))
-        for(let i=0;i<n;i++){
-          if(walker.tick(keys,seconds/n,steady)){paint=true;changed=now}
-        }
+      const steady=reduced()
+      const n=Math.max(1,Math.ceil(seconds/.035))
+      for(let i=0;i<n;i++){
+        if(walker.tick(keys,seconds/n,steady)){paint=true;changed=now}
       }
       const atRest=now-changed>(world.cpu?410:175)
       const settled=atRest&&!walker.autopilot
@@ -196,6 +214,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     controls.clear()
     controls.endLock()
     walker.clear()
+    previous=0
     overlay.popup(key,walker)
     hud(true)
   }
@@ -285,7 +304,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       case 'farther':zoom(1/1.178);return
       case 'share':void share();return
       case 'capture':capture();return
-      case 'resume':overlay.close();break
+      case 'resume':world.cancelPreview();overlay.close();break
       case 'quiet':overlay.hide();hud(true);break
       case 'down':void enter('lower');return
       case 'ascend':void enter('reactor');return
@@ -304,6 +323,8 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
   try{
     overlay.loading(landing(id))
     controls=bind(overlay.el,canvas,overlay.pad,{look,pick,magnify:zoom,command,paused,wake:()=>wake()},signal)
+    overlay.sheet.addEventListener('pointerover',preparePlace,{signal})
+    overlay.sheet.addEventListener('focusin',preparePlace,{signal})
     overlay.el.addEventListener('click',e=>{
       const target=e.target as Element
       if(target===overlay.sheet){command('resume');return}

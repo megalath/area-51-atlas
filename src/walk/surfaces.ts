@@ -4,7 +4,7 @@ import {
   Mesh, RepeatWrapping, RGBAFormat, Scene, Texture, Vector2, Vector3, Vector4, RawShaderMaterial,
   DoubleSide, GLSL3, type WebGLRenderer,
 } from 'three'
-import { decode, type Layout, type Section, type Paint, type Chunk } from './codec'
+import { decode, type MeshData, type Layout, type Section, type Paint, type Chunk } from './codec'
 import { vertex, fragment } from './shaders'
 
 import { scenes,backdrop,hasCharts,type Area } from './sets'
@@ -42,8 +42,6 @@ function surface(chunk:Chunk){
   g.setAttribute('incoming',new BufferAttribute(chunk.light,4))
   g.setAttribute('texCoord',new BufferAttribute(chunk.uv,2))
   g.setIndex(new BufferAttribute(chunk.index,1))
-  g.userData.normal=g.index
-  g.userData.reduced=new BufferAttribute(chunk.preview,1)
   g.computeBoundingSphere()
   return g
 }
@@ -139,73 +137,67 @@ function shade(info:Layout,area:Area,shared:Awaited<ReturnType<typeof common>>,l
 export async function zone(area:Area,shared:Awaited<ReturnType<typeof common>>,rgbe:boolean,signal:AbortSignal){
   const objects=new Map<Section,Mesh[]>()
   type Surface={key:Section,g:BufferGeometry}
-  const surfaces:Surface[]=[]
+  let active:Surface[]=[]
+  let full:Surface[]|undefined
+  const items:Mesh[]=[]
   const scene=new Scene()
-  async function collect(quick:boolean){
-    const response=await read(area+(quick?'-quick':'')+'.bin',signal,!quick)
-    const meshes:Surface[]=[]
-    const meta=await decode(await response.arrayBuffer(),block=>{
-      meshes.push({key:block.key,g:surface(block)})
-    },signal)
-    return {meta,meshes}
+  async function collect(base?:MeshData){
+    const response=await read(area+(base?'':'-quick')+'.bin',signal,!!base)
+    const data=await decode(await response.arrayBuffer(),signal,base)
+    const meshes=data.chunks.map(block=>({key:block.key,g:surface(block)}))
+    return {...data,meshes}
   }
-  function reset(){
-    for(const {g} of surfaces){
-      // Both index attributes may have been uploaded.
-      g.setIndex(g.userData.normal)
-      g.setAttribute('unusedIndex',g.userData.reduced)
-      g.dispose()
-    }
-    surfaces.length=0
-    scene.clear()
-    objects.clear()
-  }
-  signal.addEventListener('abort',reset,{once:true})
   const background=backdrop(area)
   const [first,light,ground,props,contacts,sky]=await Promise.all([
-    collect(true),texture(area+'-light',signal,false),texture(area+'-irradiance',signal,true),
+    collect(),texture(area+'-light',signal,false),texture(area+'-irradiance',signal,true),
     texture(area+'-props-quick',signal,true),hasCharts(area)?texture(area+'-contacts',signal,true):null,
     background?texture(background,signal,true):null,
   ])
   signal.throwIfAborted()
   if(sky)sky.wrapS=RepeatWrapping
   const {material,clipped,motion,uniforms,paint}=shade(first.meta,area,shared,light,ground,props,contacts??ground,rgbe)
-  let simplified=false
-  function populate(meshes:Surface[]){
-    simplified=false
-    surfaces.push(...meshes)
-    for(const {key,g} of surfaces){
-      const item=new Mesh(g,material)
-      const entries=objects.get(key)??[]
-      entries.push(item)
-      objects.set(key,entries)
-      scene.add(item)
-    }
+  // Keep the compact, already uploaded buffers for motion. Swapping in all
+  // vertices and then drawing only a subset used to re-upload a newly loaded
+  // set while the visitor was trying to leave for the next destination.
+  active=first.meshes
+  for(const {key,g} of active){
+    const item=new Mesh(g,material)
+    const entries=objects.get(key)??[]
+    entries.push(item)
+    items.push(item)
+    objects.set(key,entries)
+    scene.add(item)
   }
-  populate(first.meshes)
-  first.meshes.length=0
-  signal.addEventListener('abort',()=>{material.dispose();clipped.dispose();motion.dispose();paint.dispose()},{once:true})
+  signal.addEventListener('abort',()=>{
+    for(const {g} of first.meshes)g.dispose()
+    if(full)for(const {g} of full)g.dispose()
+    scene.clear()
+    objects.clear()
+    material.dispose()
+    clipped.dispose()
+    motion.dispose()
+    paint.dispose()
+  },{once:true})
   const show=(parts:Section[],visible:boolean)=>{
     for(const part of parts)for(const obj of objects.get(part)??[])obj.visible=visible
   }
   const detail=(low:boolean)=>{
-    if(low===simplified)return
-    simplified=low
-    for(const {g} of surfaces)g.setIndex(low?g.userData.reduced:g.userData.normal)
+    const next=low||!full?first.meshes:full
+    if(active===next)return
+    for(let i=0;i<items.length;i++)items[i].geometry=next[i].g
+    active=next
   }
   let detailed=false,upgrading:Promise<void>|undefined
   async function refine(){
     const [fine,maps,atlas]=await Promise.all([
-      collect(false),shared.full(),texture(area+'-props',signal,true,true),
+      collect(first),shared.full(),texture(area+'-props',signal,true,true),
     ])
     signal.throwIfAborted()
-    // Switch the complete set at once. The camera, route and lighting are shared.
-    reset()
+    full=fine.meshes
     uniforms.uTex.value=atlas
     uniforms.uGrain.value=maps.grain
     uniforms.uFloor.value=maps.ground
     uniforms.uRock.value=maps.tuff
-    populate(fine.meshes)
     detailed=true
   }
   function upgrade(){

@@ -77,10 +77,10 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
     grade:{value:new Vector3()},light:{value:.69},room:{value:0},fade:{value:0},
   }
   const pass=quad(display,grading)
-  const preview=surfaceProgram(packed,false,cpu)
-  cleared.push(preview)
+  const firstShader=surfaceProgram(packed,false,cpu)
+  cleared.push(firstShader)
   const programs=new Scene()
-  programs.add(new Mesh(tri,preview),new Mesh(tri,pass.material),new Mesh(tri,vista.material))
+  programs.add(new Mesh(tri,firstShader),new Mesh(tri,pass.material),new Mesh(tri,vista.material))
   void gpu.compileAsync(programs,camera).then(()=>{
     if(signal.aborted)return
     // Ask for uniforms before the first real draw. Otherwise a synchronous
@@ -96,23 +96,44 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
   // cannot strand the visitor with a disposed scene.
   type Entry={ready:Promise<District>,controller:AbortController}
   const loaded=new Map<Area,Entry>()
+  let candidate:{area:Area,entry:Entry}|undefined
+  function cancelPreview(){
+    candidate?.entry.controller.abort()
+    candidate=undefined
+  }
   signal.addEventListener('abort',()=>{
+    cancelPreview()
     for(const value of loaded.values())value.controller.abort()
     loaded.clear()
   },{once:true})
+  function create(area:Area):Entry{
+    const controller=new AbortController()
+    const ready=zone(area,shared,packed,controller.signal)
+    const entry={ready,controller}
+    ready.catch(()=>{
+      controller.abort()
+      if(loaded.get(area)===entry)loaded.delete(area)
+      if(candidate?.entry===entry)candidate=undefined
+    })
+    return entry
+  }
+  // A single prospective destination, independent of the two visited sets.
+  // Waiting for a deliberate hover avoids pulling every room while scrolling.
+  function preview(area:Area){
+    if(signal.aborted||loaded.has(area)||candidate?.area===area)return
+    cancelPreview()
+    candidate={area,entry:create(area)}
+  }
   async function load(area:Area,quick=false){
     signal.throwIfAborted()
     let entry=loaded.get(area)
-    if(!entry){
-      const controller=new AbortController()
-      const ready=zone(area,shared,packed,controller.signal)
-      entry={ready,controller}
-      loaded.set(area,entry)
-      ready.catch(()=>{
-        controller.abort()
-        if(loaded.get(area)===entry)loaded.delete(area)
-      })
+    if(!entry&&candidate?.area===area){
+      entry=candidate.entry
+      candidate=undefined
     }
+    cancelPreview()
+    if(!entry)entry=create(area)
+    loaded.set(area,entry)
     const set=await entry.ready
     if(!quick)await set.upgrade()
     entry.controller.signal.throwIfAborted()
@@ -240,5 +261,5 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
     fence=null
     return true
   }
-  return {load,resize,draw,cpu,compact,camera,ready,sent}
+  return {load,preview,cancelPreview,resize,draw,cpu,compact,camera,ready,sent}
 }

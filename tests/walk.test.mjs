@@ -15,42 +15,51 @@ const areas=Object.keys(scenes)
 const plans=Object.fromEntries([...areas,'lower'].map(level=>[level,new Plan(file(level+'-nav.bin'))]))
 plans.gallery=await loadPlan('gallery',new AbortController().signal)
 
-test('All six 3D sets decompress completely and all full and reduced indices have vertices',async()=>{
+test('All six walking sets render independently before refinement and retain the same frame and materials',async()=>{
   for(const area of areas){
-    let triangles=0,coarse=0
-    const layout=await decode(file(area+'.bin'),({positions,index,preview,data,uv})=>{
+    const quick=file(area+'-quick.bin'),upgrade=file(area+'.bin')
+    const base=await decode(quick)
+    const fine=await decode(upgrade,undefined,base)
+    const count=({chunks})=>chunks.reduce((total,{positions,index,data,uv,light})=>{
       const n=positions.length/3
       assert.equal(data.length,n*4)
+      assert.equal(light.length,n*4)
       assert.equal(uv.length,n*2)
       assert.ok(positions.every(Number.isFinite))
-      for(const list of [index,preview]){
-        assert.equal(list.length%3,0)
-        assert.ok(list.every(v=>v<n))
-      }
-      triangles+=index.length/3
-      coarse+=preview.length/3
-    })
-    let previewSize=0
-    const quick=file(area+'-quick.bin')
-    const first=await decode(quick,({positions,index,preview,data,uv})=>{
-      const n=positions.length/3
-      assert.equal(data.length,n*4)
-      assert.equal(uv.length,n*2)
-      assert.ok(positions.every(Number.isFinite))
+      assert.equal(index.length%3,0)
       assert.ok(index.every(v=>v<n))
-      assert.equal(index,preview)
-      previewSize+=index.length/3
-    })
-    assert.equal(coarse,previewSize)
-    assert.deepEqual(first.materials,layout.materials)
-    assert.deepEqual(first.probes,layout.probes)
-    assert.deepEqual(first.bounds,layout.bounds)
-    assert.ok(quick.byteLength<file(area+'.bin').byteLength*.4)
+      return total+index.length/3
+    },0)
+    const coarse=count(base),triangles=count(fine)
+    const {meta:layout}=fine
+    assert.deepEqual(base.meta.materials,layout.materials)
+    assert.deepEqual(base.meta.probes,layout.probes)
+    assert.deepEqual(base.meta.bounds,layout.bounds)
+    assert.equal(base.meta.blocks.length,layout.blocks.length)
+    for(const [i,block] of layout.blocks.entries()){
+      assert.ok(block.key&&block.n&&block.i&&block.ib&&block.rb)
+      assert.equal(block.key,base.meta.blocks[i].key)
+      assert.deepEqual(block.base,base.meta.blocks[i].base)
+      assert.deepEqual(block.step,base.meta.blocks[i].step)
+      assert.ok(block.n>=base.meta.blocks[i].n)
+    }
+    // The initial draw must stay well below the total bytes for the scene.
+    assert.ok(quick.byteLength<2e6&&quick.byteLength<(upgrade.byteLength+quick.byteLength)*.34)
     assert.ok(layout.materials.length<256)
     assert.ok(triangles>(area==='coach'?100000:230000))
     assert.ok(coarse>17000&&coarse<triangles*.45)
-    assert.ok(layout.blocks.every(b=>b.key&&b.i&&b.n&&b.ib&&b.vb))
   }
+})
+
+test('A failed upgrade cannot replace the initial set with partial or unrelated geometry',async()=>{
+  const base=await decode(file('coach-quick.bin'))
+  const fine=file('coach.bin')
+  await assert.rejects(decode(fine),/header/)
+  await assert.rejects(decode(file('angel.bin'),undefined,base),/Incompatible/)
+  await assert.rejects(decode(fine.slice(0,-2),undefined,base),/chunk/)
+  await assert.rejects(decode(fine,AbortSignal.abort(),base),{name:'AbortError'})
+  await assert.rejects(decode(fine,undefined,{...base,meta:{...base.meta,baseID:'another-version'}}),/Incompatible/)
+  assert.equal((await decode(fine,undefined,base)).chunks.length,base.chunks.length)
 })
 test('All walking locations have a stable landing and a way to stand up',()=>{
   for(const id of order){

@@ -12,10 +12,10 @@ export interface Block{
   i:number
   vb:number
   ib:number
-  lo?:number
-  lb?:number
+  rb?:number
 }
 export interface Layout{
+  baseID:string
   sections:string[]
   materials:Paint[]
   atlas:[number,number]
@@ -30,47 +30,80 @@ export interface Chunk{
   light:Uint8Array
   uv:Uint16Array
   index:Uint16Array|Uint32Array
-  preview:Uint16Array|Uint32Array
   key:Section
 }
-export async function decode(input:ArrayBuffer,add:(q:Chunk)=>void,signal?:AbortSignal){
+export interface MeshData{meta:Layout,chunks:Chunk[]}
+
+export async function decode(input:ArrayBuffer,signal?:AbortSignal,base?:MeshData):Promise<MeshData>{
   await MeshoptDecoder.ready
+  signal?.throwIfAborted()
+  if(input.byteLength<8)throw new Error('Missing set header')
   const header=new DataView(input)
   const n=header.getUint32(4,true)
-  if(header.getUint32(0)!==0x41353157 || n>input.byteLength-8)throw new Error('Bad set header')
+  const magic=base?0x41353144:0x41353151 // A51D refinement or A51Q standalone
+  if(header.getUint32(0)!==magic||n>input.byteLength-8)throw new Error('Bad set header')
   const meta:Layout=JSON.parse(new TextDecoder().decode(new Uint8Array(input,8,n)))
+  if(!meta.baseID||!Array.isArray(meta.blocks)||
+      (base&&(base.meta.baseID!==meta.baseID||base.chunks.length!==meta.blocks.length))){
+    throw new Error('Incompatible walking set')
+  }
+  const chunks:Chunk[]=[]
   let offset=8+n,start=performance.now()
-  for(const {n,i,key,base,step,vb,ib,lo=0,lb=0} of meta.blocks){
-    if(!Number.isInteger(n)||!Number.isInteger(i)||n<1||n>2e6||i>9e6||i%3||lo>i||lo%3||offset+vb+ib+lb>input.byteLength)throw new Error('Bad spatial chunk')
-    if(signal?.aborted)throw signal.reason
-    const bytes=new Uint8Array(n*20)
+  for(const {n,i,key,base:origin,step,vb,ib,rb=0} of meta.blocks){
+    signal?.throwIfAborted()
+    const low=base?.chunks[chunks.length]
+    const added=n-(low?.positions.length??0)/3
+    if(![n,i,vb,ib,rb].every(Number.isInteger)||n<1||n>2e6||i<3||i>9e6||i%3||
+       vb<0||ib<1||rb<0||offset+vb+ib+rb>input.byteLength||added<0||
+       Boolean(low)!==Boolean(rb)||(low&&low.key!==key)||Boolean(added)!==Boolean(vb)){
+      throw new Error('Bad spatial chunk')
+    }
+    // A non-zero reference copies a vertex already resident in the light
+    // mesh. A zero consumes the next new vertex in this chunk.
+    const refs=rb?new Uint32Array(n):null
+    if(refs)MeshoptDecoder.decodeVertexBuffer(new Uint8Array(refs.buffer),n,4,new Uint8Array(input,offset,rb))
+    offset+=rb
+    const bytes=new Uint8Array(added*20)
     const words=new Uint16Array(bytes.buffer)
-    MeshoptDecoder.decodeVertexBuffer(bytes,n,20,new Uint8Array(input,offset,vb))
+    if(added)MeshoptDecoder.decodeVertexBuffer(bytes,added,20,new Uint8Array(input,offset,vb))
     offset+=vb
     const index=n>=65535?new Uint32Array(i):new Uint16Array(i)
     MeshoptDecoder.decodeIndexBuffer(new Uint8Array(index.buffer),i,index.BYTES_PER_ELEMENT,new Uint8Array(input,offset,ib))
     offset+=ib
-    const preview=!lo?index:n>=65535?new Uint32Array(lo):new Uint16Array(lo)
-    if(lo)MeshoptDecoder.decodeIndexBuffer(new Uint8Array(preview.buffer),lo,preview.BYTES_PER_ELEMENT,new Uint8Array(input,offset,lb))
-    offset+=lb
     const positions=new Float32Array(n*3)
     const data=new Uint8Array(n*4),light=new Uint8Array(n*4)
     const uv=new Uint16Array(n*2)
-    // Convert integer positions only once. The walking camera stays in Blender
-    // coordinates so contact tests and rendered surfaces use the same frame.
-    for(let j=0;j<n;j++){
-      const k=j*10
-      for(let a=0;a<3;a++){
-        positions[j*3+a]=words[k+a]*step[a]+base[a]
-        data[j*4+a]=bytes[k*2+8+a]
-        light[j*4+a]=bytes[k*2+12+a]
+    const tones=new Uint32Array(light.buffer),corners=new Uint32Array(data.buffer),mapping=new Uint32Array(uv.buffer)
+    const fromLight=low&&new Uint32Array(low.light.buffer)
+    const fromData=low&&new Uint32Array(low.data.buffer)
+    const fromUV=low&&new Uint32Array(low.uv.buffer)
+    let j=0
+    for(let p=0;p<n;p++){
+      if(low&&refs![p]){
+        const q=refs![p]-1
+        if(q>=fromLight!.length)throw new Error('Invalid vertex reference')
+        for(let a=0;a<3;a++)positions[p*3+a]=low.positions[q*3+a]
+        tones[p]=fromLight![q]
+        corners[p]=fromData![q]
+        mapping[p]=fromUV![q]
+        continue
       }
-      data[j*4+3]=bytes[k*2+11]
-      light[j*4+3]=bytes[k*2+6]
-      uv[j*2]=words[k+8]
-      uv[j*2+1]=words[k+9]
+      const k=j++*10
+      for(let a=0;a<3;a++){
+        positions[p*3+a]=words[k+a]*step[a]+origin[a]
+        data[p*4+a]=bytes[k*2+8+a]
+      }
+      data[p*4+3]=bytes[k*2+11]
+      const green=bytes[k*2+13]
+      light[p*4]=green+bytes[k*2+12]
+      light[p*4+1]=green
+      light[p*4+2]=green+bytes[k*2+14]
+      light[p*4+3]=bytes[k*2+6]
+      uv[p*2]=words[k+8]
+      uv[p*2+1]=words[k+9]
     }
-    add({positions,data,light,uv,index,preview,key})
+    if(j!==added)throw new Error('Unexpected vertex count')
+    chunks.push({positions,data,light,uv,index,key})
     // Yield on mobile without forcing a frame per chunk.
     if(performance.now()-start>17){
       await new Promise(resolve=>setTimeout(resolve,0))
@@ -78,5 +111,5 @@ export async function decode(input:ArrayBuffer,add:(q:Chunk)=>void,signal?:Abort
     }
   }
   if(offset!==input.byteLength)throw new Error('Unexpected end of walking set')
-  return meta
+  return {meta,chunks}
 }

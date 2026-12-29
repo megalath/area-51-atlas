@@ -1,4 +1,6 @@
-/** Compress the independent spatial chunks of the walking set. */
+/** Encode a complete lightweight scene and a lossless refinement.
+ * Both levels have the same spatial chunks, in the same order. */
+import {createHash} from 'node:crypto'
 import sharp from 'sharp'
 import {MeshoptEncoder as codec,MeshoptSimplifier as reducer} from 'meshoptimizer'
 import {readFile,writeFile} from 'node:fs/promises'
@@ -13,6 +15,19 @@ const data=await readFile(stem+'.raw')
 let offset=0,parts=[],vertices=0,triangles=0
 let reduced=0
 const first={...layout,blocks:[]},coarse=[]
+
+function encode(words){
+  if(!words.length)return Buffer.alloc(0)
+  const copy=new Uint8Array(words.buffer,words.byteOffset,words.byteLength).slice()
+  // Meshopt delta codes each channel independently. Store red and blue as
+  // signed differences from green, modulo 256. No light precision is lost.
+  for(let k=0;k<copy.length;k+=20){
+    copy[k+7]=0 // source group ID only used during simplification
+    copy[k+12]-=copy[k+13]
+    copy[k+14]-=copy[k+13]
+  }
+  return codec.encodeVertexBufferLevel(copy,copy.length/20,20,3)
+}
 await Promise.all([codec.ready,reducer.ready])
 const slabs=layout.materials.map(m=>['Ramp slabs','Blacktop','Runway','Tar','Faded stripes','Apron red','Centerline','Scuffed rubber marks'].includes(m.name))
 for(const group of layout.blocks){
@@ -26,7 +41,6 @@ for(const group of layout.blocks){
     const to=map[i]*5
     for(let j=0;j<5;j++)dst[to+j]=src[i*5+j]
   }
-  const vb=codec.encodeVertexBufferLevel(new Uint8Array(dst.buffer),size,20,3)
   const ib=codec.encodeIndexBuffer(new Uint8Array(idx.buffer,idx.byteOffset,idx.byteLength),group.i,4)
   // In motion, slower machines can draw a smaller set of triangles from the
   // same lit vertices. Preserve the outline and thin openings of the hull.
@@ -64,36 +78,47 @@ for(const group of layout.blocks){
   const alt=new Uint32Array(indices.length+fixed.length||idx.length)
   if(indices.length||fixed.length){alt.set(indices);alt.set(fixed,indices.length)}
   else alt.set(idx)
-  const lod=codec.encodeIndexBuffer(new Uint8Array(alt.buffer,alt.byteOffset,alt.byteLength),alt.length,4)
   // Compact the same reduced mesh for independent first paint. The high
   // resolution download is optional and never delays a walk or a teleport.
   const low=alt.slice()
   const [remap,count]=codec.reorderMesh(low,true,true)
   const compact=new Uint32Array(count*5)
-  for(let i=0;i<remap.length;i++){
-    if(remap[i]>=count)continue
-    for(let k=0;k<5;k++)compact[remap[i]*5+k]=dst[i*5+k]
+  const more=new Uint32Array((size-count)*5)
+  const reuse=new Uint32Array(size)
+  let appended=0
+  for(let i=0;i<size;i++){
+    if(remap[i]<count){
+      reuse[i]=remap[i]+1
+      for(let k=0;k<5;k++)compact[remap[i]*5+k]=dst[i*5+k]
+    }else{
+      for(let k=0;k<5;k++)more[appended++]=dst[i*5+k]
+    }
   }
-  const cv=codec.encodeVertexBufferLevel(new Uint8Array(compact.buffer),count,20,3)
+  if(appended!==more.length)throw new Error('Inconsistent refinement')
+  const cv=encode(compact),vb=encode(more)
+  const links=codec.encodeVertexBufferLevel(new Uint8Array(reuse.buffer),size,4,3)
   const ci=codec.encodeIndexBuffer(new Uint8Array(low.buffer,low.byteOffset,low.byteLength),low.length,4)
-  first.blocks.push({...group,n:count,i:low.length,vb:cv.length,ib:ci.length,lo:0,lb:0})
+  first.blocks.push({...group,n:count,i:low.length,vb:cv.length,ib:ci.length})
   coarse.push(cv,ci)
   reduced+=alt.length/3
-  group.lo=alt.length
-  group.lb=lod.length
+  group.rb=links.length
   group.n=size
   group.vb=vb.length
   group.ib=ib.length
   vertices+=size
   triangles+=group.i/3
-  parts.push(vb,ib,lod)
+  parts.push(links,vb,ib)
 }
 if(offset!==data.length)throw new Error('Unexpected end of mesh data')
 const out=root+'public/walk/'
+// A partial CDN update must never join data from different scenes.
+const signature=createHash('sha256').update(JSON.stringify(first))
+for(const piece of coarse)signature.update(piece)
+first.baseID=layout.baseID=signature.digest('hex').slice(0,16)
 async function save(suffix,info,arrays){
   const meta=Buffer.from(JSON.stringify(info))
   const magic=Buffer.alloc(8)
-  magic.write('A51W')
+  magic.write(suffix?'A51Q':'A51D')
   magic.writeUInt32LE(meta.length,4)
   const file=Buffer.concat([magic,meta,...arrays])
   await writeFile(out+name+suffix+'.bin',file)

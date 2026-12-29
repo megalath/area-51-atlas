@@ -102,12 +102,16 @@ try{
     results.quality=quality
     if(process.env.WALK_PLACES){
       const list=results.places=[]
-      await page.waitForSelector('.walk-view[data-detail=full]')
+      if(!process.env.WALK_QUICK)await page.waitForSelector('.walk-view[data-detail=full]')
       await page.waitForTimeout(1300)
       for(const place of process.env.WALK_PLACES.split(' ')){
         await page.keyboard.press('m')
         const dest=page.locator('[data-w=goto-'+place+']')
         await dest.waitFor()
+        if(Number(process.env.HOVER)>0){
+          await dest.hover()
+          await page.waitForTimeout(Number(process.env.HOVER))
+        }
         const tick=await dest.evaluate(button=>{const t=performance.now();button.click();return t})
         await page.waitForSelector('.roam:not(.waiting) .walk-view[data-landmark="'+place+'"]')
         const elapsed=await page.evaluate(async tick=>{
@@ -117,7 +121,7 @@ try{
         },tick)
         list.push({place,...elapsed})
         console.log('Walk to',place,elapsed)
-        await page.waitForTimeout(400)
+        await page.waitForTimeout(Number(process.env.REST??400))
       }
     }
     }
