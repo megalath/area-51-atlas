@@ -72,7 +72,7 @@ export const stools=deckLayout.stationAngles.map((_,i)=>seated(i))
 export const reader={x:18.41,y:-11.79}
 
 /** A short list of local actions for either the E key or the touch button. */
-export function nearby(level:Level,p:Point,arch:boolean,seat?:Seat):Cue[]{
+export function nearby(level:Level,p:Point,arch:boolean,seat?:Seat,folded=false):Cue[]{
   if(seat)return [{label:'Stand up',do:'stand'},...(seat==='seat'?[{label:'Next seat',do:'next-seat'},{label:arch?'Close arch':'Activate arch',do:'arch'}]:[])]
   if(level==='angel')return [{label:'Next decade · A-12',do:'goto-oxcart'}]
   if(level==='oxcart')return [{label:'To the flight line',do:'goto-groom'}]
@@ -108,7 +108,13 @@ export function nearby(level:Level,p:Point,arch:boolean,seat?:Seat):Cue[]{
   const {u,v}=local(p)
   if(Math.hypot(x,y)<3.67){
     const choices:Cue[]=[]
-    if(range(p,gravityHatch)<1.492||range(p,places.reactor.find)<.66)choices.push({label:'See lower level',do:'down'})
+    const distance=range(p,gravityHatch)
+    if(distance<1.492||range(p,places.reactor.find)<.66){
+      if(folded&&distance<=.75){
+        return [{label:'Descend',do:'down'},{label:'Close floor hatch',do:'honeycomb'}]
+      }
+      choices.push({label:folded?'To floor hatch':'Open floor hatch',do:'honeycomb'})
+    }
     const index=stools.reduce((idx,c,i)=>range(p,c)<range(p,stools[idx])?i:idx,0)
     if(range(p,stools[index])<1.22)choices.push({label:'Take a seat',do:'sit',detail:index})
     choices.push({label:arch?'Close arch':'Activate arch',do:'arch'})

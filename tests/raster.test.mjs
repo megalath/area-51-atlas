@@ -89,6 +89,12 @@ test('A still can be interrupted and the next real camera pose has lighting, nea
     for(let i=0;i<x.length;i+=4)if(Math.abs(x[i+1]-y[i+1])>8)n++
     return n/(x.length/4)
   }
+  const viewer=new Walker('reactor',plan)
+  viewer.floorHatch(true)
+  const stare=grid=>draw({...viewer.camera,grid},true)
+  const closed=stare(0),half=stare(.46),folded=stare(1)
+  assert.ok(changed(closed,half)>.008&&changed(half,folded)>.008,'A partial fold leaves real cells in frame')
+  assert.ok(changed(closed,folded)<.145,'The rim and surrounding deck stay fixed')
   const window=changed(solid,open)
   assert.ok(window>.011&&window<.45,'Only the arch should reveal the outside')
   assert.ok(changed(solid,lamp)>.1,'Light reaches the objects inside the cabin')

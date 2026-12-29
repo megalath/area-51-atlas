@@ -79,10 +79,12 @@ for(const group of layout.blocks){
       const x=group.base[0]+p[idx[i]*3],y=group.base[1]+p[idx[i]*3+1],z=group.base[2]+a
       controls=(y>4.76&&z>1.51&&z<2.77)||(x<0&&y>3.78&&y<4.51&&z>1.24&&z<1.92)
     }
-    const dest=tag==='Print'||tag==='Flag'||mast||slab||marking||controls?fixed:body
+    // The wafer-thin hexagonal cell walls collapse before their edges
+    // when simplified. The grid moves at eye level during the descent.
+    const dest=tag==='Print'||tag==='Flag'||group.key==='grid'||mast||slab||marking||controls?fixed:body
     dest.push(idx[i],idx[i+1],idx[i+2])
   }
-  const [indices]=reducer.simplify(new Uint32Array(body),p,3,3*Math.round(body.length*ratio/3),epsilon,['Permissive','ErrorAbsolute','Prune'])
+  const [indices]=body.length?reducer.simplify(new Uint32Array(body),p,3,3*Math.round(body.length*ratio/3),epsilon,['Permissive','ErrorAbsolute','Prune']):[new Uint32Array()]
   const alt=new Uint32Array(indices.length+fixed.length||idx.length)
   if(indices.length||fixed.length){alt.set(indices);alt.set(fixed,indices.length)}
   else alt.set(idx)

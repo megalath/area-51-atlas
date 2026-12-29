@@ -1,10 +1,10 @@
-import { rad,clamp } from '../space.ts'
+import { rad,clamp,smooth } from '../space.ts'
 import type { Area } from './sets'
 import type { Section } from './codec'
 
 export type CameraState={
   pos:[number,number,number],yaw:number,pitch:number,
-  zoom:number,inside:number,torch:number,screen:number,grid:boolean,fade:number,
+  zoom:number,inside:number,torch:number,screen:number,grid:number,fade:number,
 }
 
 export type District={
@@ -82,14 +82,14 @@ export function areas<T extends District>(signal:AbortSignal,open:(area:Area,sig
 }
 
 export function bayVisibility(state:CameraState,show:(parts:Section[],visible:boolean)=>void){
-  const {inside,screen,grid}=state
+  const {inside,screen}=state
   const [x,y,z]=state.pos
   const lower=inside>.999&&z<1.694
   const a=state.yaw*rad
   const forward=Math.sin(a)*.80901699-Math.cos(a)*.58778525
   const external=!lower&&(inside<.98||forward>-.37||screen>.001)
   const seesHatch=inside>.001||(Math.hypot(x-5.6,y+4.5)<9.9&&z>1.28)
-  show(['grid'],!grid&&seesHatch)
+  show(['grid'],seesHatch)
   show(['inside','arch'],seesHatch)
   show(['below'],inside>.789)
   show(['passage','shell'],external)
@@ -104,7 +104,7 @@ export function exposure(area:Area,state:CameraState){
   const [x,y]=state.pos
   const bay=.604-clamp((-x-12)/16,0,1)*.109+clamp((-y-18)/12,0,1)*.043
   const exposure={
-    bay:bay+inside*((state.pos[2]<1.68?4.22:2.418)-bay),
+    bay:bay+inside*(2.418+1.802*smooth(clamp((2.14-state.pos[2])/1.01,0,1))-bay),
     work:.79,coach:1.14,groom:.548,angel:.611,oxcart:.76,
   }
   return exposure[area]

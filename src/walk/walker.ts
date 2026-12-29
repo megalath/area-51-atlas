@@ -1,5 +1,6 @@
-import { clamp,delta,rad,type Vector } from '../space.ts'
-import { eye,footing,local,range,world,type Level,type Plan,type Point } from './navigation.ts'
+import { clamp,delta,rad,smooth,type Vector } from '../space.ts'
+import { edge,lookDown,through } from './hatch.ts'
+import { eye,footing,gravityHatch,local,range,world,type Level,type Plan,type Point } from './navigation.ts'
 import { name,stools,places,nearby,type Landmark,type Seat } from './places.ts'
 import type { CameraState } from './renderer'
 import type { Stop } from '../route.ts'
@@ -20,6 +21,10 @@ export class Walker{
   zoom=1
   torch=false
   open=false
+  folded=false
+  private compression=0
+  private returnPoint?:Point
+  private transfer?:{from:CameraState,elapsed:number}
   low=false
   seat?:Seat
   private standAt?:Point
@@ -28,7 +33,7 @@ export class Walker{
   private screen=0
   private bob=0
   private pace=0
-  private target?:{yaw:number,pitch:number}
+  private target?:{yaw:number,pitch:number,arrived?:()=>void}
   private following=false
   trail:Point[]=[]
   private rotation=0
@@ -41,12 +46,15 @@ export class Walker{
     this.jump(id,plan)
   }
   get place(){return name(this.level,this.point)}
-  get actions(){return nearby(this.level,this.point,this.open,this.seat)}
-  get autopilot(){return !!(this.trail.length||this.target)}
+  get actions(){return nearby(this.level,this.point,this.open,this.seat,this.folded)}
+  get crossing(){return !!this.transfer}
+  get autopilot(){return !!(this.trail.length||this.target||this.transfer)}
   get camera():CameraState{
     const result=eye(this.level,this.point,this.crouch,this.bob)
     if(this.seat)result.pos[2]=this.seat==='briefing'?1.218:this.seat==='driver'?2.116:2.82
-    return {...result,yaw:this.yaw,pitch:this.pitch,zoom:this.zoom,torch:this.lamp,screen:result.inside>.2?this.screen:0,grid:this.level==='lower',fade:0}
+    const camera={...result,yaw:this.yaw,pitch:this.pitch,zoom:this.zoom,torch:this.lamp,
+      screen:result.inside>.2?this.screen:0,grid:smooth(this.compression),fade:0}
+    return this.transfer?through(this.transfer.from,camera,this.transfer.elapsed):camera
   }
   get context(){
     if(this.level!=='bay'&&this.level!=='lower')return ['groom','angel','coach'].includes(this.level)?'playa':'hangar'
@@ -59,7 +67,8 @@ export class Walker{
     const station=seat??places[near].station
     const p=seat&&this.standAt?this.standAt:this.point
     const index=!seat?0:seat==='seat'?1+stools.findIndex(s=>range(s,this.point)<.001):1
-    const flags=Number(this.torch)+2*Number(this.low)+4*Number(this.open)
+    const floor=this.folded&&this.level==='bay'&&Math.hypot(p.x,p.y)<3.61
+    const flags=Number(this.torch)+2*Number(this.low)+4*Number(this.open)+8*Number(floor)
     const view=[p.x,p.y,delta(this.yaw),this.pitch,this.zoom,flags,index]
     return '#walk/'+station+'@'+view.map(v=>Math.round(v*1000)/1000).join(',')
   }
@@ -92,7 +101,8 @@ export class Walker{
     const [x,y,yaw,pitch,zoom,flags,chair]=data.map(Number)
     const seat=places[id].sit
     if(!Number.isFinite(x+y+yaw+pitch+zoom)||Math.abs(yaw)>360||pitch< -85||pitch>86||zoom<.82||zoom>2.73)return false
-    if(!Number.isInteger(flags)||flags<0||flags>7||!Number.isInteger(chair)||chair<0||chair>(seat==='seat'?3:seat?1:0))return false
+    if(!Number.isInteger(flags)||flags<0||flags>15||!Number.isInteger(chair)||chair<0||chair>(seat==='seat'?3:seat?1:0))return false
+    if((flags&8)&&(this.level!=='bay'||Math.hypot(x,y)>3.612))return false
     // A bookmark cannot move a viewer through a wall or outside the
     // walkable floor. Allow one grid cell of tolerance for rounding.
     const point=this.plan.nearest({x,y},this.plan.unit*1.5,0)
@@ -107,6 +117,8 @@ export class Walker{
     this.torch=!!(flags&1)
     this.low=!!(flags&2)
     this.open=!!(flags&4)
+    this.folded=this.level==='lower'||!!(flags&8)
+    this.compression=+this.folded
     this.lamp=+this.torch
     this.crouch=+this.low
     this.screen=+this.open
@@ -120,6 +132,8 @@ export class Walker{
     if(!point)throw new Error('The selected position is unavailable')
     this.point=point
     this.level=place.level
+    this.folded=this.level==='lower'
+    this.compression=+this.folded
     this.plan=plan
     this.yaw=look??place.yaw
     this.pitch=at?0:place.pitch
@@ -130,6 +144,52 @@ export class Walker{
     this.bob=0
     this.pace=0
     if(place.sit&&!at)this.sit(place.sit,place.sit==='seat'?2:0)
+  }
+  floorHatch(steady=false){
+    const near=range(this.point,gravityHatch)<.75
+    if(this.folded&&near){this.folded=false;return true}
+    const p=edge(this.plan,this.point)
+    if(!p)return false
+    const aim=lookDown(p)
+    const arrived=()=>{this.folded=true}
+    this.zoom=1
+    if(steady){
+      this.clear()
+      this.point=p
+      this.yaw=aim.yaw
+      this.pitch=aim.pitch
+      this.compression=1
+      arrived()
+      return true
+    }
+    return this.route(p,{...aim,arrived})
+  }
+  /** Return from elsewhere in the lower chamber along the collision plan
+   * before going up. A manual input cancels the pending arrival action. */
+  approachExit(arrived:()=>void,steady=false){
+    if(steady||range(this.point,gravityHatch)<1.42&&this.plan.clear(this.point,gravityHatch)){
+      arrived()
+      return true
+    }
+    const {find,yaw,pitch}=places.lower
+    return this.route(find,{yaw,pitch,arrived})
+  }
+  changeDeck(plan:Plan,steady=false){
+    const from=this.camera
+    const down=this.level==='bay'
+    if(down){
+      this.returnPoint={...this.point}
+      this.jump('lower',plan)
+    }else{
+      const p=edge(plan,this.returnPoint)
+      if(!p)throw new Error('No open floor beside the hatch')
+      this.jump('reactor',plan,p)
+      const {yaw,pitch}=lookDown(this.point)
+      this.yaw=yaw;this.pitch=pitch
+    }
+    this.folded=true
+    this.compression=1
+    if(!steady)this.transfer={from,elapsed:0}
   }
   sit(seat:Seat,index=0){
     this.clear()
@@ -158,12 +218,14 @@ export class Walker{
     this.pitch=0
   }
   clear(){
+    this.transfer=undefined
     this.following=false
     this.target=undefined
     this.trail=[]
     this.rotation=0
   }
   aim(dx:number,dy:number){
+    this.transfer=undefined
     this.following=false
     this.target=undefined
     this.yaw=delta(this.yaw+dx)
@@ -192,7 +254,7 @@ export class Walker{
     }
     return null
   }
-  route(point:Point,orient?:{yaw:number,pitch:number}){
+  route(point:Point,orient?:{yaw:number,pitch:number,arrived?:()=>void}){
     this.rise()
     const end=this.plan.nearest(point,.59,.027)
     if(!end)return false
@@ -249,6 +311,11 @@ export class Walker{
     let change=0
     const {forward,right,turn,lift,sprint}=controls
     const walking=!!(forward||right)
+    if(this.transfer){
+      this.transfer.elapsed+=seconds/1.64
+      if(steady||this.transfer.elapsed>=1||turn||lift||walking)this.transfer=undefined
+      change++
+    }
     if(walking){this.clear();this.rise()}
     if(turn||lift){this.aim(turn*seconds*96/this.zoom,lift*seconds*69/this.zoom);change++}
     const {inside}=this.camera
@@ -262,7 +329,7 @@ export class Walker{
     }else if(this.trail.length){
       moved=this.auto(seconds,speed)
     }else if(this.target){
-      const {yaw,pitch}=this.target
+      const {yaw,pitch,arrived}=this.target
       const q=delta(yaw-this.yaw)
       this.yaw=delta(this.yaw+clamp(q*(1-Math.exp(-seconds*7.2)),-162*seconds,162*seconds))
       this.pitch=relax(this.pitch,pitch,6*seconds)
@@ -270,6 +337,7 @@ export class Walker{
       if((Math.abs(q)<.143&&Math.abs(pitch-this.pitch)<.19)||this.rotation>2.2){
         this.yaw=yaw;this.pitch=pitch
         this.clear()
+        arrived?.()
       }
       change++
     }
@@ -290,6 +358,10 @@ export class Walker{
     const bob=relax(this.bob,amp*Math.sin(this.pace*2*Math.PI),amount*15)
     const crouch=relax(this.crouch,+this.low,amount*12)
     const lamp=relax(this.lamp,+this.torch,amount*26)
+    if(this.compression!==+this.folded){
+      this.compression=clamp(this.compression+(this.folded?1:-1)*amount/.76,0,1)
+      change++
+    }
     const screen=relax(this.screen,+this.open,amount*7)
     if(bob!==this.bob||crouch!==this.crouch||lamp!==this.lamp||screen!==this.screen)change++
     this.bob=bob;this.crouch=crouch;this.lamp=lamp;this.screen=screen

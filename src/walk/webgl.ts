@@ -153,6 +153,7 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
     else skyData.uRoad.value.set(0,0,0)
     uniform.uAim.value.copy(aim)
     uniform.uScreen.value=screen
+    uniform.uGrid.value=state.grid
     uniform.uInDeck.value=inside
     uniform.uTorch.value=torch
     uniform.uViewport.value.set(w,h)

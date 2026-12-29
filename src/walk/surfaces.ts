@@ -112,7 +112,7 @@ function shade(info:Layout,area:Area,shared:Awaited<ReturnType<typeof common>>,l
     uEye:uniform(new Vector3()),uAim:uniform(new Vector3()),
     uReflecting:uniform(false),
     uUseMirror:uniform(false),
-    uTorch:uniform(0),uScreen:uniform(0),uInDeck:uniform(0),
+    uTorch:uniform(0),uScreen:uniform(0),uGrid:uniform(0),uInDeck:uniform(0),
   }
   const compile=(mask:boolean,fast=false)=>surfaceProgram(rgbe,mask,fast,uniforms)
   return {material:compile(false),clipped:compile(true),motion:compile(false,true),uniforms,paint}

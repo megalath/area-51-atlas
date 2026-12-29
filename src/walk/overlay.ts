@@ -215,7 +215,7 @@ export class Overlay{
       const angle=String(Math.round(heading)%360).padStart(3,'0')+'°'
       if(screen.textContent!==angle)screen.textContent=angle
     }
-    const cue=walker.autopilot?[{label:'Stop walking',do:'stop'}]:walker.actions
+    const cue=walker.autopilot?[{label:walker.crossing?'Skip transition':'Stop walking',do:'stop'}]:walker.actions
     const signature=cue.map(item=>item.label).join('-')
     if(force||this.last!==signature){
       this.last=signature

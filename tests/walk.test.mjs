@@ -294,3 +294,61 @@ test('Looking around in a panorama updates the walking camera within its limits'
   assert.ok(two.arrive('seat',seat,390,844))
   assert.deepEqual(two.point,w.point)
 })
+test('Unfold, look down, share the open grid and pass through its actual opening in both directions',()=>{
+  const w=new Walker('reactor',plans.bay)
+  const tick=()=>w.tick(input(),.02)
+  assert.equal(w.actions[0].do,'honeycomb')
+  assert.ok(w.floorHatch())
+  for(let i=0;i<20;i++)tick()
+  w.clear()
+  for(let i=0;i<160;i++)tick()
+  assert.equal(w.camera.grid,0,'cancelling the approach leaves the grid alone')
+  assert.ok(w.floorHatch())
+  for(let i=0;i<400&&w.autopilot;i++)tick()
+  assert.ok(w.folded)
+  const distance=range(w.point,gravityHatch)
+  assert.ok(distance>.31&&distance<.75)
+  assert.ok(w.pitch< -56)
+  const from=w.camera.grid
+  for(let i=0;i<17;i++)tick()
+  assert.ok(w.camera.grid>from&&w.camera.grid<1)
+  for(let i=0;i<45;i++)tick()
+  assert.equal(w.camera.grid,1)
+  const other=new Walker('reactor',plans.bay)
+  assert.ok(other.restore('reactor',w.bookmark('reactor').split('@')[1]))
+  assert.equal(other.camera.grid,1)
+  assert.equal(other.actions[0].do,'down')
+  assert.ok(other.floorHatch())
+  for(let i=0;i<45;i++)other.tick(input(),.02)
+  assert.equal(other.camera.grid,0)
+  const top=w.camera
+  const through=plan=>{
+    let prev=w.camera.pos,throat=0
+    w.changeDeck(plan)
+    assert.ok(w.crossing)
+    for(let i=0;i<90;i++){
+      tick()
+      const {pos,grid}=w.camera
+      assert.ok(Math.hypot(...pos.map((x,k)=>x-prev[k]))<.09)
+      assert.equal(grid,1)
+      if(pos[2]<1.856&&pos[2]>1.654){
+        assert.ok(range({x:pos[0],y:pos[1]},gravityHatch)<.025)
+        throat++
+      }
+      prev=pos
+    }
+    assert.ok(throat>0)
+    assert.ok(!w.crossing)
+  }
+  through(plans.lower)
+  assert.equal(w.actions[0].do,'ascend')
+  assert.ok(w.approachExit(()=>through(plans.bay)))
+  assert.deepEqual(w.camera.pos,top.pos)
+  assert.equal(w.actions[0].do,'down')
+  w.changeDeck(plans.lower,true)
+  assert.ok(!w.crossing)
+  w.changeDeck(plans.bay)
+  w.aim(4,1)
+  assert.ok(!w.crossing)
+  assert.ok(w.plan.free(w.point.x,w.point.y))
+})

@@ -1,4 +1,4 @@
-import {back,across,deckLayout} from '../deck'
+import {back,across,deckLayout,entryAngle} from '../deck'
 
 const panel=deckLayout.symbols
 
@@ -44,6 +44,7 @@ in vec2 texCoord;
 uniform mat4 projectionMatrix;
 uniform mat4 viewMatrix;
 uniform sampler2D uLights;
+uniform float uGrid;
 out vec3 P;
 out vec3 N;
 out vec2 uv;
@@ -55,10 +56,16 @@ void main(){
   base=texelFetch(uLights,ivec2(i,0),0);
   finish=texelFetch(uLights,ivec2(i,1),0);
   P=position;
+  if(uGrid>0.&&int(finish.z+.1)==8){
+    // Compress only the honeycomb, leaving its rim and notch in place.
+    const vec2 axis=vec2(${Math.cos(entryAngle)},${Math.sin(entryAngle)});
+    float along=dot(P.xy,axis)-(${deckLayout.hatch[0]});
+    P.xy-=axis*((along+${deckLayout.radius})*.891*uGrid);
+  }
   N=corner.xyz/127.-1.;
   uv=texCoord/32767.;
   light=vec4(decodeLight(incoming.rgb/255.),corner.a/255.);
-  gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }
 `
 export const fragment=common+`

@@ -160,7 +160,6 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
   }
 
   function present(){
-    hud(true)
     const {clientWidth:w,clientHeight:h}=root
     const camera=walker.camera
     const replay=!delivered&&world.replay(scene,camera,w,h)
@@ -173,7 +172,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     changed=lastDraw=performance.now()
   }
 
-  async function enter(stop:Landmark,at?:Point,yaw?:number){
+  async function enter(stop:Landmark,at?:Point,yaw?:number,viaHatch=false){
     if(signal.aborted)return
     const {level}=places[stop]
     if(scene&&scene.area!==setFor(level))pauseDetail()
@@ -190,7 +189,8 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       clearTimeout(veilTimer)
       scene=area
       canvas.dataset.detail=area.detailed?'full':'quick'
-      if(walker)walker.jump(stop,plan,at,yaw)
+      if(viaHatch)walker.changeDeck(plan,reduced())
+      else if(walker)walker.jump(stop,plan,at,yaw)
       else{
         walker=new Walker(stop,plan)
         walker.onStep=(material,volume)=>sound.step(material,volume)
@@ -201,6 +201,9 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       if(!delivered||world.software)await finishFrame()
       if(signal.aborted)return
       inProgress=false
+      // A visible destination and its actions must accept the next input,
+      // even if it arrives in the very first frame after a transfer.
+      hud(true)
       canvas.dataset.landmark=stop
       changed=performance.now()
       previous=0
@@ -326,8 +329,18 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       case 'capture':capture();return
       case 'resume':world.cancelPreview();overlay.close();break
       case 'quiet':overlay.hide();hud(true);break
-      case 'down':void enter('lower');return
-      case 'ascend':void enter('reactor');return
+      case 'honeycomb':{
+        if(!walker.floorHatch(reduced()))overlay.say('Move a little closer to the floor hatch.')
+        else void planFor('lower')
+        break
+      }
+      case 'down':void enter('lower',undefined,undefined,true);return
+      case 'ascend':{
+        if(!walker.approachExit(()=>void enter('reactor',undefined,undefined,true),reduced())){
+          overlay.say('Move closer to the opening to return to the deck.')
+        }
+        break
+      }
       case 'gallery':void enter('gallery',{x:15.05,y:clamp(walker.point.y,-16.18,16.18)},-90);return
       case 'floor':void enter('hangar',{x:13.82,y:walker.point.y},-90);return
       case 'inspect-lab':go('lab');return

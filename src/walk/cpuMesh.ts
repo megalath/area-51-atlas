@@ -131,7 +131,7 @@ export class CameraMesh{
     const buffer=this.api.memory.buffer
     const values=new Float32Array(buffer,this.pose,24)
     values.set([...state.pos,a*c,b*c,s,b,-a,0,-a*s,-b*s,c,tangent(w/h)/state.zoom,
-      state.inside,state.torch,state.screen,Number(state.grid),state.fade,exposure(this.area,state),
+      state.inside,state.torch,state.screen,state.grid,state.fade,exposure(this.area,state),
       this.area==='work'?1:this.area==='coach'?.87:state.inside,+floor])
     const result=this.api.draw(this.cursor,w,h,start,this.first,+still,visible,this.pose)
     if(!result)throw new Error('Incomplete frame')
