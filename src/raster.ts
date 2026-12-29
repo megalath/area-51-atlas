@@ -1,4 +1,4 @@
-import { type View, type Face, type Vector, faces } from './space.ts'
+import { type View, type Face, type Vector, faces, core, guard, pitch } from './space.ts'
 
 export type Tile = { face: Face, image: HTMLImageElement }
 export interface Raster {
@@ -51,7 +51,7 @@ uniform bool detailed;
 uniform vec4 adjacent;
 uniform sampler2D panorama, solid;
 void main() {
-  vec2 inset = clamp(uv,vec2(.5/448.),vec2(1.-.5/448.));
+  vec2 inset = (clamp(uv*${core}.,vec2(.5),vec2(${core}.-.5))+${guard}.)/${pitch}.;
   vec2 p = (vec2(side%3,side/3)+inset)/vec2(3.,2.);
   if(detailed) {
     // For the few frames before the neighbouring face is available, taper
@@ -236,10 +236,12 @@ type Pixels={data:Uint32Array,n:number}
 function bitmap(source:HTMLImageElement,i?:number):Pixels{
   const canvas=document.createElement('canvas')
   const ctx=canvas.getContext('2d',{willReadFrequently:true})!
-  const w=i===undefined?source.naturalWidth:source.naturalWidth/3
+  const w=i===undefined?source.naturalWidth:core
+  const x=i===undefined?0:i%3*pitch+guard
+  const y=i===undefined?0:Math.floor(i/3)*pitch+guard
   const n=Math.min(2240,w)
   canvas.width=canvas.height=n
-  ctx.drawImage(source,(i===undefined?0:i%3)*w,(i===undefined?0:Math.floor(i/3))*w,w,w,0,0,n,n)
+  ctx.drawImage(source,x,y,w,w,0,0,n,n)
   const data=new Uint32Array(ctx.getImageData(0,0,n,n).data.buffer)
   canvas.width=canvas.height=1
   return {data,n}

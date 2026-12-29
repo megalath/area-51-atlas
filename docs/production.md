@@ -35,6 +35,8 @@ Omit `--only` to render the complete [production list](../tools/studio/productio
 
 Keep the alternate plate and its base view at the same perspective and scale. Check the hatch from the front and while panning over both shoulders. A front-facing crop alone can hide a seam.
 
+Each fast panorama packs six 448 × 448 views. The outermost texel shares a color with its neighbor on the same sightline. An 8 px guard band around each face keeps WebP chroma filtering inside the correct view. The packed image is 1392 × 928. To rebuild just these images from completed exposures, use `python tools/studio/stitch.py hatch --base-only`. Use `EDGES=1 node --test tests/stitch.test.mjs` to inspect the largest edge differences.
+
 ## Interactive model
 
 ```sh

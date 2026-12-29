@@ -24,7 +24,7 @@ test('Every location has a complete six-face base panorama, card and matching de
   for(const id of order){
     assert.ok(catalog[id].depth&&catalog[id].still,id)
     assert.deepEqual(tour(id,'card'),[400,250],id)
-    assert.deepEqual(tour(id,'index'),[1344,896],id)
+    assert.deepEqual(tour(id,'index'),[1392,928],id)
     if(catalog[id].arrival){
       assert.deepEqual(tour(id,'arrival'),[1248,1248],id)
       assert.ok(file('tour/'+id+'/arrival.webp').length<210_000,id+' should sharpen quickly')

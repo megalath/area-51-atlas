@@ -9,7 +9,7 @@ import argparse, os
 import numpy as np
 import cv2
 from PIL import Image
-from capture import FACE, HOME, RAW, OUTPUT, STOPS, basis, lens
+from capture import FACE, HOME, RAW, OUTPUT, STOPS, basis, lens, pack_atlas
 from optics import read, rays, develop
 
 
@@ -77,7 +77,7 @@ def save(pixels, path, q):
     os.replace(temp,path)
 
 
-def scene(name, publish=True):
+def scene(name, publish=True, base_only=False):
     s=STOPS[name]
     if 'plate' in s or not (OUTPUT/name/'index.webp').exists():
         raise ValueError('Not a complete 360 panorama: '+name)
@@ -88,18 +88,18 @@ def scene(name, publish=True):
     base=[]
     for key in FACE:
         pix=join(s,photos,key)
-        if photos[key][2]:
+        if photos[key][2] and not base_only:
             q=91 if (name=='hangar' and key=='f') else (88 if key=='f' else 85)
             save(pix,out/(key+'.webp'),q)
         base.append(cv2.resize(pix,(448,448),interpolation=cv2.INTER_AREA))
-    atlas=np.stack(base).reshape(2,3,448,448,3).transpose(0,2,1,3,4).reshape(896,1344,3)
-    save(atlas,out/'index.webp',85)
+    save(pack_atlas(base),out/'index.webp',85)
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('names',nargs='+')
     parser.add_argument('--proof',action='store_true')
+    parser.add_argument('--base-only',action='store_true',help='Update the fast panorama without re-encoding full sizes')
     options=parser.parse_args()
     for name in options.names:
-        scene(name,not options.proof)
+        scene(name,not options.proof,options.base_only)

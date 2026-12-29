@@ -1,4 +1,4 @@
-import { visible, type View } from './space'
+import { core, pitch, visible, type View } from './space'
 import { path } from './ui'
 
 const transform=[
@@ -26,9 +26,9 @@ export function opening(id:string,v:View,front:boolean,arch=false){
     const base=new Image()
     base.alt=''
     base.src=path(id,'index.webp')
-    // A filtered edge of the packed 3 × 2 image would pick up the next
-    // face. Inset by a fraction of a texel while the full faces arrive.
-    const scale=448/(448-1.6)
+    // Use precisely the same view as the WebGL and CPU cameras. The edge
+    // pixels continue into a guard band outside the clipped rectangle.
+    const scale=pitch/core
     base.style.width=300*scale+'%'
     base.style.left=100*(.5-(side%3+.5)*scale)+'%'
     base.style.top=100*(.5-(Math.floor(side/3)+.5)*scale)+'%'

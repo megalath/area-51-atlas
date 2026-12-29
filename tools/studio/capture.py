@@ -19,6 +19,37 @@ def basis(s,face):
     k=FACE.index(face)
     return [front,right,-front,-right,z,-z][k],[z,z,z,z,-front,front][k]
 
+def pack_atlas(images):
+    """Encode the six 448 px base views with a common color at each join.
+
+    WebP chroma reconstruction reaches across the edge of a packed tile.
+    An eight-texel guard on every side puts adjacent colors outside the
+    filter and makes the 464 px pitch a multiple of a VP8 macroblock.
+    """
+    faces=np.array(images,dtype=np.uint8,copy=True)
+    assert faces.shape==(6,448,448,3)
+    rows={}
+    corners={}
+    for face,image in zip(FACE,faces):
+        front,up=basis({'bearing':0},face)
+        right=np.cross(front,up)
+        for side,axis,line in [
+                (-right,-up,image[:,0]),(right,-up,image[:,-1]),
+                (up,right,image[0]),(-up,right,image[-1])]:
+            key=tuple(front+side)
+            # Orient the two copies of the same edge in increasing world order.
+            rows.setdefault(key,[]).append(line if axis.sum()>0 else line[::-1])
+        for y,vertical in [(0,up),(-1,-up)]:
+            for x,horizontal in [(0,-right),(-1,right)]:
+                corners.setdefault(tuple(front+vertical+horizontal),[]).append(image[y,x])
+    assert len(rows)==12 and len(corners)==8
+    for a,b in rows.values():
+        a[1:-1]=b[1:-1]=np.rint(np.mean([a[1:-1],b[1:-1]],axis=0))
+    for a,b,c in corners.values():
+        a[:]=b[:]=c[:]=np.rint(np.mean([a,b,c],axis=0))
+    guarded=np.pad(faces,((0,0),(8,8),(8,8),(0,0)),mode='edge')
+    return guarded.reshape(2,3,464,464,3).transpose(0,2,1,3,4).reshape(928,1392,3)
+
 def lens(n):
     border=round(n*.024)
     fov=math.degrees(2*math.atan(1+border*2/n))
@@ -68,7 +99,7 @@ def export(name,face,path,size,draft=False):
     np.save(aux/(face+'.npy'),encoded)
     if all((aux/(k+'.png')).is_file() and (aux/(k+'.npy')).is_file() for k in FACE):
         lo=np.array([np.asarray(Image.open(aux/(k+'.png'))) for k in FACE])
-        atlas=lo.reshape(2,3,448,448,3).transpose(0,2,1,3,4).reshape(896,1344,3)
+        atlas=pack_atlas(lo)
         Image.fromarray(atlas).save(path/'index.webp',quality=82,method=5)
         dep=np.array([np.load(aux/(k+'.npy')) for k in FACE])
         zz=dep.reshape(2,3,193,193).transpose(0,2,1,3).reshape(386,579)

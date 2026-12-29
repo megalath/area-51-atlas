@@ -45,6 +45,9 @@ export function ray(camera: View, x: number, y: number): Vector {
 export function spherical(v: Vector) {
   return { yaw: Math.atan2(v[0],v[2])/rad, pitch: Math.atan2(v[1], Math.hypot(v[0],v[2]))/rad }
 }
+// Eight replicated texels on each edge isolate the 4:2:0 chroma filter
+// from unrelated faces packed next to this one in the launch image.
+export const core=448,guard=8,pitch=core+guard*2
 export const faces = ['f','r','b','l','u','d'] as const
 export type Face = typeof faces[number]
 export const axes: Vector[] = [[0,0,1],[1,0,0],[0,0,-1],[-1,0,0],[0,1,0],[0,-1,0]]
