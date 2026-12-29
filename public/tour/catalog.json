@@ -21,8 +21,8 @@
     "atlas": true
   },
   "court": {
-    "arrival": false,
-    "faces": "f",
+    "arrival": true,
+    "faces": "frblud",
     "depth": true,
     "still": true,
     "atlas": true
