@@ -150,6 +150,26 @@ def personnel(x,y,z,number=''):
         sign('EXIT',(0,-.298,2.615),.151,pilot)
         lamp((0,-.41,2.56),4,'ff330e',.2)
 
+def wicket(x,y,number):
+    """A person-sized steel door set into the larger moving panel (LV26).
+    The kick plate, crash bar and frame finish are exhibit details."""
+    with group((x,y,0)):
+        w=1.117;h=2.158
+        box((0,0,h/2+.028),(w+.183,.104,h+.081),carbon,.005)
+        box((0,-.055,h/2+.028),(w,.039,h),WALL,.008)
+        for side in [-1,1]:
+            edge=side*(w+.071)/2
+            box((edge,-.071,h/2+.022),(.062,.055,h+.064),steel,.004)
+            for z in [.31,1.08,1.898]:
+                if side<0:box((edge+.041,-.092,z),(.074,.036,.169),iron,.003)
+                else:cyl((edge,-.098,z),.007,.009,chrome,10,(pi/2,0,0))
+        box((0,-.071,h+.057),(w+.13,.055,.064),steel,.004)
+        box((0,-.073,.166),(w-.028,.011,.232),steel)
+        box((0,-.106,1.038),(w-.115,.077,.107),GIRDER,.009)
+        box((0,-.161,1.038),(w-.262,.044,.076),steel,.011)
+        box((0,-.101,.031),(w+.13,.198,.047),iron,.004)
+        sign(number,(0,-.082,1.64),.19,stencil,width=.84)
+
 def baywall(back=False):
     # Partition between bays, recessed sliding door, service walkway
     box((0,.19,ROOF/2),(34,.33,ROOF),PANEL)
@@ -166,6 +186,11 @@ def baywall(back=False):
             box((x+k,-.405,4.36),(.13,.147,8.7),iron)
         box((x,-.46,1.17),(9.22,.055,2.096),BAND)
         box((x,-.50,2.3),(9.24,.039,.073),ochre)
+        # Large X braces above the stripe. Keep the pedestrian frame
+        # below the moving brace so the door remains visibly usable.
+        for d in [-1,1]:
+            linebox((x-4.46,-.511,5.562-2.821*d),(x+4.46,-.511,5.562+2.821*d),.133,steel,.087)
+        if side==1:wicket(x-1.095,-.572,'12' if not back else '14')
         for z in [3.33,9.34]:
             beacon(9.27*side,-.64,z)
         for x1 in [9.77,16.22]:column(side*x1,-.04)

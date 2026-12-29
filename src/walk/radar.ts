@@ -1,6 +1,6 @@
 import { rad } from '../space'
 import { world,type Plan } from './navigation'
-import { exitDoors,order,places } from './places'
+import { exitDoors,labDoor,order,places } from './places'
 import type { Walker } from './walker'
 
 /** Trace the actual floor mask, keeping north up. The window follows the
@@ -76,6 +76,7 @@ export class Radar{
     if(level==='work'||level==='bay'){
       c.fillStyle='#ffd2a5'
       for(const n of exitDoors)c.fillRect(x(level==='work'?17.22:16.21),y(n+.544),4,1.084*pixels)
+      if(level==='work')c.fillRect(x(20.826),y(labDoor.work.y+.588),4,1.176*pixels)
     }
     for(const id of order){
       const {find,level:room}=places[id]

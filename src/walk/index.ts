@@ -7,7 +7,7 @@ import { bind,type Controls } from './controls'
 import { loadPlan,type Level,type Point } from './navigation'
 import { onLoss,takeStage,releaseStage } from './standby'
 import { closest,Overlay } from './overlay'
-import { exitDoors,landing,order,places,type Landmark } from './places'
+import { exitDoors,labDoor,landing,order,places,type Landmark } from './places'
 import { prepare,type District,type LiveWorld } from './renderer'
 import { Walker } from './walker'
 import { setFor } from './sets'
@@ -328,6 +328,13 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       case 'board':stepTo('cabin');return
       case 'exit-hull':stepTo('stairs');return
       case 'follow-lab':stepTo('lab');return
+      case 'find-lab-door':
+        if(walker.level==='work'&&!walker.route(labDoor.work,{yaw:-90,pitch:-8}))overlay.say('Move closer to the left wall.')
+        break
+      case 'lab-door':
+        if(walker.level==='bay')void enter('lab',labDoor.work,112)
+        else if(walker.level==='work')void enter('hangar',labDoor.bay,-65)
+        return
       case 'arch':walker.open=!walker.open;break
       case 'next-seat':{
         const index=walker.nextSeat()

@@ -173,7 +173,7 @@ def setplan():
     lamp((17.688,-12.205,2.276),29,'ffbc7c',.244,(18.26,-11.68,1.192),.422,spread=2.03)
     lamp((19.368,-11.014,2.029),6.6,'ff582b',.128,(20.596,-11.62,1.41),spread=2.9)
     # Workroom.
-    wallrun(20.826,-5.39,pi/2,9.03,[(-1.86,1.27,'EXIT',True)])
+    wallrun(20.826,-5.39,pi/2,9.03,[(-1.86,1.27,'EXIT',True),(1.876,1.178,'HANGAR  01',False)])
     wallrun(24.698,-9.84,pi,7.831)
     wallrun(24.698,-.921,0,7.831)
     wallrun(28.567,-5.39,-pi/2,9.03)
@@ -342,6 +342,71 @@ def test_bench():
     # Key and kick on the hemispherical plate.
     lamp((23.74,-5.961,2.293),14.2,'a0deff',.406,(24.58,-5.544,1.04),.212,spread=1.91)
 
+def workroom_exit():
+    """The director recalls four corrections during Lazar's review. The
+    spacing, style of the sink and left relative to the door are inferred."""
+    with group((20.84,-4.632,1.429),(0,0,pi/2)):
+        for x in [-.159,-.091,-.023,.142]:
+            tube((x,-.065,.224),(x,-.065,H-1.429),.018,steel)
+            for h in [.84,1.443]:
+                cyl((x,-.065,h),.024,.046,iron,12)
+        box((0,-.057,0),(.504,.136,.867),slats,.012)
+        box((0,-.13,0),(.474,.029,.827),graphite,.008)
+        box((0,-.149,.045),(.438,.012,.519),carbon,.003)
+        for s in (-1,1):
+            for j in range(10):
+                h=.265-j*.048
+                box((s*.069,-.16,h),(.132,.027,.041),black,.003)
+                box((s*.039,-.181,h),(.026,.024,.025),lining,.002)
+                box((s*.182,-.158,h),(.068,.009,.043),paper)
+                if j!=3:box((s*.185,-.164,h),(.043,.002,.006),graphite)
+            for h in [-.348,.346]:
+                cyl((s*.21,-.146,h),.0048,.006,chrome,10,FRONT)
+        label('PANEL   B',(0,-.152,.355),.247,.055,bone,black,.51)
+        label('DANGER',(0,-.152,-.272),.184,.063,darkred,bone,.53)
+        switch((.327,-.014,-.183))
+
+    # Shallow service basin, drain and a high curved spout.
+    with group((20.852,-5.752,.902),(0,0,pi/2)):
+        for s in [-1,1]:
+            tube((s*.148,-.067,-.889),(s*.148,-.067,.116),.014,steel)
+            box((s*.305,-.243,-.126),(.088,.405,.171),panel,.012)
+            linebox((s*.301,-.081,-.473),(s*.301,-.396,-.156),.045,slats)
+        box((0,-.045,-.017),(.843,.096,.423),WHITE,.023)
+        box((0,-.296,-.166),(.66,.404,.041),WHITE,.021)
+        box((0,-.513,-.078),(.711,.063,.228),WHITE,.021)
+        for s in [-1,1]:
+            box((s*.339,-.269,-.077),(.091,.508,.228),WHITE,.018)
+            cyl((s*.14,-.084,.091),.026,.105,chrome,20,FRONT)
+            cyl((s*.14,-.149,.091),.038,.035,steel,16,FRONT,.004)
+            cyl((s*.14,-.17,.091),.017,.009,red if s<0 else inkblue,16,FRONT)
+        cyl((0,-.334,-.141),.038,.009,carbon,16)
+        cable([(0,-.045,.102),(0,-.118,.165),(0,-.164,.292),(0,-.27,.303),(0,-.339,.208)],.0125,chrome)
+        cable([(0,-.31,-.177),(0,-.31,-.42),(0,-.246,-.49),(0,-.189,-.388),(0,0,-.373)],.027,steel)
+        with group((.063,-.013,1.199)):corkboard(1.191,.65)
+    with group((21.237,-2.288,.006),(0,0,pi/2)):filing(.58,.65,4,cool)
+    lamp((21.97,-3.411,2.566),12.2,'e7e1cc',.61,(20.89,-3.88,1.71),.344,spread=2.64)
+
+def paired_desks():
+    """Two people would face one another. Keep the gap by the exit open."""
+    for side in [-1,1]:
+        with group((22.755+side*.454,-8.666,.006),(0,0,-side*pi/2)):
+            h=prop('metal_office_desk',(0,0,0),scale=.934)[2]+.003
+            with group((0,-.832,.001),(0,0,pi+side*.188)):chair()
+            with group((0,0,h)):
+                if side<0:
+                    with group((.514,.121,.001),(0,0,-.06)):terminal(False)
+                    prop('binder_notebook',(-.449,-.121,.004),.16,scale=.82)
+                    mug(-.61,.136)
+                else:
+                    with group((.663,.138,.003),(0,0,-.29)):handset()
+                    prop('office_notepads',(-.633,-.103,.004),-.306,scale=.545)
+                    desk_lamp((-.61,.207,.005),(.384,-.294,.016),'ffc881',6.6,graphite)
+                    coaster((.282,-.144,.001))
+                with group((-.079,-.107,.003),(0,0,side*.183)):
+                    paperpad()
+                    pencil((.081,-.021,.01),-.201)
+
 def workroom():
     test_bench()
     for i,x in enumerate([22.192,24.611,27.037]):
@@ -378,10 +443,7 @@ def workroom():
     with group((27.191,-2.202,.005)):stool()
     with group((24.47,-.995,2.282)):poster()
     prop('wall_clock',(25.191,-.978,2.428),height=.326)
-    with group((20.837,-4.37,1.99),(0,0,pi/2)):corkboard(2.1,.796)
-    for yy in [-2.261,-2.868,-3.475,-4.082,-4.689,-5.294]:
-        with group((21.237,yy,.006),(0,0,pi/2)):filing(.58,.65,4,cool)
-    prop('tool_cart',(21.355,-5.957,.007),pi/2,height=.886)
+    workroom_exit()
     with group((28.507,-4.582,2.034),(0,0,-pi/2)):
         box((0,0,0),(3.455,.072,1.43),steel,.009)
         box((0,-.041,0),(3.409,.029,1.38),board,.006)
@@ -401,10 +463,7 @@ def workroom():
     prop('industrial_storage_cart',(27.917,-5.979,.006),pi/2)
     for y in [-7.226,-8.036,-8.846]:
         with group((28.144,y,.007),(0,0,-pi/2)):filing(.754,.794,6,enamel)
-    prop('metal_office_desk',(22.814,-9.203,.006),pi)
-    prop('binder_notebook',(23.228,-9.111,.803),2.815)
-    with group((22.676,-9.176,.797),(0,0,pi)):terminal(False)
-    with group((22.847,-8.371,.006),(0,0,.738)):chair()
+    paired_desks()
     prop('wall_clock',(22.394,-9.806,2.473),pi,height=.379)
     with group((26.17,-9.33,.004),(0,0,pi)):
         bench(3.18,.871)

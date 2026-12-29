@@ -30,7 +30,7 @@ def flat_craft():
     m.object=hole
 
 def build():
-    from hall import column, corrugated, baywall, outerwall, rail, personnel, wall_light, beacon, FASCIA, PANEL, BAND, WALL, GIRDER, ground, road_yellow
+    from hall import column, corrugated, baywall, outerwall, rail, personnel, wicket, wall_light, beacon, FASCIA, PANEL, BAND, WALL, GIRDER, ground, road_yellow
     from equipment import flightcase, cone, cart, lampstand
     with group((0,-18,0),(0,0,pi)):
         for j in [-1,1]:
@@ -56,6 +56,11 @@ def build():
                 for i in np.arange(4.91,9.12,.38):box((i*j,.39*y,4.1),(.15,.096,8.19),WALL)
                 box((6.91*j,.41*y,2.46),(4.38,.067,.117),ochre)
                 box((4.83*j,.41*y,3.03),(.15,.077,6.09),ochre)
+            if j==1:
+                wicket(6.073,-.506,'13')
+                with group((6.073,.506,0),(0,0,pi)):wicket(0,0,'13')
+            for tilt in [-1,1]:
+                linebox((5.01,-.481,5.289-tilt*2.533),(8.896,-.481,5.289+tilt*2.533),.111,steel,.093)
             beacon(j*4.85,-.78,7.36)
             wall_light(4.66*j,-.99,8.85,False,2.58)
         box((0,27,-.155),(33.6,54,.31),ground)

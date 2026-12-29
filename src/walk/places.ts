@@ -67,6 +67,12 @@ export function name(level:Level,p:Point){
 }
 
 export const exitDoors=[-7.09,4.65,13.37]
+// Vendittelli describes a second exit from the workroom. These two door
+// landings connect separate sets across a compressed section of the plan.
+export const labDoor={
+  work:{x:22.105,y:-3.514},
+  bay:{x:14.83,y:exitDoors[0]},
+} as const
 export type Cue={label:string,do:string,detail?:number}
 export const stools=deckLayout.stationAngles.map((_,i)=>seated(i))
 export const reader={x:18.41,y:-11.79}
@@ -94,15 +100,23 @@ export function nearby(level:Level,p:Point,arch:boolean,seat?:Seat,folded=false)
     if(range(p,reader)<2.29)return [{label:'Check in',do:'reader'}]
     if(x<19.1&&door>=0)return [{label:'Enter hangar',do:'door',detail:door}]
     if(x>20.85&&y>0&&range(p,places.briefing.find)<1.64)return [{label:'Sit at table',do:'briefing'}]
-    if(range(p,places.lab.find)<1.47)return [{label:'Inspect reactor',do:'inspect-lab'}]
-    if(range(p,places.cylinder.find)<1.612)return [{label:'Inspect cylinder',do:'inspect-cylinder'}]
+    if(x>20.85&&y<0){
+      if(x<22.84&&Math.abs(y-labDoor.work.y)<1.196)return [{label:'Enter hangar',do:'lab-door'}]
+      const exit={label:'To hangar door',do:'find-lab-door'}
+      if(range(p,places.lab.find)<1.47)return [{label:'Inspect reactor',do:'inspect-lab'},exit]
+      if(range(p,places.cylinder.find)<1.612)return [{label:'Inspect cylinder',do:'inspect-cylinder'},exit]
+      return [exit]
+    }
     return []
   }
   if(x<-42.6)return [{label:'Walk to apron',do:'walk-court'}]
   if(x<-22&&y>16.3)return [{label:'Board shuttle',do:'goto-coach'},{label:'Walk to doors',do:'walk-doors'}]
   if(x<-23)return [{label:'Walk to doors',do:'walk-doors'}]
   if(x<-13.9&&y>-14.66&&y<13.8)return [{label:'Walk into hangar',do:'walk-hangar'}]
-  if(x>13.94&&door>=0)return [{label:'Enter corridor',do:'door',detail:door}]
+  if(x>13.94&&door>=0){
+    const corridor={label:'Enter corridor',do:'door',detail:door}
+    return door===0?[{label:'Enter lab',do:'lab-door'},corridor]:[corridor]
+  }
   if(x>13.2&&Math.abs(y)<16.28)return [{label:'Upper walkway',do:'gallery'}]
   if(y<-19.245&&y>-22.73)return [{label:'About the red lines',do:'boundary'}]
   const {u,v}=local(p)

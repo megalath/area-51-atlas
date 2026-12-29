@@ -5,7 +5,7 @@ import cameras from '../tools/studio/stops.json' with {type:'json'}
 import { back,across,deckLayout,heading,inGrid } from '../src/deck.ts'
 import { Plan,range,world,footing,eye,loadPlan,gravityHatch,local } from '../src/walk/navigation.ts'
 import { Walker,input } from '../src/walk/walker.ts'
-import { order,places,exitDoors,landing,stools } from '../src/walk/places.ts'
+import { order,places,exitDoors,labDoor,nearby,landing,stools } from '../src/walk/places.ts'
 import { delta,view } from '../src/space.ts'
 import { tangent } from '../src/walk/lens.ts'
 import { order as tour,bearing } from '../src/route.ts'
@@ -170,6 +170,23 @@ test('A walk between successive landmarks stays inside the footprint, including 
     }
   }
 })
+test('The workroom has a direct hangar exit reachable from either bench and in reverse',()=>{
+  for(const id of ['lab','cylinder']){
+    const walker=new Walker(id,plans.work)
+    assert.ok(walker.actions.some(a=>a.do==='find-lab-door'))
+    assert.ok(walker.route(labDoor.work,{yaw:-90,pitch:-8}))
+    for(let i=0;i<580&&walker.autopilot;i++)walker.tick(input(),.034)
+    assert.equal(walker.autopilot,false)
+    assert.ok(range(walker.point,labDoor.work)<.11)
+    assert.equal(walker.actions[0]?.do,'lab-door')
+    assert.ok(Math.abs(delta(walker.yaw+90))<1)
+  }
+  assert.ok(plans.bay.path(places.hangar.find,labDoor.bay).length)
+  assert.equal(nearby('bay',labDoor.bay,false)[0].label,'Enter lab')
+  assert.equal(nearby('bay',labDoor.bay,false)[1].label,'Enter corridor')
+  assert.ok(!nearby('work',{x:19.5,y:labDoor.work.y},false).some(a=>a.do==='lab-door'))
+})
+
 test('All lab door connections can be approached from both sets',()=>{
   for(const level of ['work','bay'])for(const y of exitDoors){
     const p={x:level==='work'?18.31:14.83,y}
