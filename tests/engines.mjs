@@ -1,6 +1,7 @@
 /** Smoke tests for shared links in clean browser profiles, including the 2D path. */
 import {webkit,firefox,chromium} from 'playwright'
 import {existsSync,mkdirSync} from 'node:fs'
+import sharp from 'sharp'
 import assert from 'node:assert/strict'
 
 const base=(process.env.APP||'http://127.0.0.1:3000/').replace(/#.*$/,'')
@@ -21,7 +22,10 @@ async function run(engine,mobile){
     const issues=[]
     page.on('pageerror',e=>issues.push(e.message.slice(0,260)))
     page.on('response',r=>{if(r.status()>=400)issues.push([r.status(),new URL(r.url()).pathname])})
-    page.on('console',m=>{if(m.type()==='error')console.warn(name,m.text().slice(0,195))})
+    page.on('console',m=>{
+      if(m.type()==='error')console.warn(name,m.text().slice(0,195))
+      if(/GL_INVALID_|GL_OUT_OF_MEMORY/.test(m.text()))issues.push(m.text().slice(0,160))
+    })
     const see=q=>page.locator(q).first().waitFor({state:'visible'})
     const touch=selector=>mobile?page.tap(selector):page.click(selector)
     const shoot=async label=>{
@@ -52,11 +56,21 @@ async function run(engine,mobile){
       await shoot('walk')
       if(fallback)await touch('.walk-return')
       else {
+        await see('.walk-view[data-detail=full]')
+        await touch('[data-w=panorama]')
+        await ready('seat')
+        await touch('#sections [data-act=walk]')
+        await see('.roam:not(.waiting) .walk-view[data-detail=full][data-landmark=seat]')
+        await shoot('resume')
+        const {width,height}=page.viewportSize()
+        const clip={x:Math.floor(width*.3),y:Math.floor(height*.3),width:Math.floor(width*.4),height:Math.floor(height*.4)}
+        const {channels}=await sharp(await page.screenshot({clip})).stats()
+        assert.ok(channels[1].mean>6&&channels[1].stdev>3,'Restored frame has no scene detail')
         await touch('.vicinity button:has-text("Stand up")')
         await touch('.walk-back [data-act=close]')
       }
       await ready('seat')
-      console.log(name,fallback?'Walk unavailable, panoramic route working':'seated Walk → stand → panorama')
+      console.log(name,fallback?'Walk unavailable, panoramic route working':'seated Walk → panorama → return to seat → stand')
       await open('model/cutaway@41.3,14.72,32.01~note3')
       await see('.inspection.loaded[data-layer=Cutaway]')
       await shoot('section')
@@ -82,6 +96,12 @@ async function run(engine,mobile){
       await open('guide')
       await see('#guide')
       await shoot('guide')
+      await open('guide/cabin@11.9')
+      await see('#guide[data-chapter=cabin][data-playback=paused]')
+      await page.waitForSelector('#markers[data-arch=true]',{state:'attached'})
+      assert.equal(await page.locator('#guide input').inputValue(),'108')
+      assert.match(await page.locator('.guide-line').innerText(),/right through it/i)
+      await shoot('shared-guide')
       assert.deepEqual(issues,[])
       console.log(name,'flight → source → citation → tour passed')
     }catch(error){
