@@ -133,12 +133,13 @@ export async function zone(area:Area,shared:Awaited<ReturnType<typeof common>>,r
   }
   const background=backdrop(area)
   const [first,light,ground,props,contacts,sky]=await Promise.all([
-    collect(),texture(area+'-light',signal,false),texture(area+'-irradiance',signal,true),
+    collect(),texture(area+'-light-quick',signal,false),texture(area+'-irradiance-quick',signal,true),
     texture(area+'-props-quick',signal,true),hasCharts(area)?texture(area+'-contacts',signal,true):null,
-    background?texture(background,signal,true):null,
+    background?texture(background+'-quick',signal,true):null,
   ])
   signal.throwIfAborted()
-  if(sky)sky.wrapS=RepeatWrapping
+  let outdoor=sky
+  if(outdoor)outdoor.wrapS=RepeatWrapping
   const {material,clipped,motion,uniforms,paint}=shade(first.meta,area,shared,light,ground,props,contacts??ground,rgbe)
   // Keep the compact, already uploaded buffers for motion. Swapping in all
   // vertices and then drawing only a subset used to re-upload a newly loaded
@@ -172,24 +173,36 @@ export async function zone(area:Area,shared:Awaited<ReturnType<typeof common>>,r
     active=next
   }
   const fine=refinement(signal,s=>collect(first,s))
-  const atlas=refinement(signal,s=>texture(area+'-props',s,true,true))
+  const detailedMap=(name:string,mipmap=true)=>refinement(signal,s=>texture(name,s,mipmap,true))
+  const atlas=detailedMap(area+'-props')
+  const lighting=detailedMap(area+'-light',false)
+  const irradianceMap=detailedMap(area+'-irradiance')
+  const skyMap=background?detailedMap(background):undefined
   let detailed=false
   function pause(){
     if(detailed)return
     fine.pause()
     atlas.pause()
+    lighting.pause()
+    irradianceMap.pause()
+    skyMap?.pause()
     shared.pause()
   }
   async function upgrade(){
     if(detailed)return
-    const [detail,maps,props]=await Promise.all([fine.get(),shared.full(),atlas.get()])
+    const [detail,maps,props,light,map,sky]=await Promise.all([
+      fine.get(),shared.full(),atlas.get(),lighting.get(),irradianceMap.get(),skyMap?.get(),
+    ])
     signal.throwIfAborted()
     full=detail.meshes
+    if(sky){sky.wrapS=RepeatWrapping;outdoor=sky}
+    uniforms.uRef.value=light
+    uniforms.uMap.value=map
     uniforms.uTex.value=props
     uniforms.uGrain.value=maps.grain
     uniforms.uFloor.value=maps.ground
     uniforms.uRock.value=maps.tuff
     detailed=true
   }
-  return {area,scene,sky,uniforms,show,clipped,motion,detail,upgrade,pause,get detailed(){return detailed}}
+  return {area,scene,get sky(){return outdoor},uniforms,show,clipped,motion,detail,upgrade,pause,get detailed(){return detailed}}
 }

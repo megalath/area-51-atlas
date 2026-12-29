@@ -13,13 +13,13 @@ export function tool(action:string,label:string,shape:IconNode,extra='',size=19)
   return `<button class="round glass ${extra}" data-act="${action}" aria-label="${label}" data-tooltip="${label}">${icon(shape,size)}</button>`
 }
 const previews=new Map<Stop,HTMLImageElement>()
-export function thumbnail(id:Stop){
+export function thumbnail(id:Stop,background=false){
   if(!has(id,'still'))return '<span class="pending">'+sites[id].title+'</span>'
   const [left,top,right,bottom]=catalog[id].crop||[.04,.216,.96,.81]
   const w=front*(right-left),h=front*(bottom-top)
   const percent=(value:number)=>+(100*value).toFixed(3)+'%'
   const crop='width:'+percent(atlasWidth/w)+';height:'+percent(atlasHeight/h)+';left:'+percent(-(guard+left*front)/w)+';top:'+percent(-(guard+top*front)/h)
-  return `<span class="thumbnail"><img data-small="${id}" draggable="false" alt="" src="${path(id,'card.webp')}" decoding="async" style="${crop}"></span>`
+  return `<span class="thumbnail"><img data-small="${id}" ${background?'loading="lazy" fetchpriority="low"':''} draggable="false" alt="" src="${path(id,'card.webp')}" decoding="async" style="${crop}"></span>`
 }
 // Store detached image elements so old panels and their listeners can be
 // reclaimed. The browser shares the decoded pixels with the visible crop.

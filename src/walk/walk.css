@@ -149,7 +149,11 @@
 }
 @keyframes preflight{to{transform:rotate(1turn)}}
 .waiting .walk-veil{opacity:1;transition:none;pointer-events:auto}
+.waiting.can-turn .walk-veil{pointer-events:none}
 .waiting .walk-pending{opacity:1;visibility:visible}
+.can-turn .walk-pending{gap:11px;padding:11px 18px 11px 14px}
+.can-turn .walk-pending b{font-size:13px}
+.can-turn .walk-pending span{width:16px;height:16px}
 .waiting :is(.walk-actions,.walk-back div,.roam-heading,.walk-next,.walk-reminder,.walk-overview,.stick,.walk-tip,.cross-dot){visibility:hidden}
 .roam.failed{display:grid;place-items:center}
 .walk-fail{border-radius:22px;padding:30px;width:min(446px,91%);text-align:center}

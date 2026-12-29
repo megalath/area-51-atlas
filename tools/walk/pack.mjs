@@ -2,7 +2,7 @@
  * Both levels have the same spatial chunks, in the same order. */
 import {createHash} from 'node:crypto'
 import {gzipSync} from 'node:zlib'
-import sharp from 'sharp'
+import {maps} from './preview.mjs'
 import {MeshoptEncoder as codec,MeshoptSimplifier as reducer} from 'meshoptimizer'
 import {readFile,writeFile} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
@@ -138,8 +138,5 @@ async function save(suffix,info,arrays){
 }
 const size=await save('',layout,parts)
 const light=await save('-quick',first,coarse)
-for(const [file,width] of [[name+'-props',1024],['floor',576],['grain',384],['tuff',480]]){
-  await sharp(out+file+'.webp').resize({width,withoutEnlargement:true})
-    .webp({quality:77,effort:5}).toFile(out+file+'-quick.webp')
-}
+await maps([name])
 console.log(name,vertices,'vertices',triangles,'triangles',reduced,'in motion',size,'bytes, first view',light)

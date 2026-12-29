@@ -854,6 +854,44 @@ try{
     await gone('#panel')
     await id('coach')
   })
+  await check('walk-lookout',async({page,visible,find,press,click,screenshot})=>{
+    const arrivals=['hangar','lab']
+    const blocks=[]
+    for(const area of ['bay','work']){
+      let resume
+      const wait=new Promise(ok=>{resume=ok})
+      blocks.push(resume)
+      await page.route(u=>u.pathname==='/walk/'+area+'-quick.bin',async route=>{
+        await wait
+        await route.continue().catch(()=>{})
+      })
+    }
+    await page.goto(url+'#walk/hangar',{waitUntil:'domcontentloaded'})
+    for(const [index,place] of arrivals.entries()){
+      if(index){await press('m');await click('[data-w=goto-lab]')}
+      await visible('.roam.waiting.can-turn .walk-veil .panorama')
+      await page.waitForFunction(()=>document.querySelector('.walk-veil img')?.naturalWidth>0)
+      const cube=find('.walk-veil .cube')
+      const first=await cube.evaluate(el=>el.style.transform)
+      await page.mouse.move(625,410)
+      await page.mouse.down()
+      await page.mouse.move(340,470,{steps:4})
+      await page.mouse.up()
+      await press('=')
+      const now=await cube.evaluate(el=>el.style.transform)
+      assert.notEqual(first,now)
+      await screenshot('waiting-'+place)
+      blocks[index]()
+      await visible('.roam:not(.waiting) .walk-view[data-landmark='+place+']')
+      await page.evaluate(()=>navigator.clipboard.writeText(''))
+      await press('l')
+      await page.waitForFunction(async()=>!!(await navigator.clipboard.readText()))
+      const link=await page.evaluate(()=>navigator.clipboard.readText())
+      const [,,yaw,pitch,zoom]=link.split('@')[1].split(',').map(Number)
+      assert.ok(yaw>26&&yaw<31&&pitch>(index?-13:-2)&&zoom>1.14,link)
+      await screenshot('ready-'+place)
+    }
+  },{gl:false,reduce:false})
   await check('direct',async({page,press,visible,gone,id,screenshot,find,expected})=>{
     let resume
     const held=new Promise(r=>{resume=r})

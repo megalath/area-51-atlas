@@ -3,11 +3,10 @@ import {
   Flashlight, Footprints, Hand, Link2, Map, MapPin, Maximize, Mouse, MousePointer2, Orbit,
   ScanLine, Volume2, VolumeX, X, type IconNode,
 } from 'lucide'
-import { $, $$, has, icon, saveData, thumbnail, tool } from '../ui'
-import { opening } from '../cube'
-import { initial } from '../route'
+import { $, $$, has, icon, miniature, path, saveData, thumbnail, tool } from '../ui'
+import { stage } from '../cube'
+import { lookout } from './lookout'
 import type { Arrival } from './lens'
-import { view } from '../space'
 import type { Sound } from '../sound'
 import type { Walker } from './walker'
 import { order,places,type Landmark } from './places'
@@ -115,7 +114,7 @@ function placesList(walker:Walker){
       const special=id==='fluted'||id==='thin'
       return `${group?`<h4 class="mono">${group}</h4>`:''}
         <button data-w="goto-${id}" ${id===near?'aria-current="location"':''}>
-          ${special?`<span class="disc-mark ${id}">${icon(Orbit,24)}</span>`:thumbnail(station)}
+          ${special?`<span class="disc-mark ${id}">${icon(Orbit,24)}</span>`:thumbnail(station,true)}
           <span>${title}</span>${id===near?icon(MapPin,16):icon(ArrowUpRight,16)}
         </button>`
     }).join('')}</div>`
@@ -146,6 +145,13 @@ export class Overlay{
   private radar:Radar
   private toastTimer=0
   private stillTimer=0
+  preview?:{camera:ReturnType<typeof lookout>,cube:ReturnType<typeof stage>}
+  turn(dx=0,dy=0,scale=1){
+    if(!this.preview)return
+    const {camera,cube}=this.preview
+    camera.aim(dx,dy,scale)
+    cube.aim(camera.frame(this.root.clientWidth,this.root.clientHeight))
+  }
   private last=''
   private mode=''
   private status=''
@@ -188,17 +194,27 @@ export class Overlay{
     this.el.setAttribute('aria-busy',String(!!stop))
     const note=$('.walk-pending b',this.el)
     clearTimeout(this.stillTimer)
+    this.preview=undefined
+    this.el.classList.remove('can-turn')
     if(!stop){
       note.textContent=''
       this.stillTimer=window.setTimeout(()=>cover.replaceChildren(),320)
       return
     }
-    const {station,title}=places[stop]
+    const {station,title,yaw,pitch}=places[stop]
+    const mini=miniature(station)
+    const light=saveData()
     note.textContent='Preparing '+title
-    if(!saveData()&&has(station,'atlas')){
-      const look=view(arrival.pose||initial(station),this.root.clientWidth,this.root.clientHeight)
-      cover.replaceChildren(opening(station,look,arrival.arch))
-    }
+    cover.replaceChildren()
+    if(!mini&&(light||!has(station,'atlas')))return
+    const w=this.root.clientWidth,h=this.root.clientHeight
+    const camera=lookout(station,{yaw,pitch,zoom:1},arrival,w,h)
+    const arch=arrival.arch&&station==='cabin'&&!light
+    const cube=stage(camera.frame(w,h),mini?.src||path(station,'index.webp'),arch?path('arch','f.webp'):undefined)
+    cover.replaceChildren(cube.element)
+    this.preview={camera,cube}
+    this.el.classList.add('can-turn')
+    note.textContent=title+' · Drag to look around'
   }
   update(walker:Walker,force=false){
     const name=walker.place

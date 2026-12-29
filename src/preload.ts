@@ -43,11 +43,12 @@ export function preloadWalk(id:Stop,signal:AbortSignal){
   if(waitingWalk()||saveData()||document.hidden||document.documentElement.hasAttribute('data-portable'))return
   const set=arrivalSet(id)
   const sky=backdrop(set)
-  const maps=['grain-quick','floor-quick','tuff-quick',set+'-light',set+'-props-quick',set+'-irradiance']
-  if(sky)maps.push(sky)
+  const maps=['grain-quick','floor-quick','tuff-quick',set+'-light-quick',set+'-props-quick',set+'-irradiance-quick']
+  if(sky)maps.push(sky+'-quick')
   if(hasCharts(set))maps.push(set+'-contacts')
   for(const f of [set+'-quick.bin','film.bin',...maps.map(k=>k+'.webp')]){
-    const task=fetch(asset('./walk/'+f),{signal})
+    // Let the controls and camera module reach the browser first.
+    const task=fetch(asset('./walk/'+f),{signal,priority:'low'})
     primed.set(f,task)
     const clear=()=>{if(primed.get(f)===task)primed.delete(f)}
     task.catch(clear)

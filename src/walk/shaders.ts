@@ -111,9 +111,12 @@ vec3 projectBox(vec3 p,vec3 ray,vec3 lo,vec3 hi,vec3 center){
 }
 vec3 band(int k,vec2 coords,vec2 origin,float px){
   vec2 size=vec2(px,px*.5);
-  vec2 q=origin+clamp(coords*size,vec2(.68),size-.68);
+  vec2 atlas=vec2(textureSize(uRef,0));
+  float scale=768./atlas.x;
+  float pad=.68*scale;
+  vec2 q=origin+clamp(coords*size,vec2(pad),size-pad);
   q.y+=256.*float(k);
-  return decodeLight(textureLod(uRef,q/vec2(textureSize(uRef,0)),0.).rgb);
+  return decodeLight(textureLod(uRef,q/(atlas*scale),0.).rgb);
 }
 vec3 radiance(int index,vec3 d,float rough){
   vec2 q=sphereUV(d);
@@ -499,7 +502,8 @@ void main(){
     d=normalize(d-(uRoad-driver)*d.z/uRoad.z);
   }
   vec2 q=sphereUV(d);
-  q.y=min(1.,q.y*2048./float(textureSize(uSky,0).y));
+  vec2 dim=vec2(textureSize(uSky,0));
+  q.y=min(1.,q.y*.5*dim.x/dim.y);
   vec3 sky=exp2(textureLod(uSky,q,road?.08:.61).rgb*16.-7.)-.0078125;
   if(road)sky*=vec3(.64,.65,.68);
   color=vec4(encodeFrame(min(sky,vec3(46.))),1.);

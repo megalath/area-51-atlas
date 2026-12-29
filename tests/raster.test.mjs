@@ -66,8 +66,8 @@ test('A still can be interrupted and the next real camera pose has lighting, nea
   const scene=new CameraMesh(module,'bay',base.meta,asset('film.bin'))
   assert.throws(()=>scene.texture('light',{width:10,height:10,data:new Uint8Array()}),/surface/)
   scene.geometry(base)
-  for(const [name,texture] of Object.entries({floor:'floor-quick',grain:'grain-quick',rock:'tuff-quick',light:'bay-light',
-    map:'bay-irradiance',contact:'bay-contacts',props:'bay-props-quick',sky:'basin'})){
+  for(const [name,texture] of Object.entries({floor:'floor-quick',grain:'grain-quick',rock:'tuff-quick',light:'bay-light-quick',
+    map:'bay-irradiance-quick',contact:'bay-contacts',props:'bay-props-quick',sky:'basin-quick'})){
     scene.texture(name,await pixels(texture))
   }
   const plan=new Plan(binary('bay-nav.bin'))
@@ -81,6 +81,8 @@ test('A still can be interrupted and the next real camera pose has lighting, nea
   assert.deepEqual(first,draw(deck))
   scene.geometry(await decode(binary('bay.bin'),undefined,base),true)
   assert.deepEqual(draw(deck),first,'Refinement preserves the motion mesh')
+  for(const [name,texture] of Object.entries({floor:'floor',grain:'grain',rock:'tuff',light:'bay-light',
+    map:'bay-irradiance',props:'bay-props',sky:'basin'}))scene.texture(name,await pixels(texture))
   const solid=draw(deck,true)
   const open=draw({...deck,screen:1},true)
   const lamp=draw({...deck,torch:1},true)

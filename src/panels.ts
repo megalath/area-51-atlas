@@ -120,8 +120,9 @@ export class Panels{
     }
     try{
       if(key==='walk'){
+        const module=import('./walk')
         preloadWalk(this.tour.id,signal)
-        const {layout,start}=await import('./walk')
+        const {layout,start}=await module
         if(signal.aborted)return
         root.innerHTML=layout(this.sound)
         open()

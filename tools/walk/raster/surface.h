@@ -43,7 +43,7 @@ INLINE vec3 sky(vec3 d){
     if(!set.tex[SKY].pixels)return V(.001f,.001f,.001f);
     if(set.area==COACH&&d.z<0.f)d-=(view.eye-V(-.619f,3.612f,2.116f))*(d.z/view.eye.z);
     vec2 uv=sphere(d);
-    uv.y=lo(1.f,uv.y*2048.f/set.tex[SKY].h);
+    uv.y=lo(1.f,uv.y*.5f*set.tex[SKY].w/set.tex[SKY].h);
     vec3 radiance=scaleTable(lookup(SKY,uv),set.sky);
     if(set.area==COACH)radiance*=V(.64f,.65f,.68f);
     return V(lo(radiance.x,46.f),lo(radiance.y,46.f),lo(radiance.z,46.f));
@@ -58,10 +58,11 @@ INLINE vec3 box(vec3 p,vec3 d,vec3 low,vec3 high,int i){
 INLINE vec3 tap(int index,vec2 uv,int level){
     // 512, 256, 128 and 64-pixel bands share a row of each baked probe.
     float size=(float)(512>>level),off=level==0?0.f:512.f;
-    float x=off+clamp(uv.x*size,.68f,size-.68f);
-    float y=index*256.f+256.f-size*.5f+clamp(uv.y*size*.5f,.68f,size*.5f-.68f);
+    float ratio=set.tex[LIGHT].w*(1.f/768.f),pad=.68f/ratio;
+    float x=off+clamp(uv.x*size,pad,size-pad);
+    float y=index*256.f+256.f-size*.5f+clamp(uv.y*size*.5f,pad,size*.5f-pad);
     if(level>0)y-=size*.5f;
-    vec3 logValue=bilinear(LIGHT,x/set.tex[LIGHT].w,y/set.tex[LIGHT].h);
+    vec3 logValue=bilinear(LIGHT,x*(1.f/768.f),y*ratio/set.tex[LIGHT].h);
     return scaleTable(logValue,set.energy);
 }
 static vec3 reflection(vec3 p,vec3 ray,float rough,int type,float ao){

@@ -94,9 +94,9 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     releaseStage(stage,lifetime.aborted&&delivered&&!inProgress)
     void sound.mix(track)
   },{once:true})
-  const paused=()=>inProgress||overlay.paused||signal.aborted||document.hidden
+  const paused=()=>inProgress&&!overlay.preview||overlay.paused||signal.aborted||document.hidden
   function wake(redraw=false){
-    if(signal.aborted||inProgress||document.hidden)return
+    if(paused())return
     if(redraw){paint=true;changed=performance.now()}
     if(!frame)frame=requestAnimationFrame(update)
   }
@@ -111,11 +111,18 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
   }
   function update(now:number){
     frame=0
-    if(signal.aborted||inProgress||document.hidden||overlay.paused)return
+    if(paused())return
     try{
       const seconds=previous?Math.min(.212,(now-previous)*.001):.0167
       previous=now
       const keys=controls.read()
+      if(inProgress){
+        if(keys.turn||keys.lift){
+          overlay.turn(keys.turn*seconds*96,keys.lift*seconds*69)
+          wake()
+        }else previous=0
+        return
+      }
       const moving=keys.forward||keys.right||keys.lift||keys.turn
       const steady=reduced()
       const n=Math.max(1,Math.ceil(seconds/.035))
@@ -177,12 +184,12 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     const {level}=places[stop]
     if(scene&&scene.area!==setFor(level))pauseDetail()
     overlay.close()
-    controls?.clear()
+    if(delivered)controls.clear()
     walker?.clear()
     inProgress=true
     // A jump inside the current set needs no loading screen. The old image
     // stays on screen until the next place has a complete, interactive view.
-    if(delivered&&scene.area!==setFor(level))veilTimer=window.setTimeout(()=>overlay.loading(stop),300)
+    if(delivered&&scene.area!==setFor(level))veilTimer=window.setTimeout(()=>overlay.loading(stop),92)
     try{
       const [area,plan]=await Promise.all([world.load(setFor(level),true),planFor(level)])
       if(signal.aborted)return
@@ -197,9 +204,11 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       }
       if(!at&&stop==='stairs'&&id==='stairs'&&!delivered)walker.pitch=12
       const stale=!delivered&&!walker.arrive(id,arrival,root.clientWidth,root.clientHeight)
+      overlay.preview?.camera.carry(walker)
       present()
       if(!delivered||world.software)await finishFrame()
       if(signal.aborted)return
+      if(overlay.preview?.camera.carry(walker))needFeedback=true
       inProgress=false
       // A visible destination and its actions must accept the next input,
       // even if it arrives in the very first frame after a transfer.
@@ -237,10 +246,12 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     hud(true)
   }
   function zoom(scale:number){
+    if(inProgress){overlay.turn(0,0,scale);return}
     walker.zoom=clamp(walker.zoom*scale,.82,2.73)
     wake(true)
   }
   function look(x:number,y:number){
+    if(inProgress){overlay.turn(x,y);return}
     walker.aim(x/walker.zoom,y/walker.zoom)
     wake(true)
   }
@@ -251,6 +262,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     wake(true)
   }
   function pick(u:number,v:number){
+    if(inProgress)return
     if(overlay.quiet){command('quiet');return}
     if(walker.autopilot){walker.clear();wake(true);return}
     const vertical=tangent(root.clientWidth/root.clientHeight)/walker.zoom
@@ -280,7 +292,11 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     if(!signal.aborted)overlay.say(result||'Walking view link copied')
   }
   function command(action:string){
-    if(inProgress||signal.aborted)return
+    if(signal.aborted)return
+    if(inProgress){
+      if(action==='closer'||action==='farther')zoom(action==='closer'?1.178:1/1.178)
+      return
+    }
     if(action==='action'||action.startsWith('action-')){
       if(walker.autopilot){walker.clear();wake(true);return}
       const choice=walker.actions[Number(action.split('-')[1]||0)]
@@ -384,6 +400,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       else{wake(true);if(scene)improve(scene)}
     },{signal})
     const observer=new ResizeObserver(()=>{
+      if(inProgress)overlay.turn()
       if(!world||world.sameViewport(root.clientWidth,root.clientHeight))return
       if(inProgress)needFeedback=!!walker
       else wake(true)

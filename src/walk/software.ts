@@ -108,28 +108,34 @@ export async function prepare(canvas:HTMLCanvasElement,module:WebAssembly.Module
     const exterior=backdrop(area)
     const texture=(name:string)=>bytes(name+'.webp',lifetime)
     const [mesh,light,map,props,contact,sky]=await Promise.all([
-      bytes(area+'-quick.bin',lifetime),texture(area+'-light'),texture(area+'-irradiance'),
+      bytes(area+'-quick.bin',lifetime),texture(area+'-light-quick'),texture(area+'-irradiance-quick'),
       texture(area+'-props-quick'),hasCharts(area)?texture(area+'-contacts'):undefined,
-      exterior?texture(exterior):undefined,
+      exterior?texture(exterior+'-quick'):undefined,
     ])
     await build({action:'open',token:++counter,area,id,bytes:mesh,module,film:shared.film,
       maps:{...shared.initial,light,map,props,contact,sky}},lifetime)
     let detailed=false
     let making:Promise<void>|undefined
     const geometry=refinement(lifetime,s=>bytes(area+'.bin',s,true))
-    const atlas=refinement(lifetime,s=>bytes(area+'-props.webp',s,true))
+    const detailedMap=(name:string)=>refinement(lifetime,s=>bytes(name+'.webp',s,true))
+    const atlas=detailedMap(area+'-props')
+    const lighting=detailedMap(area+'-light')
+    const irradianceMap=detailedMap(area+'-irradiance')
+    const skyMap=exterior?detailedMap(exterior):undefined
     return {
       id,area,get detailed(){return detailed},
       pause(){
-        if(!detailed){geometry.pause();atlas.pause();shared.pause()}
+        if(!detailed){geometry.pause();atlas.pause();lighting.pause();irradianceMap.pause();skyMap?.pause();shared.pause()}
       },
       async upgrade(){
         if(detailed)return
         if(making)return making
-        const [full,maps,props]=await Promise.all([geometry.get(),shared.full(),atlas.get()])
+        const [full,maps,props,light,map,sky]=await Promise.all([
+          geometry.get(),shared.full(),atlas.get(),lighting.get(),irradianceMap.get(),skyMap?.get(),
+        ])
         lifetime.throwIfAborted()
         if(making)return making
-        const fine:Maps={...maps,props}
+        const fine:Maps={...maps,props,light,map,sky}
         making=build({action:'upgrade',token:++counter,area,id,bytes:full,maps:fine},lifetime)
         try{await making;detailed=true}
         finally{making=undefined}
