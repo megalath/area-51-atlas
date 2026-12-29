@@ -38,7 +38,7 @@ export const places:Record<Landmark,Survey>={
   stairs:mark('stairs','bay','Stand 41',{find:world(11.712,0),yaw:-54,pitch:11.4}),
   hatch:mark('hatch','bay','Entry hatch'),
   cabin:mark('cabin','bay','Main deck'),
-  seat:mark('seat','bay','Center seat',{sit:'seat'}),
+  seat:mark('seat','bay','At seat height',{sit:'seat'}),
   reactor:mark('reactor','bay','Waveguide'),
   lower:mark('lower','lower','Lower level'),
 }
@@ -72,7 +72,7 @@ export const reader={x:18.41,y:-11.79}
 
 /** A short list of local actions for either the E key or the touch button. */
 export function nearby(level:Level,p:Point,arch:boolean,seat?:Seat):Cue[]{
-  if(seat)return [{label:'Stand up',do:'stand'},...(seat==='seat'?[{label:arch?'Close arch':'Activate arch',do:'arch'}]:[])]
+  if(seat)return [{label:'Stand up',do:'stand'},...(seat==='seat'?[{label:'Next seat',do:'next-seat'},{label:arch?'Close arch':'Activate arch',do:'arch'}]:[])]
   if(level==='angel')return [{label:'Next decade · A-12',do:'goto-oxcart'}]
   if(level==='oxcart')return [{label:'To the flight line',do:'goto-groom'}]
   if(level==='groom'){

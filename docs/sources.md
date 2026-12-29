@@ -1,6 +1,6 @@
 # Source audit
 
-**Area 51 Atlas · 63 entries** · Reviewed 28 December 2026
+**Area 51 Atlas · 67 entries** · Reviewed 29 December 2026
 
 The archive traces published claims about the site and the disc. A citation identifies where a detail came from. It cannot establish that Lazar worked at S-4 or that the craft existed.
 
@@ -14,7 +14,11 @@ The likely match is Luigi Vendittelli’s S4: The Bob Lazar Story, which the pro
 
 ### Primary and secondary material
 
-A public drawing can describe a shape without fixing its dimensions. For recollections we favor dated interviews and explicit corrections. Several early sources are third-party transcripts or summaries. A searchable transcript can misidentify a speaker. Times and page numbers serve as finding aids. [K13](#k13) · [K21](#k21) · [K89](#k89) · [G89](#g89) · [L91](#l91) · [J19](#j19) · [J26](#j26)
+A public drawing can describe a shape without fixing its dimensions. For recollections we favor dated interviews and explicit corrections. Several early sources are third-party transcripts or summaries. A searchable transcript can misidentify a speaker. Times and page numbers serve as finding aids. [K13](#k13) · [K21](#k21) · [K89](#k89) · [G89](#g89) · [L91](#l91) · [B97](#b97) · [J19](#j19) · [J26](#j26) · [AA26](#aa26)
+
+### From interview to film set
+
+In 1997 Lazar gave a diameter of about 52 feet and said the three seats faced the same way. In a 2026 interview the director described a digital model built from later discussions. The transcript gives both 52.9 and 52½ feet. The second transcript covers the same interview. We treat the filmmaker’s dimensions and lighting notes as production references. [B97](#b97) · [LV26](#lv26) · [LV2](#lv2) · [J26](#j26)
 
 ### Six film interviews
 
@@ -40,7 +44,7 @@ The publisher lists Lazar’s memoir Dreamland. The retail listing identifies a 
 
 ### What does 52 feet mean?
 
-The 1991 presentation gives 40 ft. The tour uses the 52 ft estimate Lazar discussed in 2019. Andrews’s 13-inch kit at 1:48 implies that same width. JFI adds 9 inches. [L91](#l91) · [J19](#j19) · [A90](#a90) · [DP](#dp) · [NOM](#nom)
+The 1991 presentation gives 40 ft. Lazar estimated 52 ft across and 16 ft high in 1997. In 2019 he explained how he arrived at 52 ft. Andrews’s 13-inch kit at 1:48 implies that width. JFI adds 9 inches. [L91](#l91) · [B97](#b97) · [J19](#j19) · [A90](#a90) · [DP](#dp) · [NOM](#nom)
 
 ### Were all the doors the same?
 
@@ -52,36 +56,36 @@ Lazar’s December 20, 1989 correction gives an 18-inch square. The archive uses
 
 ### When did the sound disappear?
 
-The 1989 report puts the cutoff at 20–30 feet. The 2019 conversation puts it at 5–10 feet or less. The flight player lets you compare them. [K13](#k13) · [J19](#j19)
+The 1989 report puts the cutoff at 20–30 feet. In 2019 Lazar said 5–10 feet or less. In the 2026 conversation with Michels he described a silent rise with a glow. The player compares all three readings. [K13](#k13) · [J19](#j19) · [AA26](#aa26)
 
 ## Tour index
 
 | No. | Stop | Period | Basis | References |
 |---:|---|---|---|---|
-| 1 | The First Strip (`#angel`) | August 1955 | Record | [C2](#c2) · [U341](#u341) · [U2](#u2) · [U2A](#u2a) · [U2B](#u2b) · [U2P](#u2p) · [CIA](#cia) |
-| 2 | OXCART Hangar (`#oxcart`) | Mid-1960s | Record | [C6](#c6) · [OX](#ox) · [NASA](#nasa) · [A12M](#a12m) · [A12](#a12) · [A12B](#a12b) · [A12D](#a12d) · [A12P](#a12p) |
-| 3 | Groom Lake (`#groom`) | Late 1980s | Record | [C2](#c2) · [CIA](#cia) · [JAN](#jan) · [B73](#b73) · [J19](#j19) · [T1](#t1) · [CAL](#cal) |
-| 4 | Air Stairs (`#ramp`) | Late 1980s | Interpretation | [C6](#c6) · [NS](#ns) · [B73](#b73) · [JAN](#jan) |
-| 5 | Staff Bus (`#coach`) | 1988–89 account | Testimony | [T1](#t1) · [K21](#k21) · [G89](#g89) · [DR](#dr) · [DIS](#dis) |
-| 6 | Driver’s Seat (`#driver`) | Exhibit view | Interpretation | [T1](#t1) · [G89](#g89) · [DR](#dr) |
-| 7 | Papoose Lake (`#papoose`) | 1988–89 account | Testimony | [K89](#k89) · [G89](#g89) · [DR](#dr) · [BASE](#base) · [DEM](#dem) |
-| 8 | Hangar Apron (`#court`) | 1988–89 account | Testimony | [BASE](#base) · [T1](#t1) · [L91](#l91) · [FP](#fp) · [DR](#dr) · [ENTRY](#entry) · [J19](#j19) |
-| 9 | Hangar Doors (`#threshold`) | 1988–89 account | Testimony | [CAL](#cal) · [G89](#g89) · [A90](#a90) · [J19](#j19) · [T2](#t2) |
-| 10 | S-4 Hangar (`#hangar`) | 1988–89 account | Testimony | [A90](#a90) · [T2](#t2) · [L91](#l91) · [FP](#fp) · [J19](#j19) · [J26](#j26) · [CIA](#cia) |
-| 11 | Disc Rim (`#rim`) | 1988–89 account | Testimony | [J19](#j19) · [DP](#dp) · [L91](#l91) · [SK](#sk) |
-| 12 | Adjoining Bays (`#annex`) | 1988–89 account | Testimony | [K13](#k13) · [T2](#t2) · [J19](#j19) · [J26](#j26) |
-| 13 | Service Gallery (`#gallery`) | Exhibit view | Interpretation | [G89](#g89) · [J19](#j19) · [SK](#sk) |
-| 14 | Reader Station (`#corridor`) | 1988–89 account | Testimony | [ENTRY](#entry) · [T1](#t1) · [L91](#l91) · [G89](#g89) · [J19](#j19) · [FP](#fp) · [ID72](#id72) · [HG](#hg) · [ID80](#id80) |
-| 15 | Main Corridor (`#passage`) | 1988–89 account | Testimony | [T1](#t1) · [T2](#t2) · [ENTRY](#entry) · [FP](#fp) · [J19](#j19) |
-| 16 | Propulsion Lab (`#lab`) | 1988–89 account | Testimony | [T3](#t3) · [T5](#t5) · [K89](#k89) · [G89](#g89) · [J19](#j19) · [J26](#j26) · [A90](#a90) · [RC](#rc) · [RSC](#rsc) |
-| 17 | Rear Workbench (`#cylinder`) | 1988–89 account | Testimony | [T2](#t2) · [T5](#t5) · [BD](#bd) · [J19](#j19) · [COMP](#comp) |
-| 18 | Briefing Room (`#briefing`) | 1988–89 account | Testimony | [T1](#t1) · [T5](#t5) · [K89](#k89) · [J19](#j19) · [J26](#j26) · [FP](#fp) |
-| 19 | Work Stand 41 (`#stairs`) | 1988–89 account | Testimony | [L91](#l91) · [T2](#t2) · [A90](#a90) · [J19](#j19) · [J26](#j26) |
-| 20 | Entry Hatch (`#hatch`) | 1988–89 account | Testimony | [G89](#g89) · [DP](#dp) · [L91](#l91) · [J26](#j26) |
-| 21 | Main Deck (`#cabin`) | 1988–89 account | Testimony | [J19](#j19) · [BD](#bd) · [A90](#a90) · [L91](#l91) · [J26](#j26) · [WR](#wr) · [T2](#t2) |
-| 22 | At Seat Height (`#seat`) | Exhibit view | Interpretation | [L91](#l91) · [T2](#t2) · [K21](#k21) · [J19](#j19) · [J26](#j26) · [BD](#bd) · [ENG](#eng) |
-| 23 | Reactor (`#reactor`) | 1988–89 account | Testimony | [G89](#g89) · [J19](#j19) · [ENG](#eng) · [BD](#bd) · [RSC](#rsc) |
-| 24 | Lower Deck (`#lower`) | Exhibit view | Interpretation | [T2](#t2) · [T5](#t5) · [J19](#j19) · [ENG](#eng) · [BD](#bd) · [A90](#a90) · [COMP](#comp) |
+| 1 | [The First Strip](https://s4-atlas-94fc7ee5.vercel.app/#angel) | August 1955 | Record | [C2](#c2) · [U341](#u341) · [U2](#u2) · [U2A](#u2a) · [U2B](#u2b) · [U2P](#u2p) · [CIA](#cia) |
+| 2 | [OXCART Hangar](https://s4-atlas-94fc7ee5.vercel.app/#oxcart) | Mid-1960s | Record | [C6](#c6) · [OX](#ox) · [NASA](#nasa) · [A12M](#a12m) · [A12](#a12) · [A12B](#a12b) · [A12D](#a12d) · [A12P](#a12p) |
+| 3 | [Groom Lake](https://s4-atlas-94fc7ee5.vercel.app/#groom) | Late 1980s | Record | [C2](#c2) · [CIA](#cia) · [JAN](#jan) · [B73](#b73) · [J19](#j19) · [T1](#t1) · [CAL](#cal) |
+| 4 | [Air Stairs](https://s4-atlas-94fc7ee5.vercel.app/#ramp) | Late 1980s | Interpretation | [C6](#c6) · [NS](#ns) · [B73](#b73) · [JAN](#jan) |
+| 5 | [Staff Bus](https://s4-atlas-94fc7ee5.vercel.app/#coach) | 1988–89 account | Testimony | [T1](#t1) · [K21](#k21) · [G89](#g89) · [DR](#dr) · [DIS](#dis) |
+| 6 | [Driver’s Seat](https://s4-atlas-94fc7ee5.vercel.app/#driver) | Exhibit view | Interpretation | [T1](#t1) · [G89](#g89) · [DR](#dr) |
+| 7 | [Papoose Lake](https://s4-atlas-94fc7ee5.vercel.app/#papoose) | 1988–89 account | Testimony | [K89](#k89) · [G89](#g89) · [DR](#dr) · [BASE](#base) · [DEM](#dem) |
+| 8 | [Hangar Apron](https://s4-atlas-94fc7ee5.vercel.app/#court) | 1988–89 account | Testimony | [BASE](#base) · [T1](#t1) · [L91](#l91) · [FP](#fp) · [DR](#dr) · [ENTRY](#entry) · [J19](#j19) |
+| 9 | [Hangar Doors](https://s4-atlas-94fc7ee5.vercel.app/#threshold) | 1988–89 account | Testimony | [CAL](#cal) · [G89](#g89) · [A90](#a90) · [J19](#j19) · [T2](#t2) |
+| 10 | [S-4 Hangar](https://s4-atlas-94fc7ee5.vercel.app/#hangar) | 1988–89 account | Testimony | [A90](#a90) · [T2](#t2) · [L91](#l91) · [FP](#fp) · [J19](#j19) · [J26](#j26) · [CIA](#cia) |
+| 11 | [Disc Rim](https://s4-atlas-94fc7ee5.vercel.app/#rim) | 1988–89 account | Testimony | [J19](#j19) · [DP](#dp) · [L91](#l91) · [SK](#sk) |
+| 12 | [Adjoining Bays](https://s4-atlas-94fc7ee5.vercel.app/#annex) | 1988–89 account | Testimony | [K13](#k13) · [T2](#t2) · [J19](#j19) · [J26](#j26) |
+| 13 | [Service Gallery](https://s4-atlas-94fc7ee5.vercel.app/#gallery) | Exhibit view | Interpretation | [G89](#g89) · [J19](#j19) · [SK](#sk) |
+| 14 | [Reader Station](https://s4-atlas-94fc7ee5.vercel.app/#corridor) | 1988–89 account | Testimony | [ENTRY](#entry) · [T1](#t1) · [L91](#l91) · [G89](#g89) · [J19](#j19) · [FP](#fp) · [ID72](#id72) · [HG](#hg) · [ID80](#id80) |
+| 15 | [Main Corridor](https://s4-atlas-94fc7ee5.vercel.app/#passage) | 1988–89 account | Testimony | [T1](#t1) · [T2](#t2) · [ENTRY](#entry) · [FP](#fp) · [J19](#j19) |
+| 16 | [Propulsion Lab](https://s4-atlas-94fc7ee5.vercel.app/#lab) | 1988–89 account | Testimony | [T3](#t3) · [T5](#t5) · [K89](#k89) · [G89](#g89) · [J19](#j19) · [J26](#j26) · [A90](#a90) · [RC](#rc) · [RSC](#rsc) |
+| 17 | [Rear Workbench](https://s4-atlas-94fc7ee5.vercel.app/#cylinder) | 1988–89 account | Testimony | [T2](#t2) · [T5](#t5) · [B97](#b97) · [BD](#bd) · [J19](#j19) · [COMP](#comp) · [LV26](#lv26) |
+| 18 | [Briefing Room](https://s4-atlas-94fc7ee5.vercel.app/#briefing) | 1988–89 account | Testimony | [T1](#t1) · [T5](#t5) · [K89](#k89) · [J19](#j19) · [J26](#j26) · [FP](#fp) |
+| 19 | [Work Stand 41](https://s4-atlas-94fc7ee5.vercel.app/#stairs) | 1988–89 account | Testimony | [L91](#l91) · [T2](#t2) · [A90](#a90) · [J19](#j19) · [J26](#j26) |
+| 20 | [Entry Hatch](https://s4-atlas-94fc7ee5.vercel.app/#hatch) | 1988–89 account | Testimony | [G89](#g89) · [DP](#dp) · [L91](#l91) · [J26](#j26) |
+| 21 | [Main Deck](https://s4-atlas-94fc7ee5.vercel.app/#cabin) | 1988–89 account | Testimony | [J19](#j19) · [BD](#bd) · [A90](#a90) · [L91](#l91) · [J26](#j26) · [WR](#wr) · [T2](#t2) · [B97](#b97) · [LV26](#lv26) · [AA26](#aa26) |
+| 22 | [At Seat Height](https://s4-atlas-94fc7ee5.vercel.app/#seat) | Exhibit view | Interpretation | [L91](#l91) · [T2](#t2) · [K21](#k21) · [B97](#b97) · [J19](#j19) · [J26](#j26) · [BD](#bd) · [ENG](#eng) |
+| 23 | [Reactor](https://s4-atlas-94fc7ee5.vercel.app/#reactor) | 1988–89 account | Testimony | [G89](#g89) · [J19](#j19) · [ENG](#eng) · [BD](#bd) · [RSC](#rsc) · [LV26](#lv26) |
+| 24 | [Lower Deck](https://s4-atlas-94fc7ee5.vercel.app/#lower) | Exhibit view | Interpretation | [T2](#t2) · [T5](#t5) · [B97](#b97) · [J19](#j19) · [ENG](#eng) · [BD](#bd) · [A90](#a90) · [COMP](#comp) · [LV26](#lv26) |
 
 ## Records
 
@@ -231,6 +235,14 @@ Bob Lazar · 1991 presentation · SozAI transcript<br>
 
 At 40:50 the transcript puts the width at 40 ft and height at 16 ft. It also gives an approximate 60° door angle, sand texture, 20,000 lb crane and 41 marking. Machine transcription includes obvious errors. We do not use it to resolve names or unclear phrases.
 
+### B97
+
+**[Coast to Coast AM · UFOs and Area 51](<https://fight.fudgie.org/search/show/ab/episode/19970926_Fri>)**<br>
+Art Bell with Bob Lazar · 26 September 1997<br>
+Transcript · 23:25 · 34:26 · 1:10:38–1:16:26 · 1:46:11 · 2:00:02 · 2:08:11–2:13:27
+
+Lazar gives 52 ft by 16 ft at 2:08:11 and a common direction for the seats at 2:08:45. He distinguishes a dark, hollow emitter from the block above it. Timings follow the archived broadcast, including breaks.
+
 ### TX
 
 **[Archive of film interviews](<https://boblazararchive.net/archive.htm>)**<br>
@@ -310,6 +322,22 @@ Bob Lazar & Luigi Vendittelli · 3 April 2026<br>
 16:15–17:07 · 20:47 · 26:54–27:38 · 31:10–32:08 · 1:36:52–1:37:34 · 2:26:56–2:40:08 · 2:50:43
 
 Wall poster, seat function, the upper ring, bench demonstration, lamps, exposure, flag orientation and the limits of the adjoining-bay view. Some details come from the filmmaker recounting his discussions. His interpretation of imagery cannot establish a site.
+
+### AA26
+
+**[I Spent 48 Hours with Bob Lazar](<https://podcasttranscript.ai/library/i-spent-48-hours-with-bob-lazar-the-truth-is>)**<br>
+Jesse Michels · American Alchemy · April 2026<br>
+PodcastTranscript AI · bus and corridor · radio at the test flight · view into other bays
+
+Lazar describes two other shapes clearly enough to identify, a translucent wall with marks that seemed to have depth and a silent rise with a glow. The automatic transcript contains errors and merges speakers.
+
+### LV26
+
+**[The Basement · Reconstructing S-4](<https://singjupost.com/the-basement-luigi-vendittelli-why-bob-lazar-skipped-congress-to-film-in-montreal-transcript/>)**<br>
+AJ Gentile with Luigi Vendittelli · May 2026<br>
+The Singju Post · Building the 3D Model · Emitters and Waveguides · lighting discussion
+
+The filmmaker discusses interviewing Lazar, making revisions, the 2-inch arch, 3-inch tube and low lights. The transcript gives two different digital model widths. This is a production account, one step removed from the witness.
 
 ## Drawings
 
@@ -460,6 +488,14 @@ Mixed authorship, pp. 7–10
 Includes a 2 ft by 4 ft estimate for the cylinders, the 52 ft diameter and a later repetition of 52 ft 9 in. The collection shifts between attributed text, commentary and copies.
 
 ## Context
+
+### LV2
+
+**[The Basement · alternate transcript](<https://podcasttranscript.ai/library/the-basement-luigi-vendittelli-s4-the-man-who>)**<br>
+PodcastTranscript AI · same Gentile interview<br>
+Search within the transcript for “in real size” and “52 and a half”
+
+The size passage has a false start and an ambiguous decimal. The later lighting discussion uses 52½ feet. A second transcription helps flag ambiguity but adds no new witness or measurement.
 
 ### NOM
 

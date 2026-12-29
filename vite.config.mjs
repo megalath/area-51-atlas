@@ -23,6 +23,8 @@ function firstLook(production){
       const boot=`(()=>{
         const views=${JSON.stringify(sizes)}
         const versions=window.atlasRevisions=${JSON.stringify(production?revisions():{})}
+        // Opaque studio routes have no panorama to paint until the visitor exits.
+        if(/^#(?:flight|model)(?:$|\\/)/.test(location.hash))return
         let id=location.hash.replace(/^#(?:(?:walk|guide|measure)\\/|\\/)?/,'').split(/[@~]/)[0]
         if(id==='guide'||location.hash.startsWith('#guide/')&&!Object.hasOwn(views,id))id='papoose'
         if(!Object.hasOwn(views,id))id='hangar'

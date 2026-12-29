@@ -1,6 +1,6 @@
 import { Pause, Play, RotateCcw } from 'lucide'
 import { $, $$, available, icon, load, path, reduced } from '../ui'
-import { duration, flight, lens, align, angles, type Account, type Angle, type DrawFlight } from './flightPath'
+import { duration, flight, lens, align, angles, accounts, type Account, type Angle, type DrawFlight } from './flightPath'
 import type { Sound } from '../sound'
 import { flightLink, type FlightView } from './links'
 import { shareControl } from './share'
@@ -24,7 +24,7 @@ function diagram(el:HTMLElement):DrawFlight{
   </div>`)
   const shadow=$('.sketch-shadow',el),shape=$('.sketch-craft',el)
   return (frame,v)=>{
-    const {height,hiss}=frame
+    const {height,glow}=frame
     const {w,horizon,eye}=v
     const {x,roll,scale:k}=align(frame,v)
     shape.style.transformOrigin='center'
@@ -36,7 +36,7 @@ function diagram(el:HTMLElement):DrawFlight{
     shape.style.left=shadow.style.left=w/2+x*k+'px'
     shape.style.top=horizon-(5.4+height-eye)*k+'px'
     shadow.style.top=horizon+(eye-.51)*k+'px'
-    shape.style.filter='drop-shadow(0 3px 8px rgba(82,166,255,'+hiss.toFixed(3)+'))'
+    shape.style.filter='drop-shadow(0 3px 8px rgba(82,166,255,'+glow.toFixed(3)+'))'
   }
 }
 
@@ -92,7 +92,7 @@ export async function test(el:HTMLElement,sound:Sound,signal:AbortSignal,onError
     timeline.style.setProperty('--complete',100*t/duration+'%')
     timeline.setAttribute('aria-valuetext',Math.floor(t)+' seconds, '+frame.phase+', '+frame.feet.toFixed(1)+' feet')
     clock.textContent='0:'+String(Math.floor(t)).padStart(2,'0')
-    el.classList.toggle('charged',frame.hiss>.04)
+    el.classList.toggle('charged',frame.glow>.04)
     el.classList.add('loaded')
   }
   function tick(now:number){
@@ -150,7 +150,7 @@ export async function test(el:HTMLElement,sound:Sound,signal:AbortSignal,onError
   function selectAccount(value:Account){
     year=value
     for(const b of yearBtns)b.ariaPressed=String(b.dataset.year===year)
-    cutoff.textContent=year==='1989'?'20–30 ft':'5–10 ft or less'
+    cutoff.textContent=accounts[year]
     update()
   }
   selectAccount(year)

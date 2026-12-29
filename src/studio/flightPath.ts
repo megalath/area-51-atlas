@@ -5,7 +5,8 @@ export const duration=23
 export const phases = [
   [0,'At rest'],[.45,'Lift'],[6.5,'Hover'],[8.6,'Move left'],[11.8,'Move right'],[15.2,'Return'],[17.2,'Descent'],[22.6,'Touchdown'],
 ] as const
-export type Account='1989'|'2019'
+export const accounts={'1989':'20–30 ft','2019':'5–10 ft or less','2026':'Silent lift'} as const
+export type Account=keyof typeof accounts
 export const angles={test:'Lake bed',witness:'Inside hangar',flank:'South apron'} as const
 export type Angle=keyof typeof angles
 
@@ -23,9 +24,12 @@ export function flight(seconds:number,year:Account){
     -3.26*(from(11.45,12.72)-from(13.96,15.24))
     +2.13*(from(14.91,15.87)-from(16.15,17.44)))
   const feet=height/.3048
-  const hiss=from(.08,.71)*(1-(year==='1989'?smooth(clamp((feet-20)/10,0,1)):smooth(clamp((feet-5)/5,0,1))))*Number(t<6.5)
+  // The 2026 interview describes a silent lift with a glow, without a
+  // cutoff altitude. Reuse the 2019 light timing to isolate the sound.
+  const glow=from(.08,.71)*(1-(year==='1989'?smooth(clamp((feet-20)/10,0,1)):smooth(clamp((feet-5)/5,0,1))))*Number(t<6.5)
   const phase=phases.filter(([k])=>t>=k).at(-1)![1]
-  return {feet,height,side,bank,hiss,t,phase}
+  const hiss=year==='2026'?0:glow
+  return {feet,height,side,bank,glow,hiss,t,phase}
 }
 export type Moment=ReturnType<typeof flight>
 

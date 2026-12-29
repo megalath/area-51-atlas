@@ -1,5 +1,5 @@
 import { widths } from '../diameters.ts'
-import { angles, duration, type Angle, type Account } from './flightPath.ts'
+import { angles, duration, accounts, type Angle, type Account } from './flightPath.ts'
 
 export const modes = ['Exterior','Cutaway','Exploded'] as const
 export type Mode = typeof modes[number]
@@ -52,9 +52,10 @@ export function readFlight(hash:string):FlightView{
   const [name,data,extra]=hash.slice(8).split('@')
   if(!Object.hasOwn(angles,name)||extra!==undefined)return view
   view.angle=name as Angle
-  if(data&&/^(1989|2019),\d{1,2}(\.\d{1,3})?$/.test(data)){
+  if(data&&/^\d{4},\d{1,2}(\.\d{1,3})?$/.test(data)){
     const [year,time]=data.split(',')
-    view.year=year==='1989'?'1989':'2019'
+    if(!Object.hasOwn(accounts,year))return view
+    view.year=year as Account
     if(Number(time)<=duration)view.time=Number(time)
   }
   return view

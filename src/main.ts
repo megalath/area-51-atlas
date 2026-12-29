@@ -6,7 +6,7 @@ import { Sound } from './sound'
 import { HUD } from './hud'
 import { isStop, order, sites, type Stop } from './route'
 import { $, readCatalog, saveData, toast } from './ui'
-import { bookmark, current, isGuide, sharedPanel } from './links'
+import { bookmark, current, isGuide, sharedPanel, studioLink } from './links'
 import { shareView } from './sharing'
 import { Panels, restorePreferences } from './panels'
 import { type Pose } from './space'
@@ -43,7 +43,7 @@ const tour=new Tour({
   tap:(x,y)=>{if(ruler)ruler.select(x,y);else if(!guide&&hud.focus())hud.clean()},
   action:to=>void action(to),
   active:()=>!panels.open&&!guide?.menuOpen,
-},entry().id)
+},studioLink(location.hash)?undefined:entry().id)
 const panels=new Panels(tour,sound,(id,inspect)=>void travel(id,inspect?.pose,true,inspect))
 const info=$('#tour')
 
@@ -179,8 +179,8 @@ async function useLink(){
     // Leave the panorama engine dormant until a visitor following a
     // direct link exits the scene or the reader.
     tour.id=id
-    document.title='Area 51 Atlas — '+(panel==='model'?'Sport Model':panel==='flight'?'Test Flight':panel==='research'?'Research':sites[id].title)
-    tour.preview(id)
+    document.title='Area 51 Atlas — '+(panel==='model'?'Sport Model':panel==='flight'?'Test Flight':panel==='below'?'From Below':panel==='research'?'Research':sites[id].title)
+    if(!studioLink(hash))tour.preview(id)
     await panels.show(panel,hash)
     return
   }
@@ -257,6 +257,8 @@ const loadModule:Record<string,()=>Promise<unknown>>={
   map:()=>import('./research/maps'),
   research:()=>import('./research/reader'),
   walk:()=>import('./walk'),
+  flight:()=>Promise.all([import('./studio'),import('./studio/testFlight')]),
+  below:()=>Promise.all([import('./studio'),import('./studio/below')]),
   model:()=>Promise.all([import('./studio'),import('./studio/inspect')]),
 }
 // A mouse or keyboard selection often precedes the click by a round trip.

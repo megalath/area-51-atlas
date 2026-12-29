@@ -42,8 +42,11 @@ python tools/studio/publish.py
 python tools/studio/publish.py --flight
 node tools/model.mjs
 python tools/studio/preview.py s4 --threads 4 --probes
+python tools/studio/under.py --threads 4
 npm run reflections
 ```
+
+The final command renders the dusk panorama for the moving observer below the disc. Its 4096 × 1536 crop covers the sky and the upper 45 degrees of ground. The shader reprojects the receding concrete using the same slope as the apron. The cones and disc remain live geometry.
 
 The first two commands export the inspection geometry, closed flight hull and SVG profile data. The next steps compress the geometry and capture the environment lighting for the live material shaders. The inspector and print edition read the same profile.
 

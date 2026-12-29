@@ -21,5 +21,12 @@ export function sharedPanel(hash:string){
   if(hash.startsWith('#walk/'))return 'walk'
   if(hash==='#research'||hash.startsWith('#research/'))return 'research'
   if(hash==='#model'||hash.startsWith('#model/'))return 'model'
+  if(hash==='#flight/below'||hash.startsWith('#flight/below@'))return 'below'
   if(hash==='#flight'||hash.startsWith('#flight/'))return 'flight'
+}
+/** A full-screen model owns the first frame. Panorama, walk and translucent
+ * reading panels use the opening photograph while their controls load. */
+export function studioLink(hash:string){
+  const panel=sharedPanel(hash)
+  return panel==='flight'||panel==='below'||panel==='model'
 }

@@ -17,11 +17,12 @@ function hint(path:string,as:'image'|'fetch',signal:AbortSignal){
   signal.addEventListener('abort',()=>link.remove(),{once:true})
 }
 
-export function preloadStudio(flight:boolean,signal:AbortSignal){
+export function preloadStudio(flight:boolean,signal:AbortSignal,below=false){
   discardWalk()
   if(saveData()||document.hidden)return
   hint('./model/'+(flight?'flight':'sport')+'.glb','fetch',signal)
   hint('./model/'+(flight?'outdoors':'bay')+'-specular.webp','image',signal)
+  if(below)hint('./model/dusk.webp','image',signal)
 }
 
 // Keep the first requests independent of JS parsing and GPU creation. A

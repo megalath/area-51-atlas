@@ -11,6 +11,7 @@ import {diagram,chapters} from '../src/research/plans.ts'
 import {profile} from '../src/research/profile.ts'
 import {widths,diameter} from '../src/diameters.ts'
 import {sites,numberOf} from '../src/route.ts'
+import {tourURL,chapterView} from './tour-url.mjs'
 
 const abs=p=>fileURLToPath(new URL('../'+p,import.meta.url))
 const source=name=>readFileSync(abs(name),'utf8')
@@ -36,7 +37,8 @@ function pic(id,cls=''){
   const y=plateY[id]??50
   return `<figure class="${cls} ${atlas?'atlas':''}" data-focus="${y}"><img alt="${esc(sites[id]?.title||'Reconstruction')}" src="${file(root+f,'image/webp')}"></figure>`
 }
-const locator=id=>label(`View ${numberOf(id)} &nbsp; / &nbsp; ${esc(sites[id].title)}`,'locator')
+const visit=(id,name)=>`<a class="visit" href="${esc(tourURL(id))}">${name} ↗</a>`
+const locator=(id,route=id)=>label(visit(route,route===id?`View ${numberOf(id)} &nbsp; / &nbsp; ${esc(sites[id].title)}`:'Watch test flight'),'locator')
 const isCraft=s=>s.number==='02'
 function cover(s){
   const id=isCraft(s)?'hangar':'threshold'
@@ -65,7 +67,7 @@ function contents(s){
     <div class="read-key">
     ${[primary(),reading.find(r=>r.name==='How to read the numbers')].map(r=>`<div><h3>${esc(r.name)}</h3><p>${esc(r.copy)}</p></div>`).join('')}
     </div>
-    <div class="instruction">${label('Digital edition')} <p>Choose a chapter to turn to it. Each source code links to a register entry with a link to the original publication.</p></div>`
+    <div class="instruction">${label('Digital edition')} <p>Select a chapter or source code to jump to its page. The view links marked ↗ open the walkthrough at that stop.</p></div>`
 }
 const primary=()=>reading.find(r=>r.name==='Primary and secondary material')
 
@@ -84,7 +86,7 @@ function plates(s){
     <div class="map">
       <div class="plate">${plan(id)}</div>
       <section class="poi">${label('View index','rule')}
-        ${Object.keys(c.points).map(k=>`<div><span>${numberOf(k)}</span>${esc(sites[k].title)}</div>`).join('')}
+        ${Object.keys(c.points).map(k=>`<div><span>${numberOf(k)}</span>${visit(k,esc(sites[k].title))}</div>`).join('')}
         <p>${craft?'The lower deck is shown beneath the seats. Only the envelope is drawn above the middle level. Lazar said he never saw inside the crown.':'The hillside bay is an illustrative reconstruction. This drawing describes the walkthrough and carries no real-world coordinates.'}</p>
       </section>
     </div>
@@ -95,13 +97,13 @@ function plates(s){
 }
 function subject(g,t,i){
   const shot=t.id==='flight'?'witness':t.stop
-  return `<div class="heading-line">${label('Chapter &nbsp; '+num(i+1),'kicker')}${locator(t.stop)}</div>
+  return `<div class="heading-line">${label('Chapter &nbsp; '+num(i+1),'kicker')}${locator(t.stop,chapterView(t))}</div>
     <h2>${esc(t.name)}</h2><p class="standfirst">${esc(t.lead)}</p>
     ${pic(shot,'wide')}
     <div class="table-head">${label('Feature')}${label('Basis and dimensions')}${label('Sources')}</div>
     <div class="spec-fields">${t.fields.map(f=>`
       <div class="spec-row">
-        <section><strong>${esc(f.feature)}</strong><b>${esc(f.value)}</b>${colorTag(f.origin)}</section>
+        <section><strong>${t.id==='flight'&&f.feature==='Viewpoints'?visit('flight/below@14.5,account','Walk below'):esc(f.feature)}</strong><b>${esc(f.value)}</b>${colorTag(f.origin)}</section>
         <p>${esc(f.detail)}</p>${cite(f.refs)}
       </div>`).join('')}</div>`
 }
@@ -115,12 +117,12 @@ function issues(g){
       <p>The height stays fixed at 16 ft (4.88 m). At the same height, reducing the diameter from 52 ft to 40 ft makes the upper slope steeper.</p>
     </div>`:
     `<div class="compare">${label('Reported cutoff in feet &nbsp; / &nbsp; Illustrative ranges','rule')}
-      <div class="bar"><small>1989 report</small><div><i style="margin-left:66.666%;width:33.334%"></i></div><b>20–30 ft</b></div>
-      <div class="bar"><small>2019 interview</small><div><i style="width:33.334%;background:linear-gradient(to right,#aac0c5 0% 50%,#275868 50%)"></i></div><b>≤ 5–10 ft</b></div>
-      <p>The lighter segment covers the possibility of a lower cutoff. In the player, change the date to hear how long the illustrative hiss lasts.</p>
+      <div class="bar"><small>${visit('flight/witness@1989,3.3','1989 report')}</small><div><i style="margin-left:66.666%;width:33.334%"></i></div><b>20–30 ft</b></div>
+      <div class="bar"><small>${visit('flight/witness@2019,3.3','2019 interview')}</small><div><i style="width:33.334%;background:linear-gradient(to right,#aac0c5 0% 50%,#275868 50%)"></i></div><b>≤ 5–10 ft</b></div>
+      <p>The lighter segment allows for an earlier cutoff. ${visit('flight/witness@2026,1.2','The 2026 account')} describes a glow and a silent rise.</p>
     </div>`
   return `${label('Evidence review','kicker')}<h2>Conflicting accounts</h2>
-    <p class="standfirst">${craft?'Different lengths imply different silhouettes. The same problem appears on the workbench, where the size of the base changes between accounts.':'The walkthrough uses one physical set. The flight player can switch between two descriptions of the same sound. Neither description supplies flight data.'}</p>
+    <p class="standfirst">${craft?'Different lengths imply different silhouettes. The same problem appears on the workbench, where the size of the base changes between accounts.':'The flight player compares three descriptions of the lift. No flight data is available. Even the width of individual hangar doors varies across the accounts.'}</p>
     ${compare}
     <div class="disputes">${[...debates(g),{title:limits.name,body:limits.copy,refs:limits.refs}].map(item=>`<section>
       <div><h3>${esc(item.title)}</h3>${cite(item.refs)}</div><p>${esc(item.body)}</p>

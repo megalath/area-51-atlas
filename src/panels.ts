@@ -139,15 +139,16 @@ export class Panels{
           this.close()
           this.go(station,inspect)
         },arrival)
-      }else if(key==='model'||key==='compare'||key==='flight'){
-        preloadStudio(key==='flight',signal)
+      }else if(key==='model'||key==='compare'||key==='flight'||key==='below'){
+        const flight=key==='flight'||key==='below'
+        preloadStudio(flight,signal,key==='below')
         const {layout,start}=await import('./studio')
         if(signal.aborted)return
-        root.innerHTML=layout(key==='flight',this.sound)
+        root.innerHTML=layout(flight,this.sound,key==='below')
         open()
         const id=this.tour.id
         const opening=['cylinder','lower'].includes(id)?'Exploded':['reactor','seat','cabin'].includes(id)?'Cutaway':'Exterior'
-        await start(root,key==='flight',this.sound,signal,opening,key==='compare',link)
+        await start(root,flight,this.sound,signal,opening,key==='compare',link)
       }else if(key==='map'){
         const {locations}=await import('./research/maps')
         if(!signal.aborted)locations(root,this.tour,open,signal)

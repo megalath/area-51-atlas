@@ -51,6 +51,8 @@ test('The folding panel and the active arch line up with their base cameras',()=
   }
 })
 test('Flight plates ship with a reduced version, and each acoustic space has a loop',()=>{
+  assert.deepEqual(webp('model/dusk.webp'),[4096,1536])
+  assert.ok(file('model/dusk.webp').length<700_000)
   for(const k in angles){
     for(const name of ['small','f']){
       const [w,h]=tour(k,name)

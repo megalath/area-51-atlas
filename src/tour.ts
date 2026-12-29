@@ -56,9 +56,9 @@ export class Tour {
   private inertia=0
   private snapshot?:Animation
 
-  constructor(private hooks:Hooks,first:Stop){
+  constructor(private hooks:Hooks,first?:Stop){
     // A 360° base can transfer and decode while the graphics driver starts.
-    this.requestImage(path(first,'index.webp')).catch(()=>{})
+    if(first)this.requestImage(path(first,'index.webp')).catch(()=>{})
     this.events()
     new ResizeObserver(()=>{
       const before=this.home(this.id,this.v.width,this.v.height)

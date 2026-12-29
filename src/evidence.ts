@@ -1,6 +1,6 @@
 /** Pointers to public records, attributed accounts and drawings, kept separate by origin.
  * The same entries supply the reader in the tour, the repository and the two print guides. */
-export const checked='28 December 2026'
+export const checked='29 December 2026'
 export const groups=['Records','Interviews','Drawings','Reconstructions','Context'] as const
 export type Group=typeof groups[number]
 export type Reference={
@@ -86,6 +86,10 @@ export const evidence={
     'Bob Lazar · 1991 presentation · SozAI transcript','40:25–43:51 disc, 45:03 transit, 46:40–47:38 doors, ID and bay',
     'https://sozai.app/transcript/lazar-tape-government-bible-1991/',
     'At 40:50 the transcript puts the width at 40 ft and height at 16 ft. It also gives an approximate 60° door angle, sand texture, 20,000 lb crane and 41 marking. Machine transcription includes obvious errors. We do not use it to resolve names or unclear phrases.'),
+  B97:ref('Interviews','Coast to Coast AM · UFOs and Area 51',
+    'Art Bell with Bob Lazar · 26 September 1997','Transcript · 23:25 · 34:26 · 1:10:38–1:16:26 · 1:46:11 · 2:00:02 · 2:08:11–2:13:27',
+    'https://fight.fudgie.org/search/show/ab/episode/19970926_Fri',
+    'Lazar gives 52 ft by 16 ft at 2:08:11 and a common direction for the seats at 2:08:45. He distinguishes a dark, hollow emitter from the block above it. Timings follow the archived broadcast, including breaks.'),
   TX:ref('Interviews','Archive of film interviews',
     'JFI · Project Web','Archive index · transcripts 01–06',
     jfi+'archive.htm',
@@ -126,6 +130,18 @@ export const evidence={
     'Bob Lazar & Luigi Vendittelli · 3 April 2026','16:15–17:07 · 20:47 · 26:54–27:38 · 31:10–32:08 · 1:36:52–1:37:34 · 2:26:56–2:40:08 · 2:50:43',
     pod+'2479-bob-lazar-luigi-vendittelli',
     'Wall poster, seat function, the upper ring, bench demonstration, lamps, exposure, flag orientation and the limits of the adjoining-bay view. Some details come from the filmmaker recounting his discussions. His interpretation of imagery cannot establish a site.'),
+  AA26:ref('Interviews','I Spent 48 Hours with Bob Lazar',
+    'Jesse Michels · American Alchemy · April 2026','PodcastTranscript AI · bus and corridor · radio at the test flight · view into other bays',
+    'https://podcasttranscript.ai/library/i-spent-48-hours-with-bob-lazar-the-truth-is',
+    'Lazar describes two other shapes clearly enough to identify, a translucent wall with marks that seemed to have depth and a silent rise with a glow. The automatic transcript contains errors and merges speakers.'),
+  LV26:ref('Interviews','The Basement · Reconstructing S-4',
+    'AJ Gentile with Luigi Vendittelli · May 2026','The Singju Post · Building the 3D Model · Emitters and Waveguides · lighting discussion',
+    'https://singjupost.com/the-basement-luigi-vendittelli-why-bob-lazar-skipped-congress-to-film-in-montreal-transcript/',
+    'The filmmaker discusses interviewing Lazar, making revisions, the 2-inch arch, 3-inch tube and low lights. The transcript gives two different digital model widths. This is a production account, one step removed from the witness.'),
+  LV2:ref('Context','The Basement · alternate transcript',
+    'PodcastTranscript AI · same Gentile interview','Search within the transcript for “in real size” and “52 and a half”',
+    'https://podcasttranscript.ai/library/the-basement-luigi-vendittelli-s4-the-man-who',
+    'The size passage has a false start and an ambiguous decimal. The later lighting discussion uses 52½ feet. A second transcription helps flag ambiguity but adds no new witness or measurement.'),
   SK:ref('Drawings','Sport Model Sketch',
     'Bob Lazar · United Nuclear','Public preview of the hand-drawn plan and section',
     united+'sport-model-sketch-hand-signed-by-bob-lazar-p-1454.html',

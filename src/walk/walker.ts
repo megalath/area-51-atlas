@@ -129,16 +129,29 @@ export class Walker{
     this.crouch=0
     this.bob=0
     this.pace=0
-    if(place.sit&&!at)this.sit(place.sit,0)
+    if(place.sit&&!at)this.sit(place.sit,place.sit==='seat'?2:0)
   }
   sit(seat:Seat,index=0){
     this.clear()
     this.standAt=this.point
     this.seat=seat
     this.point=seat==='seat'?{...stools[index]}:{...places[seat].find}
-    this.yaw=seat==='seat'?Math.atan2(-this.point.x,-this.point.y)/rad:places[seat].yaw
+    // The archived room view looks a few degrees toward the post. The
+    // other seats look straight ahead, to the right of the entry passage.
+    this.yaw=seat==='seat'&&index!==2?36:places[seat].yaw
     this.pitch=seat==='briefing'?-25.3:seat==='driver'?places.driver.pitch:-19.1
     this.zoom=1
+  }
+  nextSeat(){
+    if(this.seat!=='seat')return
+    const i=(stools.findIndex(p=>range(this.point,p)<.001)+1)%stools.length
+    // Stand back up beside the new seat on real walkable floor. Preserve
+    // existing chair numbers so old shared viewpoints still resolve.
+    const exit=this.plan.nearest(stools[i],1.3)
+    if(!exit)return
+    this.point=exit
+    this.sit('seat',i)
+    return i
   }
   rise(){
     if(!this.seat)return

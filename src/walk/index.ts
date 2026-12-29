@@ -303,6 +303,11 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       case 'exit-hull':stepTo('stairs');return
       case 'follow-lab':stepTo('lab');return
       case 'arch':walker.open=!walker.open;break
+      case 'next-seat':{
+        const index=walker.nextSeat()
+        if(index!==undefined)overlay.say('Seat '+(index+1)+' of 3')
+        break
+      }
       case 'stand':walker.rise();break
       case 'briefing':walker.sit('briefing');break
       case 'crouch':walker.low=!walker.low;break

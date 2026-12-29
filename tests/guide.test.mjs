@@ -74,16 +74,21 @@ test('Revolved profile closes at 52 ft. The diameter comparison keeps a constant
   assert.deepEqual(widths.map((_,i)=>diameter(i,true)),['12.19 m','15.85 m','16.08 m'])
   assert.equal(length(16,true),'4.88 m')
 })
-test('All flight viewpoints share the same continuous motion. Only sound follows a different account',()=>{
+test('All three accounts share a path. The 2026 version keeps the lift glow without a hiss',()=>{
   const first=flight(0,'1989'),last=flight(duration,'2019')
   assert.equal(first.height,0)
   assert.equal(last.height,0)
   assert.equal(last.side,0)
   assert.equal(last.bank,0)
   assert.equal(last.hiss,0)
+  assert.ok(flight(1,'2026').glow>.98)
   let difference=0,prev=first
   for(let t=0;t<=duration;t+=1/30){
     const a=flight(t,'1989'),b=flight(t,'2019')
+    const c=flight(t,'2026')
+    assert.deepEqual(c,{...b,hiss:0})
+    assert.equal(a.glow,a.hiss)
+    assert.equal(b.glow,b.hiss)
     assert.equal(a.height,b.height)
     assert.equal(a.side,b.side)
     assert.ok(Math.abs(a.height-prev.height)<.1)

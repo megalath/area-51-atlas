@@ -1,5 +1,5 @@
 {
-  "checked": "28 December 2026",
+  "checked": "29 December 2026",
   "scope": "The archive traces published claims about the site and the disc. A citation identifies where a detail came from. It cannot establish that Lazar worked at S-4 or that the craft existed.",
   "reading": [
     {
@@ -21,7 +21,19 @@
         "K89",
         "G89",
         "L91",
+        "B97",
         "J19",
+        "J26",
+        "AA26"
+      ]
+    },
+    {
+      "name": "From interview to film set",
+      "copy": "In 1997 Lazar gave a diameter of about 52 feet and said the three seats faced the same way. In a 2026 interview the director described a digital model built from later discussions. The transcript gives both 52.9 and 52½ feet. The second transcript covers the same interview. We treat the filmmaker’s dimensions and lighting notes as production references.",
+      "refs": [
+        "B97",
+        "LV26",
+        "LV2",
         "J26"
       ]
     },
@@ -219,7 +231,9 @@
                 "K21",
                 "G89",
                 "DR",
-                "DIS"
+                "DIS",
+                "B97",
+                "AA26"
               ]
             },
             {
@@ -404,12 +418,14 @@
               "origin": "Account",
               "feature": "Other silhouettes",
               "value": "Two glimpses",
-              "detail": "Descriptions of a fluted form and a thin pierced disc inspired the neighboring outlines. The number of flutes, orientation, diameter and apparent damage are speculative. The other bays remain concealed.",
+              "detail": "In 1997 Lazar described a pierced, very broad rim. In 2026 he said he could make out two other forms clearly, a fluted mold and a shape like a straw hat. Their tilt, scale and placement here are speculative.",
               "refs": [
                 "T2",
                 "K13",
+                "B97",
                 "J19",
-                "J26"
+                "J26",
+                "AA26"
               ]
             }
           ]
@@ -440,7 +456,8 @@
               "detail": "He compared the concrete passage with an old school. A dark green lower section meets a lighter green above. He also mentioned metal doors. The room order, passage length and signs are exhibit choices.",
               "refs": [
                 "T1",
-                "ENTRY"
+                "ENTRY",
+                "AA26"
               ]
             },
             {
@@ -505,7 +522,7 @@
           "id": "flight",
           "name": "The hover account",
           "stop": "papoose",
-          "lead": "Select the test flight, pause during lift and switch years. The timing, lateral distance, maximum height, shadows and sound design illustrate two accounts. There is no telemetry.",
+          "lead": "Select the test flight, pause during lift and switch years. Compare the 1989 and 2019 descriptions of the hiss with the silent rise recalled in 2026. Use Walk below to see the disc from the apron. The path and timing are illustrative.",
           "fields": [
             {
               "origin": "Account",
@@ -523,6 +540,15 @@
               "detail": "At about 43 minutes in 2019 he placed the disappearance of the hiss and glow at roughly 1.52–3.05 m, possibly lower. He recalled a hover, short lateral movements and a landing.",
               "refs": [
                 "J19"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Silent lift",
+              "value": "Glow below",
+              "detail": "In the 2026 conversation with Jesse Michels, Lazar describes the lift as silent and recalls a glow underneath. He says he could see the sky in place of the disc when standing directly beneath it. No independent observation confirms this effect.",
+              "refs": [
+                "AA26"
               ]
             },
             {
@@ -549,23 +575,25 @@
               "origin": "Design",
               "feature": "Illustration",
               "value": "23 seconds",
-              "detail": "Our model rises 9.38 m and moves about 4.35 m to either side. The selected account changes the fade over its interval. Both versions couple glow to sound for comparison. The largest tilt is 3.26° in this animation. No angle was reported.",
+              "detail": "Our model rises 9.38 m and moves about 4.35 m to either side. The earlier versions fade blue light with the hiss. The silent version borrows the 2019 light timing because no duration was given. The largest tilt of 3.26° is our choice.",
               "refs": [
                 "K13",
                 "J19",
-                "T2"
+                "T2",
+                "AA26"
               ]
             },
             {
               "origin": "Design",
               "feature": "Viewpoints",
-              "value": "Three viewpoints",
-              "detail": "The drawing looks toward the doors. JFI describes a view from inside. The south apron shows the tilt from the side. All three views share one path and clock. Only the hangar angle represents a claimed vantage point.",
+              "value": "Three angles + walk",
+              "detail": "The three cameras share a clock. The hangar view follows the account in JFI. In Walk below, we hold the hover still. We chose a 14.5 m approach and a fade between 3.21 and 0.46 m from center. Lazar gave no distances for the change.",
               "refs": [
                 "BASE",
                 "CAT",
                 "FP",
-                "T2"
+                "T2",
+                "AA26"
               ]
             }
           ]
@@ -603,8 +631,9 @@
               "origin": "Account",
               "feature": "Working diameter",
               "value": "52 ft · 15.8496 m",
-              "detail": "At 35:18 in the 2019 conversation, Lazar explains that he and Andrews compared remembered objects of known size. He calls their answer a reasonable guess. A 13-inch kit at 1:48 implies 624 inches, or 52 feet.",
+              "detail": "Lazar gives this diameter at 2:08:11 in the 1997 broadcast. At 35:18 in 2019 he credits comparisons with objects of known size made with John Andrews. A 13-inch kit at 1:48 gives 624 inches, or 52 feet.",
               "refs": [
+                "B97",
                 "J19",
                 "A90"
               ]
@@ -618,6 +647,16 @@
                 "DP",
                 "SM",
                 "COMP"
+              ]
+            },
+            {
+              "origin": "Archive",
+              "feature": "Film model",
+              "value": "Two readings",
+              "detail": "A transcript of Vendittelli’s interview gives 52.9 ft (16.124 m) while discussing software and 52½ ft (16.002 m) when discussing lighting. Decimal 52.9 differs from 52 ft 9 in. We cannot resolve the intent from the transcripts.",
+              "refs": [
+                "LV26",
+                "LV2"
               ]
             },
             {
@@ -646,9 +685,10 @@
               "origin": "Account",
               "feature": "Nominal height",
               "value": "16 ft · 4.8768 m",
-              "detail": "The 1991 transcript and JFI agree on the height without identifying its endpoints. The atlas applies it from the floor to the crown. A small projecting tip is modeled separately.",
+              "detail": "Lazar gives this overall height in 1991 and 1997. JFI agrees. No one identifies the endpoints precisely. The atlas applies it from the floor to the crown. A small tip projects above the crown.",
               "refs": [
                 "L91",
+                "B97",
                 "DP",
                 "BASE",
                 "SM"
@@ -753,6 +793,16 @@
               ]
             },
             {
+              "origin": "Archive",
+              "feature": "Work lighting",
+              "value": "Two low stands",
+              "detail": "Vendittelli describes two short tripod stands with upward-facing halogen heads. The atlas places four lamps on each stand. Their positions, color and soft fill light are exhibit choices.",
+              "refs": [
+                "J26",
+                "LV26"
+              ]
+            },
+            {
               "origin": "Design",
               "feature": "Headroom",
               "value": "About 2 m at center",
@@ -778,11 +828,21 @@
               "origin": "Design",
               "feature": "Seat positions",
               "value": "120° intervals",
-              "detail": "A public drawing pairs the three forms with three blocks. Here the seats sit about 0.99 m from the axis and face inward, with the blocks at 1.91 m. The 2026 discussion of a possible right side does not settle their heading.",
+              "detail": "Lazar described equal spacing. The engineering sketch pairs three seats with three blocks. Here their centers are about 0.99 m and 1.91 m respectively from the axis.",
               "refs": [
                 "ENG",
-                "J19",
-                "J26"
+                "J19"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Seat direction",
+              "value": "Parallel",
+              "detail": "At 2:08:45 in 1997 Lazar says all three face one direction. We point them to the right as you enter, following a possible reading of the 2026 discussion. The direction of travel remains unknown.",
+              "refs": [
+                "B97",
+                "J26",
+                "LV26"
               ]
             },
             {
@@ -827,14 +887,16 @@
               ]
             },
             {
-              "origin": "Design",
+              "origin": "Archive",
               "feature": "Central tube",
-              "value": "Floor to ceiling",
-              "detail": "A tapered support over the dome follows the drawings. It narrows toward the base and flares into the ceiling. The archive calls it a waveguide. Its profile, connection and role remain speculative.",
+              "value": "3 in · 76.2 mm",
+              "detail": "In the filmmaker’s account the tube flares over a dome set into the floor. We use his nominal diameter for the straight section. The curved contact and ceiling fillet are our interpretation of the drawings.",
               "refs": [
                 "SK",
                 "ENG",
-                "DP"
+                "DP",
+                "B97",
+                "LV26"
               ]
             },
             {
@@ -849,12 +911,23 @@
             },
             {
               "origin": "Archive",
+              "feature": "Arch thickness",
+              "value": "About 2 in · 51 mm",
+              "detail": "Vendittelli recalls Lazar describing a hollow structure about two inches thick. We model the visible curves. The section does not attempt to show what might have been inside the wall.",
+              "refs": [
+                "LV26",
+                "SK"
+              ]
+            },
+            {
+              "origin": "Archive",
               "feature": "Visible marks",
               "value": "Blue strip at right",
-              "detail": "JFI describes slanted loops, dots and a moving horizontal highlight. The marks here were generated for this exhibit. They encode no supposed language. Reduce motion to hold the highlight still.",
+              "detail": "JFI describes loops, dots and a moving highlight. Lazar later described symbols that seemed to have depth. The exhibit’s marks are original and encode no supposed language. Reduce motion holds the highlight still.",
               "refs": [
                 "WR",
-                "J19"
+                "J19",
+                "AA26"
               ]
             }
           ]
@@ -873,7 +946,8 @@
               "refs": [
                 "A90",
                 "BD",
-                "J19"
+                "J19",
+                "B97"
               ]
             },
             {
@@ -890,10 +964,11 @@
               "origin": "Account",
               "feature": "Three cylinders",
               "value": "2 × 4 ft",
-              "detail": "In tapes 2 and 5 Lazar put an amplifier at roughly 0.61 m across and 1.22 m long. JFI agrees on the diameter. We apply the size to each suspended cylinder, tilted 5° on three spokes. The tilt is inferred.",
+              "detail": "Lazar estimated each cylinder at 0.61 m across and 1.22 m long. JFI gives the same diameter. The three units hang from short supports beneath the blocks. Their 5° tilt is an illustration.",
               "refs": [
                 "T2",
                 "T5",
+                "B97",
                 "COMP",
                 "BD",
                 "ENG"
@@ -901,10 +976,31 @@
             },
             {
               "origin": "Account",
+              "feature": "Support",
+              "value": "About 12 in · 305 mm",
+              "detail": "Lazar estimated a short pipe below the floor. Vendittelli describes a tube extending into the cylinder by about a foot. These descriptions refer to different parts of the mounting. Its flexibility remains a claim.",
+              "refs": [
+                "B97",
+                "LV26"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Emitter body",
+              "value": "Dark, hollow",
+              "detail": "At 1:46:11 in 1997 Lazar describes a black cylinder with plates around its exterior. The filmmaker recalls revising a solid model to show a hollow interior. The twelve dark panels, gaps and collar profile here are inferred.",
+              "refs": [
+                "B97",
+                "LV26"
+              ]
+            },
+            {
+              "origin": "Account",
               "feature": "Terminology",
               "value": "Blocks and emitters",
-              "detail": "The older accounts sometimes call the entire lower unit an amplifier. In 2019 Lazar distinguished rectangular amplifier bodies from lower can-like emitters. The cutaway uses the latter terminology.",
+              "detail": "Lazar sometimes used “amplifier” for the hanging unit, then corrected himself to “emitter” at 1:46:44 in 1997. We follow the distinction he also made in 2019 between the dark cylinder and the low block above it.",
               "refs": [
+                "B97",
                 "J19",
                 "A90",
                 "ENG"
@@ -992,9 +1088,10 @@
   "conflicts": [
     {
       "title": "What does 52 feet mean?",
-      "body": "The 1991 presentation gives 40 ft. The tour uses the 52 ft estimate Lazar discussed in 2019. Andrews’s 13-inch kit at 1:48 implies that same width. JFI adds 9 inches.",
+      "body": "The 1991 presentation gives 40 ft. Lazar estimated 52 ft across and 16 ft high in 1997. In 2019 he explained how he arrived at 52 ft. Andrews’s 13-inch kit at 1:48 implies that width. JFI adds 9 inches.",
       "refs": [
         "L91",
+        "B97",
         "J19",
         "A90",
         "DP",
@@ -1022,10 +1119,11 @@
     },
     {
       "title": "When did the sound disappear?",
-      "body": "The 1989 report puts the cutoff at 20–30 feet. The 2019 conversation puts it at 5–10 feet or less. The flight player lets you compare them.",
+      "body": "The 1989 report puts the cutoff at 20–30 feet. In 2019 Lazar said 5–10 feet or less. In the 2026 conversation with Michels he described a silent rise with a glow. The player compares all three readings.",
       "refs": [
         "K13",
-        "J19"
+        "J19",
+        "AA26"
       ]
     }
   ],
@@ -1174,6 +1272,14 @@
       "url": "https://sozai.app/transcript/lazar-tape-government-bible-1991/",
       "use": "At 40:50 the transcript puts the width at 40 ft and height at 16 ft. It also gives an approximate 60° door angle, sand texture, 20,000 lb crane and 41 marking. Machine transcription includes obvious errors. We do not use it to resolve names or unclear phrases."
     },
+    "B97": {
+      "group": "Interviews",
+      "title": "Coast to Coast AM · UFOs and Area 51",
+      "by": "Art Bell with Bob Lazar · 26 September 1997",
+      "locator": "Transcript · 23:25 · 34:26 · 1:10:38–1:16:26 · 1:46:11 · 2:00:02 · 2:08:11–2:13:27",
+      "url": "https://fight.fudgie.org/search/show/ab/episode/19970926_Fri",
+      "use": "Lazar gives 52 ft by 16 ft at 2:08:11 and a common direction for the seats at 2:08:45. He distinguishes a dark, hollow emitter from the block above it. Timings follow the archived broadcast, including breaks."
+    },
     "TX": {
       "group": "Interviews",
       "title": "Archive of film interviews",
@@ -1253,6 +1359,30 @@
       "locator": "16:15–17:07 · 20:47 · 26:54–27:38 · 31:10–32:08 · 1:36:52–1:37:34 · 2:26:56–2:40:08 · 2:50:43",
       "url": "https://podscripts.co/podcasts/the-joe-rogan-experience/2479-bob-lazar-luigi-vendittelli",
       "use": "Wall poster, seat function, the upper ring, bench demonstration, lamps, exposure, flag orientation and the limits of the adjoining-bay view. Some details come from the filmmaker recounting his discussions. His interpretation of imagery cannot establish a site."
+    },
+    "AA26": {
+      "group": "Interviews",
+      "title": "I Spent 48 Hours with Bob Lazar",
+      "by": "Jesse Michels · American Alchemy · April 2026",
+      "locator": "PodcastTranscript AI · bus and corridor · radio at the test flight · view into other bays",
+      "url": "https://podcasttranscript.ai/library/i-spent-48-hours-with-bob-lazar-the-truth-is",
+      "use": "Lazar describes two other shapes clearly enough to identify, a translucent wall with marks that seemed to have depth and a silent rise with a glow. The automatic transcript contains errors and merges speakers."
+    },
+    "LV26": {
+      "group": "Interviews",
+      "title": "The Basement · Reconstructing S-4",
+      "by": "AJ Gentile with Luigi Vendittelli · May 2026",
+      "locator": "The Singju Post · Building the 3D Model · Emitters and Waveguides · lighting discussion",
+      "url": "https://singjupost.com/the-basement-luigi-vendittelli-why-bob-lazar-skipped-congress-to-film-in-montreal-transcript/",
+      "use": "The filmmaker discusses interviewing Lazar, making revisions, the 2-inch arch, 3-inch tube and low lights. The transcript gives two different digital model widths. This is a production account, one step removed from the witness."
+    },
+    "LV2": {
+      "group": "Context",
+      "title": "The Basement · alternate transcript",
+      "by": "PodcastTranscript AI · same Gentile interview",
+      "locator": "Search within the transcript for “in real size” and “52 and a half”",
+      "url": "https://podcasttranscript.ai/library/the-basement-luigi-vendittelli-s4-the-man-who",
+      "use": "The size passage has a false start and an ambiguous decimal. The later lighting discussion uses 52½ feet. A second transcription helps flag ambiguity but adds no new witness or measurement."
     },
     "SK": {
       "group": "Drawings",

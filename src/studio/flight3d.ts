@@ -61,7 +61,7 @@ export async function pilot(root:HTMLElement,signal:AbortSignal,backup:()=>void)
   return (frame,lens)=>{
     const {width:w,height:h}=stage
     const {focus,horizon,eye,range,alignment}=lens
-    const {bank,hiss,t}=frame
+    const {bank,glow,t}=frame
     const {x:sideX,z:sideZ,height:y}=align(frame,lens)
     const c=Math.cos(alignment),s=Math.sin(alignment)
     camera.position.set(0,eye,range)
@@ -74,7 +74,7 @@ export async function pilot(root:HTMLElement,signal:AbortSignal,backup:()=>void)
     scene.environmentRotation.y=1.92+alignment
     sunlight.position.set(-8*c+13*s,2.7,8*s+13*c)
     fill.position.set(7*c-9*s,-3,-7*s-9*c)
-    const fade=hiss*(.97+.037*Math.sin(t*36))
+    const fade=glow*(.97+.037*Math.sin(t*36))
     afterglow.position.set(sideX,y+.204,sideZ+3.66)
     blue.position.set(sideX,y-.79,sideZ+1.28)
     blue.intensity=fade*52

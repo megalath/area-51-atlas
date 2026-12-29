@@ -3,7 +3,7 @@ import { shareView } from '../sharing'
 import { citedIn, readResearch, sourceLink, sectionLink, type Reading } from './links'
 import { $, $$, icon, tool, path, available, has, thumbnail } from '../ui'
 import { X, Check, ArrowUpRight, ArrowRight, ArrowLeft, BookOpen, BookMarked, Download, Search, ChevronDown,
-  ExternalLink, PanelTopOpen, Library, Box, Ruler, FileText, MapPin, Link2, PlaneTakeoff, FileJson, Layers, Undo2 } from 'lucide'
+  ExternalLink, PanelTopOpen, Library, Box, Ruler, FileText, MapPin, Link2, PlaneTakeoff, Footprints, FileJson, Layers, Undo2 } from 'lucide'
 import { evidence, groups, keys, checked, type Key } from '../evidence'
 import { sites, numberOf, two, type Stop } from '../route'
 import { facility, craft, conflicts, meanings, type Field, type Topic, type Guide } from './specs'
@@ -135,6 +135,7 @@ function flightNotes(){
       ${t.fields.map(entry).join('')}
       <div class="guide-actions">
         <button class="white" data-act="close">${icon(Undo2,15)} Back to flight</button>
+        ${document.querySelector('.under')?'':'<button data-act="below">'+icon(Footprints,16)+' Walk below</button>'}
         ${visit('papoose')}
       </div>
     </div></div>
@@ -171,7 +172,7 @@ function leaf(g:Guide,t:Topic,n:number){
       <div class="strap mono">${g.title} · ${two(n)} / ${two(g.topics.length)}</div>
       <h3>${t.name}</h3>
       <p class="intro">${t.lead}</p>
-      <div class="guide-actions">${visit(t.stop)}${t.id==='scale'?`<button data-act="compare">${icon(Ruler,16)} Compare sizes</button>`:t.id==='flight'?`<button data-act="flight">${icon(PlaneTakeoff,16)} Test flight</button>`:g===craft?`<button data-act="model">${icon(Box,16)} 3D model</button>`:''}${copyLink(sectionLink(g,t),'section')}</div>
+      <div class="guide-actions">${visit(t.stop)}${t.id==='scale'?`<button data-act="compare">${icon(Ruler,16)} Compare sizes</button>`:t.id==='flight'?`<button data-act="flight">${icon(PlaneTakeoff,16)} Test flight</button><button data-act="below">${icon(Footprints,16)} Walk below</button>`:g===craft?`<button data-act="model">${icon(Box,16)} 3D model</button>`:''}${copyLink(sectionLink(g,t),'section')}</div>
     </div>
     <div class="reader-pad">
       ${t.id==='scale'?`<div class="profile-art">${profile('Cutaway',false)}<p>Section through the atlas model · crown height excludes the tip</p></div>`:''}

@@ -33,13 +33,16 @@ export function profile(mode:Mode,metric=false,plain=false,selection:number=base
           <path d="M-368 -182V-260Q-368 -343 -296 -346Q0 -418 296 -346Q368 -343 368 -260V-182Q375 -335 289 -339Q0 -411 -289 -339Q-375 -335 -368 -182Z" transform="translate(0 ${-spread*170})"/>
           <path d="M-351 -182H351V-171H-351Z"/>
           <g transform="translate(0 ${-spread*52})">
-            <path d="M-22 -182H22V-188H13A13 13 0 0 0 -13 -188H-22Z M-1 -202L-7 -383H7L1 -202Z" stroke="${dim}"/>
-            ${[-1,1].map(k=>`<g transform="scale(${k} 1)">
-              <path d="M76 -182Q97 -192 78 -215L80 -226H114V-241Q132 -243 119 -193L126 -182Z"/>
-              <rect x="163" y="-209" width="55" height="27" rx="7"/>
-            </g>`).join('')}
+            <path d="M-22.86 -182H22.86V-188H13A13 13 0 0 0 -13 -188H-22.86Z M-11 -197Q-3.81 -201 -3.81 -217V-342Q-4 -379 -20 -382H20Q4 -379 3.81 -342V-217Q4 -201 11 -197Z" stroke="${dim}"/>
+            ${[-85.5,85.5].map(x=>`<path transform="translate(${x})" d="M-20 -182Q-9 -192 -17 -211Q-27 -242 -21 -243Q-15 -243 -13 -230Q-11 -227 17 -228Q23 -225 15 -215Q6 -193 20 -182Z"/>`).join('')}
+            ${[-165.4,165.4].map(x=>`<rect x="${x-26}" y="-209" width="52" height="27" rx="7"/>`).join('')}
           </g>
-          ${[-191,191].map(x=>`<g transform="translate(${x} ${spread*87})"><path d="M-4 -171H4V-148H-4Z"/><rect x="-30" y="-148" width="60" height="122" rx="6"/></g>`).join('')}
+          ${[-165.4,165.4].map((x,i)=>`<g transform="translate(${x} ${spread*87})">
+            <path d="M-16 -171Q-6 -168 -6 -148H6Q6 -168 16 -171Z"/>
+            <g transform="rotate(${i?-4.3:4.3} 0 -148)">
+              <rect x="-30.48" y="-148" width="60.96" height="121.92" rx="5" fill="#252f34"/>
+              <path d="M-27 -140H27M-27 -30H27M-15 -140V-30M0 -140V-30M15 -140V-30" fill="none" stroke="#74818b" stroke-width="1.8"/>
+            </g></g>`).join('')}
         </g>
       `:''}
       ${!spread?`<path d="M-${rim} -169V67M${rim} -169V67M-${rim} 53H${rim}M0 -488H872M0 0H872M852 -488V0" stroke="${dim}" stroke-width="2.5"/>

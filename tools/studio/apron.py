@@ -193,7 +193,7 @@ def flora():
             prop(random.choice(stones),(x,y,-.31),a,height=random.uniform(.13,.56))
         else:prop(random.choice(plants),(x,y,-.27),a,height=random.uniform(.13,.51))
 
-def field(twilight=False):
+def apron_floor(cones=True):
     # Apron meets earthen access road. The lake continues unpaved.
     for i in range(7):
         for j in range(6):
@@ -206,7 +206,7 @@ def field(twilight=False):
                 box((x,y+d*2.572,z),(4.143,.026,.008),iron)
             if j in [1,4]:
                 box((x,y,-.027-i*.031),(4.18,.083,.005),road_yellow,.002)
-        if i%2==0:
+        if cones and i%2==0:
             for k in [-1,1]:
                 with group((x,k*8.13,-.029-i*.031)):cone(0,0,.916)
     # Thin, scuffed expansion joints and inspection markings.
@@ -225,8 +225,11 @@ def field(twilight=False):
     for x in [-46.49,-44.681,-40.967,-39.091]:
         box((x,-33,-.307),(.354,218,.162),tread)
     box((-23.715,-11.03,-.171),(2.88,4.58,.286),pavement)
+
+def field(twilight=False):
+    apron_floor()
+    # A scattering of stones at the foot of the grade.
     for i in range(87):
-        # A scattering of stones at the foot of the grade.
         x=random.uniform(-57,-24)
         y=random.choice([-1,1])*random.uniform(15.93,27.75)
         if -49.6<x<-36.48:continue

@@ -152,6 +152,18 @@ def tunnel(cords=True):
                 u=i*loops+j
                 faces.append((u,u+1,u+1+loops,u+loops))
         mesh(pts,faces,inside,True)
+        # Return the rolled edge of the passage to the upper skin. Without
+        # these two narrow strips, grazing rays can pass between the lining
+        # and shell and hit the back of the cabin several metres away.
+        turn=[(0,0),(-.005,.006),(-.004,.013),(.001,.017),(.01,.019),
+              (.025,.0198),(.059,.0205),(.081,.021),(.104,.013)]
+        for sign in [-1,1]:
+            band=[]
+            for x in np.linspace(MOUTH,7.761,81)[12:]:
+                y,z=list(passage(x))[13]
+                for dy,dz in turn:
+                    band.append((x,sign*(abs(y)+dy),DECK+z+dz))
+            mesh(band,quads(len(turn),len(band)//len(turn),False,sign>0),inside,True)
         # Edge of floor cut into the lower lip.
         v=[]
         for x in np.linspace(6.4,7.72,24):

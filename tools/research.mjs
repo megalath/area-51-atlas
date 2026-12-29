@@ -4,6 +4,7 @@ import { checked, evidence, keys, groups } from '../src/evidence.ts'
 import { meanings, specs, conflicts } from '../src/research/specs.ts'
 import { reading, scope } from '../src/research/method.ts'
 import { sites, order } from '../src/route.ts'
+import {tourURL,chapterView} from './tour-url.mjs'
 
 const doc=new URL('../docs/',import.meta.url)
 const out=new URL('../public/specs/',import.meta.url)
@@ -24,7 +25,7 @@ for(const s of specs){
     reading.find(r=>r.name==='How to read the numbers').copy,
   ]
   for(const t of s.topics){
-    paragraphs.push('## '+t.name,t.lead,'*Find it in the tour at '+sites[t.stop].title+'* (`#'+t.stop+'`).',
+    paragraphs.push('## '+t.name,t.lead,'['+(t.id==='flight'?'Watch the test flight':'Visit '+sites[t.stop].title)+']('+tourURL(chapterView(t))+')',
       ['| Feature | Value | Basis | Detail | References |','|---|---|---|---|---|',
         ...t.fields.map(f=>'| '+[f.feature,f.value,f.origin,f.detail,cite(f.refs)].map(safe).join(' | ')+' |')].join('\n'))
   }
@@ -36,7 +37,7 @@ const registry=['# Source audit','**Area 51 Atlas Â· '+keys.length+' entries** Â
   '## Disagreements',...conflicts.flatMap(a=>['### '+a.title,a.body+' '+cite(a.refs,true)]),
   '## Tour index',
   ['| No. | Stop | Period | Basis | References |','|---:|---|---|---|---|',
-    ...order.map((name,i)=>{const s=sites[name];return '| '+[i+1,s.title+' (`#'+name+'`)',s.era,s.source,cite(s.refs,true)].join(' | ')+' |'})].join('\n')]
+    ...order.map((name,i)=>{const s=sites[name];return '| '+[i+1,'['+s.title+']('+tourURL(name)+')',s.era,s.source,cite(s.refs,true)].join(' | ')+' |'})].join('\n')]
 for(const group of groups){
   registry.push('## '+group)
   for(const key of keys.filter(k=>evidence[k].group===group)){

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import { Plan,range,world,footing,eye,loadPlan } from '../src/walk/navigation.ts'
 import { Walker,input } from '../src/walk/walker.ts'
-import { order,places,exitDoors,landing } from '../src/walk/places.ts'
+import { order,places,exitDoors,landing,stools } from '../src/walk/places.ts'
 import { delta,view } from '../src/space.ts'
 import { tangent } from '../src/walk/lens.ts'
 import { order as tour,bearing } from '../src/route.ts'
@@ -78,6 +78,36 @@ test('All walking locations have a stable landing and a way to stand up',()=>{
     assert.equal(landing(station),station)
     assert.equal(places[station].station,station)
     assert.equal(setFor(places[station].level),arrivalSet(station))
+  }
+})
+test('All three cabin seats face one direction and can be left safely after moving or sharing',()=>{
+  const w=new Walker('seat',plans.bay)
+  w.open=w.torch=true
+  assert.deepEqual(w.point,stools[2])
+  assert.equal(w.yaw,places.seat.yaw)
+  for(const index of [0,1,2,0]){
+    assert.ok(w.actions.find(v=>v.do==='next-seat'))
+    assert.equal(w.nextSeat(),index)
+    assert.deepEqual(w.point,stools[index])
+    assert.equal(w.yaw,index===2?places.seat.yaw:36)
+    assert.ok(w.torch&&w.open)
+    const link=w.bookmark('reactor')
+    assert.ok(link.endsWith(',5,'+(index+1)))
+    const friend=new Walker('seat',plans.bay)
+    assert.ok(friend.restore('seat',link.split('@')[1]))
+    assert.ok(friend.torch&&friend.open)
+    assert.deepEqual(friend.point,w.point)
+    friend.rise()
+    assert.ok(friend.plan.free(friend.point.x,friend.point.y))
+    assert.ok(range(friend.point,stools[index])<1.31)
+    assert.equal(friend.nextSeat(),undefined)
+  }
+  w.rise()
+  assert.ok(w.plan.free(w.point.x,w.point.y))
+  for(const id of ['driver','briefing']){
+    const x=new Walker(id,plans[places[id].level])
+    assert.ok(!x.actions.some(v=>v.do==='next-seat'))
+    assert.equal(x.nextSeat(),undefined)
   }
 })
 test('Forward from the inspection riser and through the low hatch is continuous at normal and accelerated pace',()=>{

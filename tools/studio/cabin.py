@@ -11,6 +11,8 @@ A=pi/CHAMBERS
 panel=paint('Pewter recess','767f81',.67,.34)
 anodized=paint('Darkened pewter','525d61',.69,.393)
 film=paint('Polished pewter','929a9d',.83,.30)
+graphite=paint('Emitter plates','26292b',.54,.291)
+liner=paint('Emitter liner','171a1d',.29,.41)
 ink=paint('Imagined symbols','beefff',.1,.22,2.51)
 scan=paint('Arch edge','3babe9',.24,.23,2.1)
 screen=paint('Blue strip','123595',.55,.46,.96)
@@ -21,7 +23,10 @@ def reactor(demo=False):
     lathe([(.187,.051),(.176,.061),(.149,.063),(.142,.076),(.138,.081),(.117,.088)],shaft,88,caps=True)
     lathe([(.128*cos(a)+.00001,.087+.128*sin(a)) for a in np.linspace(0,pi/2,32)],film,88,caps=True)
     if not demo:
-        lathe([(.011,.209),(.018,.224),(.019,.276),(.035,.912),(.049,1.65),(.053,1.81),
+        # Vendittelli describes a 3-inch tube flaring over the dome. The
+        # contact skirt and upper fillet are our interpretation.
+        lathe([(.108,.149),(.109,.155),(.098,.166),(.081,.184),(.059,.213),(.048,.236),
+               (.041,.286),(.0381,.369),(.0381,1.598),(.043,1.73),(.053,1.81),
                (.064,1.90),(.085,1.944),(.115,1.972),(.191,1.997),(.239,2.011)],shaft,64,caps=True)
 
 def waveguides():
@@ -38,10 +43,23 @@ def waveguides():
                     cylinder_unit()
 
 def cylinder_unit():
-    # 2 ft by 4 ft, from the JFI interview tapes 2 and 5.
-    lathe([(.270,-1.2192),(.291,-1.207),(.303,-1.184),(.3048,-1.132),(.3048,-.108),(.302,-.061),(.286,-.031),(.254,-.015),(.094,.001)],inside,88,caps=True)
-    lathe([(.232,-1.222),(.209,-1.221),(.176,-1.217)],film,80,caps=True)
-    for h in [-1.195,-.04]:ring((0,0,h),.297,.005,film,n=64)
+    # Lazar, Art Bell (1997), 1:46:11 and 2:12:41. The 2 × 4 ft emitter
+    # has a dark plated exterior and a hollow bore. The plate count, reveal
+    # widths, retaining lips, tilt and exact section are exhibit choices.
+    profile=[(.006,-.033),(.232,-.033),(.261,-.043),(.276,-.061),(.280,-.091),
+             (.28,-1.188),(.277,-1.209),(.279,-1.217),(.285,-1.2192),
+             (.292,-1.2192),(.298,-1.214),(.301,-1.206),(.301,-1.183),
+             (.297,-1.176),(.297,-.077),(.302,-.066),(.302,-.043),(.294,-.029),
+             (.261,-.011),(.123,-.004),(.093,0),(.006,0)]
+    lathe(profile,liner,96,caps=True)
+    for z in (-1.186,-.051):
+        ring((0,0,z),.301,.002,anodized,n=72)
+    for i in range(12):
+        a=i*tau/12
+        lathe([(.298,-1.177),(.302,-1.175),(.3048,-1.17),(.3048,-.078),
+               (.303,-.075),(.298,-.071)],graphite,11,span=(a+.004,a+tau/12-.004))
+    # In the filmmaker's account, the support projects into the shell.
+    cyl((0,0,-.154),.037,.302,anodized,48,bevel=.005)
 
 def seat():
     # Smooth superelliptical sections produce a small single-piece seat, including its stem.
@@ -74,8 +92,11 @@ def seat():
 def furnishings():
     with group((0,0,.001),name='Reactor'):
         reactor()
+    # The backs are on the +X side of the loft. All three faces therefore
+    # point along local +Y, to the right of someone entering through +X.
+    # Common direction from the 1997 Bell interview, heading inferred.
     for a in [pi/3,pi,5*pi/3]:
-        with group((.987*cos(a),.987*sin(a),0),(0,0,a+pi),name='Seats'):
+        with group((.987*cos(a),.987*sin(a),0),(0,0,-pi/2),name='Seats'):
             seat()
     waveguides()
 

@@ -1,7 +1,7 @@
 import {
   ArrowUpRight, Box, Cuboid, Layers3, Orbit, PlaneTakeoff, Split,
   Ruler, X, Plus, Minus, RotateCcw, Tags, BookOpen, Move3d, Hand,
-  Volume2, VolumeX, ChevronRight, Play, SkipBack, Video, Link2,
+  Footprints, Volume2, VolumeX, ChevronRight, Play, SkipBack, Video, Link2,
 } from 'lucide'
 import { $, $$, icon, tool } from '../ui'
 import type { Sound } from '../sound'
@@ -9,6 +9,7 @@ import { baseline, widths, diameter, length } from '../diameters'
 import { fallback } from './plate'
 import { modes, readModel, modelLink, readFlight, type Mode, type Orbit as CameraOrbit, type ModelView } from './links'
 import { shareControl } from './share'
+import { accounts } from './flightPath'
 import './studio.css'
 
 export {modes,type Mode}
@@ -28,21 +29,22 @@ const topics=[
   {label:'Reactor',title:'A dome on a plate',action:'reactor',next:'Inspect the assembly',
     body:'This 18-inch square base follows a correction Lazar made in December 1989. A later illustrated account gives 24 inches. His claim that this device generated gravity is unsubstantiated.'},
   {label:'Emitters',title:'Three suspended cylinders',action:'lower',next:'Look below the floor',
-    body:'The interview places three movable units under the seats. In two archived interviews Lazar estimated that they measured two feet across by four feet long. Their tilt here is illustrative.'},
+    body:'Lazar described dark, hollow cylinders under the three low blocks. He estimated each at two feet across by four feet long. The tilt and number of exterior plates are our interpretation.'},
   {label:'Main deck',title:'A room with rounded edges',action:'cabin',next:'Step onto the deck',
     body:'Three small seats, three low blocks and a central post occupy the middle level. Lazar recalled a pewter finish and a curved wall that could become transparent.'},
   {label:'Upper level',title:'Contents unknown',action:'craft-guide',next:'Read the craft specification',
     body:'Lazar said he never entered this compartment. The model shows only the envelope above the cabin ceiling. There is no reliable account of what might be inside.'},
   {label:'Seats',title:'Small, low-backed seats',action:'seat',next:'Try the view from a seat',
-    body:'Three molded forms face the post. In a later interview Lazar questioned whether they were meant for sitting at all. The measurements here come from the illustrated archive.'},
+    body:'In 1997 Lazar said all three faced one direction. We interpret this as the right when entering. He later questioned whether the forms were seats at all. Walk lets you compare their sightlines.'},
 ] as const
 
-const brand=(flight:boolean,soundOn:boolean)=>`<div class="studio-heading">
-  <div class="title-block"><div class="mono">${flight?'Illustrated account':'3D reconstruction'}</div>
-  <h2 id="panel-title">${flight?'Test Flight':'Sport Model'}</h2></div>
+const brand=(flight:boolean,soundOn:boolean,below=false)=>`<div class="studio-heading">
+  <div class="title-block"><div class="mono">${below?'2026 account':flight?'Illustrated account':'3D reconstruction'}</div>
+  <h2 id="panel-title">${below?'From Below':flight?'Test Flight':'Sport Model'}</h2></div>
   <nav class="switcher glass" aria-label="Sport Model views">
     <button data-act="model" aria-label="3D model" ${flight?'':'aria-current="page"'}>${icon(Box,17)}<span>3D model</span></button>
-    <button data-act="flight" aria-label="Test flight" ${flight?'aria-current="page"':''}>${icon(PlaneTakeoff,18)}<span>Test flight</span></button>
+    <button data-act="flight" aria-label="Test flight" ${flight&&!below?'aria-current="page"':''}>${icon(PlaneTakeoff,18)}<span>Test flight</span></button>
+    ${flight?`<button data-act="below" aria-label="Walk below" ${below?'aria-current="page"':''}>${icon(Footprints,17)}<span>Walk below</span></button>`:''}
   </nav>
   <div class="studio-actions">${flight?`<button class="pill plain story" data-act="flight-notes">${icon(BookOpen,16)} Flight notes</button>
     <button data-act="audio" aria-pressed="${soundOn}" aria-label="${soundOn?'Mute sound':'Enable sound'}" class="round glass">${icon(soundOn?Volume2:VolumeX,18)}</button>`:`<button class="pill plain" data-act="board">Enter craft ${icon(ArrowUpRight,17)}</button>`}
@@ -204,12 +206,12 @@ function controls(el:HTMLElement,viewer:Inspection,signal:AbortSignal,opening:Mo
   },{signal})
 }
 
-export function layout(flight:boolean,sound:Sound){
-  return `<section class="studio ${flight?'simulation':'inspection'}" aria-labelledby="panel-title">
-    <canvas class="stage" tabindex="0" aria-label="${flight?'Illustrated test flight':'Sport Model. Drag or use arrows to orbit. One, two or three changes layers.'}"></canvas>
+export function layout(flight:boolean,sound:Sound,below=false){
+  return `<section class="studio ${flight?'simulation':'inspection'}${below?' under':''}" aria-labelledby="panel-title">
+    <canvas class="stage" tabindex="0" aria-label="${below?'View from the apron. Use W and S to walk underneath or step back.':flight?'Illustrated test flight':'Sport Model. Drag or use arrows to orbit. One, two or three changes layers.'}"></canvas>
     <div class="load3d mono" role="status">${icon(Move3d,22)}Loading ${flight?'scene':'model'}</div>
-    ${brand(flight,sound.enabled)}
-    ${flight?player():study()}
+    ${brand(flight,sound.enabled,below)}
+    ${below?'':flight?player():study()}
   </section>`
 }
 function player(){
@@ -222,10 +224,9 @@ function player(){
     <div class="panel-rail">
       <div class="mono">Hiss cutoff</div>
       <nav class="switcher glass" aria-label="Compare the accounts">
-        <button data-year="1989" aria-pressed="false">1989</button>
-        <button data-year="2019" aria-pressed="true">2019</button>
+        ${Object.keys(accounts).map(year=>`<button data-year="${year}" aria-pressed="${year==='2019'}">${year}</button>`).join('')}
       </nav>
-      <div id="cutoff">5–10 ft or less</div>
+      <div id="cutoff" aria-live="polite">${accounts[2019]}</div>
     </div>
     <button class="angle glass" data-angle="test" aria-label="Switch viewpoint">${icon(Video,16)}<span>Lake bed</span></button>
     <button class="small-notes glass" data-act="flight-notes" aria-label="Flight notes">${icon(BookOpen,17)}</button>
@@ -270,7 +271,10 @@ export async function start(el:HTMLElement,flight:boolean,sound:Sound,signal:Abo
   }
   try{
     const alive=init()
-    if(flight){
+    if(root.classList.contains('under')){
+      const {below}=await import('./below')
+      if(!alive.aborted)await below(root,sound,alive,link)
+    }else if(flight){
       const {test}=await import('./testFlight')
       if(!alive.aborted)await test(root,sound,alive,backup,link?readFlight(link):undefined)
     }else{
