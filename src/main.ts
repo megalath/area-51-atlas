@@ -5,7 +5,7 @@ import { Sound } from './sound'
 import { HUD } from './hud'
 import { isStop, order, sites, type Stop } from './route'
 import { $, readCatalog, saveData, toast } from './ui'
-import { bookmark, current, sharedPanel } from './links'
+import { bookmark, current, isGuide, sharedPanel } from './links'
 import { shareView } from './sharing'
 import { Panels, restorePreferences } from './panels'
 import { type Pose } from './space'
@@ -16,7 +16,11 @@ const firstCatalog=readCatalog()
 function entry(){
   const hash=location.hash
   if(hash.startsWith('#walk/'))return current('#'+hash.slice(6).split('@')[0])
-  return current(hash==='#guide'?'#papoose':hash)
+  if(isGuide(hash)){
+    const first=hash.slice(7).split(/[@~]/)[0]
+    return current('#'+(isStop(first)?first:'papoose'))
+  }
+  return current(hash)
 }
 let guide:Guide|undefined
 let guideEpoch=0
@@ -105,8 +109,8 @@ function closeGuide(update=true){
     nearby(tour.id)
   }
 }
-async function playGuide(autoplay:boolean){
-  if(guide)return
+async function playGuide(autoplay:boolean,link='#guide'){
+  if(guide){guide.follow(link);return}
   panels.inspection=undefined
   clearTimeout(anticipated)
   const version=++guideEpoch
@@ -114,14 +118,14 @@ async function playGuide(autoplay:boolean){
   try{
     const {Guide}=await import('./guide')
     if(version!==guideEpoch||panels.open)return
-    if(location.hash!=='#guide')history.pushState(null,'','#guide')
+    if(location.hash!==link)history.pushState(null,'',link)
     if(!hud.focus())hud.clean()
     document.body.classList.add('guiding')
     sound.duck(true)
     guide=new Guide(tour,mode=>{
       closeGuide()
       if(mode!=='exit')void action(mode)
-    },autoplay)
+    },autoplay,link)
   }catch{
     sound.duck(false)
     document.body.classList.remove('guiding')
@@ -131,7 +135,7 @@ async function playGuide(autoplay:boolean){
 }
 async function useLink(){
   const hash=location.hash
-  if(hash==='#guide'&&tour.ready){await playGuide(false);return}
+  if(isGuide(hash)&&tour.ready){await playGuide(false,hash);return}
   const panel=sharedPanel(hash)
   const {id,pose,arch}=entry()
   if(panel&&!tour.ready&&!tour.busy){
@@ -147,7 +151,7 @@ async function useLink(){
   const address=location.hash
   await travel(id,pose,false)
   if(location.hash!==address||tour.id!==id||tour.busy||panels.open)return
-  if(hash==='#guide')await playGuide(false)
+  if(isGuide(hash))await playGuide(false,hash)
   else if(panel){
     panelLink=hash
     await panels.show(panel,hash)
@@ -263,7 +267,7 @@ panels.el.addEventListener('close',()=>{
 })
 
 async function start(catalog=readCatalog()){
-  const guided=location.hash==='#guide'
+  const guided=isGuide(location.hash)
   const panel=sharedPanel(location.hash)
   // Keep the panorama controls out of the first frame of a guided link.
   if(guided){

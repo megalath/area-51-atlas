@@ -12,7 +12,7 @@ The U-2 and A-12 chapters draw on declassified records. The hillside facility, s
 - Choose **Walk** to leave the fixed viewpoints. Use WASD or tap the floor. E interacts with nearby objects. On a phone, use the thumbstick and the action buttons. Try walking up the stairs, entering the hatch and switching on the arch. Use **360° view** to inspect the nearest panorama. Reopen Walk there to return to your previous position and look in the direction you chose.
 - Choose **Sport Model** to orbit the exterior, cut away the hull or separate the decks. The ruler compares three published widths at a constant height. The flight player has three camera angles and two accounts of when the hiss stopped.
 - Choose **Research** to see the evidence, including disagreements between versions. The information button beside a location opens its notes.
-- Press **L** or use the link control to share a view. In Walk the link remembers posture, lights and position. A shared flight opens paused. The research reader can link to individual sections and references. No account is required to view a public link.
+- Press **L** or use the link control to share a view. In Walk the link remembers posture, lights and position. A shared flight or guided tour opens paused. The guide’s link button remembers the chapter, time and any manual camera adjustment. Try [the change in the arch at 1:48](https://s4-atlas-94fc7ee5.vercel.app/#guide/cabin@11.9). The research reader can link to individual sections and references. No account is required to view a public link.
 
 | Key in the panorama | Action |
 | --- | --- |

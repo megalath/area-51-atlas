@@ -20,7 +20,7 @@ function markup(){
       </button>
     </div>
     <div class="guide-exit-tools">
-      <button type="button" class="glass round" data-guide="link" aria-label="Copy guided tour link" data-tooltip="Copy tour link">${icon(Link2,19)}</button>
+      <button type="button" class="glass round" data-guide="link" aria-label="Copy guided tour link at this time" data-tooltip="Copy link from here">${icon(Link2,19)}</button>
       <button type="button" class="glass" data-guide="exit" aria-label="Exit guided tour"><span>Exit tour</span> ${icon(X,19)}</button>
     </div>
   </div>
@@ -97,10 +97,10 @@ export class Controls{
     control.ariaLabel=control.dataset.tooltip=label
     control.innerHTML=icon(shape)
   }
-  copied(){
+  copied(at:number){
     const control=this.button('link')
     control.innerHTML=icon(Check)
-    this.report('Guided tour link copied')
+    this.report(at?'Tour link copied · '+clock(at):'Guided tour link copied')
     window.setTimeout(()=>control.innerHTML=icon(Link2,19),2600)
   }
   setChapter(i:number){

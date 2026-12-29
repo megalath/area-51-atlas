@@ -15,6 +15,8 @@ export function current(hash:string):{id:Stop,pose?:Pose,arch?:true}{
 export function bookmark(id:Stop,p:Pose,arch=false){
   return '#'+id+'@'+[delta(p.yaw),p.pitch,p.zoom].map(n=>Math.round(n*100)/100).join(',')+(arch&&id==='cabin'?',arch':'')
 }
+export const isGuide=(hash:string)=>hash==='#guide'||hash.startsWith('#guide/')
+
 export function sharedPanel(hash:string){
   if(hash.startsWith('#walk/'))return 'walk'
   if(hash==='#research'||hash.startsWith('#research/'))return 'research'

@@ -5,6 +5,7 @@ import { clamp, type Pose } from '../space'
 import { reduced, saveData } from '../ui'
 import { captionAt, chapterAt, chapters, duration, starts } from './chapters'
 import { Controls } from './interface'
+import { guidedMoment,guidedTime } from './links'
 import './style.css'
 
 type Exit='exit'|'model'|'research'
@@ -37,7 +38,7 @@ export class Guide{
   private menuPlaying=false
   private completed=false
   private get visible(){return !this.life.signal.aborted}
-  constructor(private tour:Tour,private exit:(mode:Exit)=>void,autoplay=true){
+  constructor(private tour:Tour,private exit:(mode:Exit)=>void,autoplay=true,link='#guide'){
     const {root,slider}=this.ui
     const {signal}=this.life
     const voice=this.player
@@ -87,7 +88,13 @@ export class Guide{
     slider.addEventListener('keydown',e=>{
       if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','End','Home'].includes(e.key))e.stopPropagation()
     },{signal})
-    void this.go(0,autoplay)
+    this.follow(link,autoplay)
+  }
+  follow(link:string,autoplay=false){
+    this.menu(false,false)
+    const {at,pose}=guidedTime(link)
+    this.ui.intro(!autoplay&&!at&&!pose)
+    void this.go(at,autoplay,pose)
     this.ui.button('play').focus({preventScroll:true})
   }
   get menuOpen(){return !this.ui.menu.hidden}
@@ -158,10 +165,12 @@ export class Guide{
     }
   }
   private async share(){
-    const result=await shareView('#guide')
+    const at=this.completed?0:this.at
+    const moment=guidedMoment(at,this.free&&!this.completed?this.tour.pose:undefined)
+    const result=await shareView(moment)
     if(!this.visible)return
     if(result)this.ui.report(result)
-    else this.ui.copied()
+    else this.ui.copied(at)
   }
   private readOnly(){
     if(!this.visible||this.silent)return
@@ -244,7 +253,7 @@ export class Guide{
     const alternate=variantAt(this.chapter,Infinity)
     if(alternate)this.tour.prepareView(alternate)
   }
-  private async go(seconds:number,play:boolean){
+  private async go(seconds:number,play:boolean,view?:Pose){
     const stamp=++this.serial
     this.halt()
     this.changing=true
@@ -259,10 +268,15 @@ export class Guide{
     this.paint()
     const {id}=chapters[i], {pose,index}=this.target()
     this.aim=index
-    this.free=false
-    this.shown=undefined
+    this.free=!!view
     const alternate=variantAt(i,this.at-starts[i])
-    await this.tour.go(id,{pose,remember:false,immediate:true})
+    const previous=this.shown??(this.tour.arch?'arch':undefined)
+    const same=this.tour.ready&&!this.tour.busy&&this.tour.id===id&&(!previous||previous===alternate)
+    this.shown=same?previous:undefined
+    // Seeking through a chapter or opening a shared link can reuse the
+    // displayed panorama and its sharp tiles. Only the camera has changed.
+    if(same)await this.tour.look(view??pose,0)
+    else await this.tour.go(id,{pose:view??pose,remember:false,immediate:true})
     if(stamp!==this.serial)return
     if(this.tour.id!==id){
       this.changing=false
@@ -271,7 +285,7 @@ export class Guide{
       return
     }
     this.warm()
-    if(alternate){
+    if(alternate&&!this.shown){
       this.shown=alternate
       await this.tour.variant(alternate,true)
       if(stamp!==this.serial)return
