@@ -95,7 +95,7 @@ const notes:Record<Scene,Note>={
   },
   stairs:{
     title:'Where was 41?',
-    copy:'Lazar described equipment marked 41. John Andrews recorded a yellow work stand with that number. Switch to the S4 preview study and look through the dark railings for a circled 41 on the wall.',
+    copy:'Lazar described equipment marked 41. John Andrews recorded a yellow work stand with that number. The S4 preview shows a circled 41 on the wall.',
     ref:'A90',credit:'Andrews’s 1990 notes',
   },
   flag:{
@@ -110,7 +110,7 @@ const notes:Record<Scene,Note>={
   },
   lamps:{
     title:'Light from below',
-    copy:'Two short stands hold four halogen lamps each, aimed upward. Vendittelli says the filmmakers added light for some shots. Turn off our extra lights to see what reaches the walls and seats.',
+    copy:'Two short stands hold four halogen lamps each, aimed upward. Vendittelli says the filmmakers added light for some shots. We added fill light to make the seats easier to see.',
     ref:'LV26',credit:'The director on the lighting',
   },
   tube:{
@@ -586,17 +586,19 @@ export class Film{
       this.move(key==='w'?1:-1)
     }
   }
-  private caption(id:Stop,night:boolean,study?:Study,panel?:Panel){
+  private caption(id:Stop,requestedNight:boolean,study?:Study,panel?:Panel){
     const {key,el}=this
+    const hasNight=source(id,true)!==id
+    const night=requestedNight&&hasNight
     const atRing=key==='crown'&&id===ring.id
     const camera=key==='entry'&&this.atEntry==='housing',parked=key==='entry'&&this.atEntry==='parked'
     const title=camera?'The white housing':parked?'The turn past the hangars':
-      key==='first'&&night?'Just inside the shutter':key==='shutter'&&!night?'The outer opening':atRing?'As he remembered it':id===hall.id?'Through the double doors':key==='hangar'&&!night?'When the door went up':notes[key].title
+      key==='first'&&night?'Just inside the shutter':key==='shutter'&&!night?'The outer opening':atRing?'As he remembered it':id===hall.id?'Through the double doors':key==='hangar'&&hasNight&&!night?'When the door went up':notes[key].title
     const compare=key==='stairs'
     const {ref,credit,copy}=compare&&night?{
       ref:'FILM' as Key,credit:'See the S4 preview',
       copy:'Look through the dark rails. A circle surrounds 41 high on the far wall, as in the public preview. The wall placement is our estimate. Both the wall and the equipment could have carried this mark.'
-    }:key==='hangar'&&!night?{
+    }:key==='hangar'&&hasNight&&!night?{
       ref:'D24' as Key,credit:'Vendittelli · 41:41',
       copy:`Vendittelli says he showed Lazar the closed hangar first. When he opened it to daylight in a later headset session, <a href="${interview('D24',2539).href}" target="_blank" rel="noopener noreferrer">Lazar went quiet</a> and asked for a minute. Here you can switch between the two from the same spot.`
     }:key==='first'&&night?{
@@ -615,7 +617,7 @@ export class Film{
       ref:'CR26' as Key,credit:'Lazar · 1:04:35',
       copy:'Asked how closely the film’s craft matched his memory, Lazar said, “But from what I remember, that is 100%.” He recalled going over it repeatedly with Vendittelli. One detail he was unsure of was an extra bump on the black ring. We left it smooth.'
     }:key==='flag'&&!study?{
-      ...notes.flag,copy:'At the top step the rail sits between you and the sticker. Lazar recalls placing a hand beside it as he bent to enter. Select Lean in to look past the post. We estimated where he stood and how far he reached.'
+      ...notes.flag,copy:'At the top step the rail sits between you and the sticker. Lazar recalls placing a hand beside it as he bent to enter. Try the flag sightline to see how the rim blocks the view from the floor.'
     }:id===hall.id?{
       ref:'D24' as Key,credit:'Vendittelli · 1:26:32',
       copy:'The director puts two doors to the propulsion lab on the left, then a hangar entrance. The short hall on the right leads to the nurse. The briefing room comes next on that side. Try Walk to trace either route.'
@@ -647,7 +649,7 @@ export class Film{
     rim.hidden=key!=='flag'||!has('lean','atlas')
     $('[data-scene=lean]',rim).ariaPressed=String(study==='lean')
     $('[data-scene=railpost]',rim).ariaPressed=String(study!=='lean')
-    shutter.hidden=!hasShutter(key)||source(id,true)===id
+    shutter.hidden=!hasShutter(key)||!hasNight
     $('[data-scene=lowered]',shutter).ariaPressed=String(night)
     $('[data-scene=raised]',shutter).ariaPressed=String(!night)
     arch.hidden=key!=='arch'||!available('arch','f')
@@ -666,7 +668,7 @@ export class Film{
     bus.hidden=key!=='bus'
     $('[data-scene=aisle]',bus).ariaPressed=String(id===aisle.id)
     $('[data-scene=rail]',bus).ariaPressed=String(id===scenes.bus.id)
-    stairs.hidden=!compare
+    stairs.hidden=!compare||!hasNight
     cabin.hidden=key!=='lamps'||!has('tripods','atlas')
     $('[data-scene=fill]',el).ariaPressed=String(study!=='tripods')
     $('[data-scene=tripods]',el).ariaPressed=String(study==='tripods')
@@ -679,7 +681,7 @@ export class Film{
     const i=filmOrder.indexOf(key),next=filmOrder[i+1]
     const also=(ref==='LV26'||ref==='GSP26'||ref==='VR26')&&times[key]
     const light=$<HTMLButtonElement>('[data-scene=light]',el)
-    light.hidden=compare||!shutter.hidden||!rim.hidden||source(id,true)===id
+    light.hidden=compare||!shutter.hidden||!rim.hidden||!hasNight
     light.ariaLabel=light.dataset.tooltip=night?'Switch to daylight':'See after dark'
     light.innerHTML=icon(night?Sun:Moon,18)
     $<HTMLButtonElement>('[data-scene=prev]',el).disabled=i===0

@@ -99,6 +99,26 @@ async function check(name,run,{touch=false,gl=true,reduce=true,webgl=false,worke
   }finally{await browser.close()}
 }
 try{
+  await check('published-links',async({page,resources,visible})=>{
+    // Vite can serve the HTML fallback with status 200 for a missing file.
+    // Check the actual requests against the deployed set of panoramas.
+    const catalog=await (await page.request.get(url+'tour/catalog.json')).json()
+    for(const [hash,id,alternate,selector] of [
+      ['#s4','hangar','night-hangar','#scene-notes[data-scene=hangar]'],
+      ['#s4/review','hangar','night-hangar','#scene-index[open] #scene-review'],
+      ['#s4/flag','hatch','lean','#scene-notes[data-scene=flag]'],
+      ['#s4/lamps@-22,-19,1.33,tripods','cabin','tripods','#scene-notes[data-scene=lamps]'],
+    ]){
+      await page.goto('about:blank')
+      const start=resources.length
+      await page.goto(url+hash,{waitUntil:'domcontentloaded'})
+      await visible(selector)
+      await visible('#tour[data-place="'+id+'"] #viewport:not([aria-busy])')
+      const images=resources.slice(start).filter(path=>path.endsWith('/index.webp'))
+      assert.equal(images[0],'/tour/'+(catalog[alternate]?.atlas?alternate:id)+'/index.webp',hash)
+      for(const image of images)assert.ok(catalog[image.split('/')[2]]?.atlas,hash+' requested '+image)
+    }
+  })
   await check('guide',async({page,id,visit,press,click,visible,gone,find,resources,screenshot})=>{
     await visit()
     assert.ok(!resources.includes('/media/inside.mp3'))

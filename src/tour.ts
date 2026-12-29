@@ -1,14 +1,13 @@
 import { $, animate, available, ease, formats, has, arrivalCard, path, reduced, saveData, source, toast } from './ui'
 import { studies,type Study,type Panel } from './filmRoute'
 import { opening } from './cube'
-import { panoramaId } from './links'
 import { Photos,type Plate } from './photos'
 import { collapse } from './systems'
 import { type Raster, webgl } from './raster'
 import { panorama } from './panorama'
 import { acceleration,probe } from './acceleration'
 import { type Face, type Pose, type Vector, type View, type Resolution, resolution, atlasWidth, clamp, delta, faces, ray, spherical, view, visible } from './space'
-import { type Stop, initial, stepIn } from './route'
+import { type Stop, initial, isStop, stepIn } from './route'
 
 export const limit=(p:Pose):Pose=>({
   yaw:delta(p.yaw),pitch:clamp(p.pitch,-89.9,89.9),zoom:clamp(p.zoom,.73,3.7),
@@ -71,9 +70,11 @@ export class Tour {
     this.night=night
     // A 360° base can transfer and decode while the graphics driver starts.
     if(first&&!location.hash.startsWith('#research'))probe()
-    if(first){
-      const file=panoramaId(first,night)
-      this.cache.request(file,path(file,'index.webp')).catch(()=>{})
+    // The HTML already preloads the available image. Only decode a known
+    // base stop speculatively. For alternate views, go() resolves the
+    // published fallback once the catalog arrives.
+    if(first&&!night&&isStop(first)){
+      this.cache.request(first,path(first,'index.webp')).catch(()=>{})
     }
     this.events()
     new ResizeObserver(()=>{
