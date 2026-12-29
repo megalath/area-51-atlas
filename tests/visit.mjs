@@ -286,6 +286,33 @@ try{
     assert.match(await text('#ruler output'),/1\.56 m/)
     assert.ok(resources.every(file=>!file.endsWith('.glb')&&!file.endsWith('.bin')))
   },{touch:true,gl:false})
+  await check('quick-changes',async({page,visible,id,text,resources})=>{
+    // Change to another location immediately after the big front tile starts.
+    // A real (throttled) request makes the cancellation visible to Chromium.
+    const session=await page.context().newCDPSession(page)
+    await session.send('Network.enable')
+    await session.send('Network.emulateNetworkConditions',{
+      offline:false,latency:145,downloadThroughput:437500,uploadThroughput:437500,connectionType:'cellular4g',
+    })
+    const file=req=>new URL(req.url()).pathname
+    const opening=page.waitForRequest(req=>file(req)==='/tour/hangar/f.webp')
+    const dropped=page.waitForEvent('requestfailed',req=>file(req)==='/tour/hangar/f.webp')
+    await page.goto(url,{waitUntil:'domcontentloaded'})
+    await opening
+    await page.evaluate(()=>{location.hash='hatch'})
+    await id('hatch')
+    assert.match((await dropped).failure().errorText,/ABORTED/i)
+    await page.evaluate(()=>{location.hash='stairs'})
+    await id('stairs')
+    await page.evaluate(()=>{location.hash='hangar'})
+    await id('hangar')
+    await page.waitForFunction(()=>performance.getEntriesByType('resource')
+      .some(r=>new URL(r.name).pathname==='/tour/hangar/f.webp'&&r.encodedBodySize>0))
+    await visible('#markers [data-act=board]')
+    assert.ok(!(await text('.status')).includes('unavailable'))
+    assert.ok(resources.filter(item=>item==='/tour/hangar/index.webp').length===1)
+    assert.ok(!resources.some(p=>p.endsWith('.bin')||p.endsWith('z.png')))
+  })
   await check('panoramas',async({page,visit,soft,find,act,click,id,press,gone,visible,screenshot,resources})=>{
     await visit()
     assert.equal(await soft(),'webgl2')
@@ -704,6 +731,33 @@ try{
     await act('below','.flight-book')
     await visible('.under.loaded [data-b=move][aria-label=Pause]')
   },{touch:true,gl,reduce:false})
+  await check('walk-priority',async({page,visible,press,click,resources,text})=>{
+    const ready=name=>visible('.roam:not(.waiting):not(.failed) .walk-view[data-landmark="'+name+'"]')
+    const bay=req=>new URL(req.url()).pathname==='/walk/bay.bin'
+    const network=await page.context().newCDPSession(page)
+    await network.send('Network.enable')
+    await network.send('Network.emulateNetworkConditions',{
+      offline:false,latency:85,downloadThroughput:900000,uploadThroughput:500000,
+    })
+    const pending=page.waitForRequest(bay)
+    await page.goto(url+'#walk/hangar',{waitUntil:'domcontentloaded'})
+    await ready('hangar')
+    await pending
+    const aborted=page.waitForEvent('requestfailed',bay)
+    await press('m')
+    await click('[data-w=goto-lab]')
+    assert.match((await aborted).failure().errorText,/ABORTED/)
+    await ready('lab')
+    assert.doesNotMatch(await text('.walk-toast'),/Connection interrupted/)
+    const resumed=page.waitForRequest(bay)
+    await press('m')
+    await click('[data-w=goto-cabin]')
+    await ready('cabin')
+    await resumed
+    await visible('.walk-view[data-detail=full]')
+    assert.equal(resources.filter(p=>p==='/walk/bay-quick.bin').length,1)
+    assert.doesNotMatch(await text('.walk-toast'),/Connection interrupted/)
+  })
   await check('switches',async({page,visible,press,click,resources,gone,id})=>{
     const ready=name=>visible('.roam:not(.waiting):not(.failed) .walk-view[data-landmark="'+name+'"]')
     const full=()=>visible('.walk-view[data-detail=full]')

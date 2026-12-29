@@ -1,4 +1,5 @@
 import { walkAsset } from '../preload'
+import { refinement } from './refinement'
 import {
   BufferAttribute, BufferGeometry, Data3DTexture, DataTexture, FloatType, LinearFilter, LinearMipmapLinearFilter,
   Mesh, RepeatWrapping, RGBAFormat, Scene, Texture, Vector2, Vector3, Vector4, RawShaderMaterial,
@@ -84,23 +85,19 @@ async function film(signal:AbortSignal){
 }
 
 export async function common(renderer:WebGLRenderer,signal:AbortSignal){
-  async function maps(quick:boolean){
-    const suffix=quick?'-quick':''
-    const [ground,grain,tuff]=await Promise.all(['floor','grain','tuff'].map(k=>texture(k+suffix,signal,true,!quick)))
+  const names=['floor','grain','tuff']
+  function maps([ground,grain,tuff]:Texture[]){
     tuff.wrapS=tuff.wrapT=grain.wrapS=grain.wrapT=ground.wrapS=ground.wrapT=RepeatWrapping
     ground.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8)
     return {ground,grain,tuff}
   }
-  const [first,lut]=await Promise.all([maps(true),film(signal)])
-  let detailed:ReturnType<typeof maps>|undefined
-  function full(){
-    if(!detailed){
-      detailed=maps(false)
-      detailed.catch(()=>{detailed=undefined})
-    }
-    return detailed
-  }
-  return {...first,lut,full}
+  const [first,lut]=await Promise.all([
+    Promise.all(names.map(k=>texture(k+'-quick',signal,true))).then(maps),film(signal),
+  ])
+  const high=names.map(k=>refinement(signal,s=>texture(k,s,true,true)))
+  const full=()=>Promise.all(high.map(file=>file.get())).then(maps)
+  const pause=()=>high.forEach(file=>file.pause())
+  return {...first,lut,full,pause}
 }
 
 // All walking sets use this same shader and feed it different uniforms.
@@ -141,9 +138,9 @@ export async function zone(area:Area,shared:Awaited<ReturnType<typeof common>>,r
   let full:Surface[]|undefined
   const items:Mesh[]=[]
   const scene=new Scene()
-  async function collect(base?:MeshData){
-    const response=await read(area+(base?'':'-quick')+'.bin',signal,!!base)
-    const data=await decode(await response.arrayBuffer(),signal,base)
+  async function collect(base?:MeshData,life=signal){
+    const response=await read(area+(base?'':'-quick')+'.bin',life,!!base)
+    const data=await decode(await response.arrayBuffer(),life,base)
     const meshes=data.chunks.map(block=>({key:block.key,g:surface(block)}))
     return {...data,meshes}
   }
@@ -187,25 +184,25 @@ export async function zone(area:Area,shared:Awaited<ReturnType<typeof common>>,r
     for(let i=0;i<items.length;i++)items[i].geometry=next[i].g
     active=next
   }
-  let detailed=false,upgrading:Promise<void>|undefined
-  async function refine(){
-    const [fine,maps,atlas]=await Promise.all([
-      collect(first),shared.full(),texture(area+'-props',signal,true,true),
-    ])
+  const fine=refinement(signal,s=>collect(first,s))
+  const atlas=refinement(signal,s=>texture(area+'-props',s,true,true))
+  let detailed=false
+  function pause(){
+    if(detailed)return
+    fine.pause()
+    atlas.pause()
+    shared.pause()
+  }
+  async function upgrade(){
+    if(detailed)return
+    const [detail,maps,props]=await Promise.all([fine.get(),shared.full(),atlas.get()])
     signal.throwIfAborted()
-    full=fine.meshes
-    uniforms.uTex.value=atlas
+    full=detail.meshes
+    uniforms.uTex.value=props
     uniforms.uGrain.value=maps.grain
     uniforms.uFloor.value=maps.ground
     uniforms.uRock.value=maps.tuff
     detailed=true
   }
-  function upgrade(){
-    if(!upgrading){
-      upgrading=refine()
-      upgrading.catch(()=>{upgrading=undefined})
-    }
-    return upgrading
-  }
-  return {area,scene,sky,uniforms,show,clipped,motion,detail,upgrade,get detailed(){return detailed}}
+  return {area,scene,sky,uniforms,show,clipped,motion,detail,upgrade,pause,get detailed(){return detailed}}
 }

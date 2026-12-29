@@ -58,6 +58,10 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       void planFor(level)
     },185)
   }
+  function pauseDetail(){
+    clearTimeout(upgradeTimer)
+    scene?.pause()
+  }
   function improve(zone:District){
     clearTimeout(upgradeTimer)
     if(saveData()||zone.detailed||signal.aborted)return
@@ -68,7 +72,8 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
           canvas.dataset.detail='full'
           wake(true)
         }
-      },()=>{
+      },error=>{
+        if(error?.name==='AbortError')return
         // Full detail is optional. Keep the working 3D route on a weak network.
         if(!signal.aborted&&scene===zone)overlay.say('Connection interrupted · Using lighter graphics.',3200)
       })
@@ -83,7 +88,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
   }
   signal.addEventListener('abort',()=>{
     cancelAnimationFrame(frame)
-    clearTimeout(upgradeTimer)
+    pauseDetail()
     clearTimeout(hoverTimer)
     clearTimeout(veilTimer)
     releaseStage(stage,lifetime.aborted&&delivered&&!inProgress)
@@ -171,6 +176,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
   async function enter(stop:Landmark,at?:Point,yaw?:number){
     if(signal.aborted)return
     const {level}=places[stop]
+    if(scene&&scene.area!==setFor(level))pauseDetail()
     overlay.close()
     controls?.clear()
     walker?.clear()
@@ -214,6 +220,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
         inProgress=false
         overlay.loading()
         overlay.say('Couldn’t load that room. Try again.',4500)
+        improve(scene)
         wake(true)
       }else fail(error)
     }
@@ -360,7 +367,8 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     document.addEventListener('pointerlockerror',()=>overlay.say('Drag the scene to look around.'),{signal})
     document.addEventListener('visibilitychange',()=>{
       previous=0
-      if(!document.hidden){wake(true);if(scene)improve(scene)}
+      if(document.hidden)pauseDetail()
+      else{wake(true);if(scene)improve(scene)}
     },{signal})
     const observer=new ResizeObserver(()=>{
       if(!world||world.sameViewport(root.clientWidth,root.clientHeight))return

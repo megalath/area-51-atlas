@@ -1,5 +1,6 @@
-import { $, animate, available, ease, has, load, path, reduced, saveData, toast } from './ui'
+import { $, animate, available, ease, has, path, reduced, saveData, toast } from './ui'
 import { opening } from './cube'
+import { Photos } from './photos'
 import { collapse } from './systems'
 import { type Raster, webgl, software } from './raster'
 import { type Face, type Pose, type Vector, type View, clamp, delta, faces, ray, spherical, view, visible } from './space'
@@ -9,10 +10,9 @@ export const limit=(p:Pose):Pose=>({
   yaw:delta(p.yaw),pitch:clamp(p.pitch,-89.9,89.9),zoom:clamp(p.zoom,.73,3.7),
 })
 type Visit = { pose?:Pose, immediate?:boolean, remember?:boolean }
-type Size='base'|'arrival'|'detail'
-type CachedImage={image:Promise<HTMLImageElement>,size:Size,ready?:HTMLImageElement}
 type Hooks = {
   place:(id:Stop,remember:boolean)=>void,
+  prepareNearby:(id:Stop)=>void,
   render:(v:View)=>void,
   interact:()=>void,
   tap:(x:number,y:number)=>void,
@@ -40,7 +40,8 @@ export class Tour {
   private loading=new Set<Face>()
   private touched=new Set<string>()
   private warning=false
-  private cache=new Map<string,CachedImage>()
+  private cache=new Photos(()=>innerWidth<700||saveData())
+  private displayed=0
   private lightFace=false
   private enter?:Animation
   private centerTimer=0
@@ -58,7 +59,7 @@ export class Tour {
 
   constructor(private hooks:Hooks,first?:Stop){
     // A 360° base can transfer and decode while the graphics driver starts.
-    if(first)this.requestImage(path(first,'index.webp')).catch(()=>{})
+    if(first)this.cache.request(first,path(first,'index.webp')).catch(()=>{})
     this.events()
     new ResizeObserver(()=>{
       const before=this.home(this.id,this.v.width,this.v.height)
@@ -91,37 +92,23 @@ export class Tour {
     this.viewport.replaceChildren(canvas)
   }
 
+  suspendDetails(){
+    if(this.ready&&!this.busy)this.cache.focus()
+  }
   preload(id:string,priority=false){
     if(!has(id,'atlas')||saveData()||document.hidden)return
     const importance=priority?'high':'low'
-    this.requestImage(path(id,'index.webp'),importance).catch(()=>{})
-    if(priority)this.arrival(id)
-  }
-  private requestImage(url:string,priority:'low'|'high'='high',size:Size='base'){
-    let entry=this.cache.get(url)
-    if(entry)this.cache.delete(url)
-    else {
-      const image=load(url,priority)
-      const created:CachedImage={image,size}
-      entry=created
-      image.then(result=>{created.ready=result},()=>{
-        if(this.cache.get(url)===created)this.cache.delete(url)
-      })
-    }
-    this.cache.set(url,entry)
-    // Bound decoded memory by resolution. Keep the light images ready to use
-    // even when the current view is consuming several high resolution faces.
-    const compact=innerWidth<700||saveData()
-    const limit=compact?{base:7,arrival:3,detail:2}:{base:12,arrival:5,detail:3}
-    const group=[...this.cache].filter(([,item])=>item.size===size)
-    if(group.length>limit[size])this.cache.delete(group[0][0])
-    return entry.image
+    const base=this.cache.request(id,path(id,'index.webp'),importance).catch(()=>undefined)
+    if(priority)void base.then(image=>{
+      if(image&&!this.busy)this.arrival(id)
+    })
+    return base
   }
   arrival(id:string,priority:'high'|'low'='high'){
     if(!has(id,'arrival')||document.hidden||(priority==='low'&&saveData()))return
-    return this.requestImage(path(id,'arrival.webp'),priority,'arrival').catch(()=>undefined)
+    return this.cache.request(id,path(id,'arrival.webp'),priority,'arrival').catch(()=>undefined)
   }
-  private refine(first=false){
+  private refine(first=false,quickVisit=false){
     clearTimeout(this.centerTimer)
     clearTimeout(this.edgesTimer)
     this.detailLevel=0
@@ -132,11 +119,11 @@ export class Tour {
     // Let the 1,248 px face and the interface settle ahead of the big tile.
     const quick=has(this.id,'arrival')&&visible(this.v)[0]===0
     if(first&&!quick)center()
-    else this.centerTimer=window.setTimeout(center,quick?220:58)
+    else this.centerTimer=window.setTimeout(center,quickVisit?(quick?720:160):quick?280:58)
     this.edgesTimer=window.setTimeout(()=>{
       this.detailLevel=2
       this.detail()
-    },540)
+    },quickVisit?1050:620)
   }
   private detail(){
     const source=this.id
@@ -152,13 +139,13 @@ export class Tour {
       if(face==='f'&&this.lightFace&&!this.arch&&this.v.zoom<=1.12&&
         (saveData()||this.v.width*Math.min(devicePixelRatio,2)/this.v.tanX<900))continue
       this.loading.add(face)
-      this.requestImage(path(name,face+'.webp'),side===sides[0]?'high':'low','detail').then(image=>{
+      this.cache.request(name,path(name,face+'.webp'),side===sides[0]?'high':'low','detail').then(image=>{
         if(this.epoch!==epoch||this.busy||!this.hooks.active())return
         this.raster.replace({face,image})
         this.visibleTiles.add(face)
         this.request()
       }).catch(error=>{
-        if(this.epoch!==epoch)return
+        if(this.epoch!==epoch||error?.name==='AbortError')return
         console.warn("Unavailable detail",name,face,String(error),error?.stack)
         this.visibleTiles.add(face)
         if(!this.warning){
@@ -245,6 +232,7 @@ export class Tour {
     this.enter?.cancel()
     clearTimeout(this.refresh)
     const first=!this.ready
+    const quickVisit=!first&&performance.now()-this.displayed<1150
     const slide=!first&&!this.raster.cpu&&!options.immediate&&!reduced()&&!document.hidden
     this.busy=true
     this.indicate(true)
@@ -255,14 +243,20 @@ export class Tour {
     }
     try{
       if(!has(id,'atlas'))throw new Error('Missing panorama')
+      this.cache.focus(id)
       const pose=limit(options.pose||this.home(id))
       const centered=Math.abs(pose.yaw)<48&&Math.abs(pose.pitch)<45
-      const base=this.requestImage(path(id,'index.webp'))
-      const front=centered&&available(id,'f')?this.cache.get(path(id,'f.webp'))?.ready:undefined
-      const arrival=centered&&!front?this.arrival(id):undefined
+      const base=this.cache.request(id,path(id,'index.webp'))
+      const front=centered&&available(id,'f')?this.cache.ready(path(id,'f.webp')):undefined
+      // A panoramic base can be used on its own. Avoid making a cold
+      // jump compete with its own higher-resolution center photograph.
+      const upgrade=centered&&!front
+      let arrival=first&&upgrade?this.arrival(id):undefined
       const image=await base
       if(stamp!==this.token)return
+      if(!first&&upgrade)arrival=this.arrival(id)
       if(!this.raster){
+        this.hooks.prepareNearby(id)
         if(CSS.supports('transform-style','preserve-3d')&&!document.hidden){
           const look=view(pose,this.viewport.clientWidth,this.viewport.clientHeight)
           this.viewport.replaceChildren(opening(id,look,!!arrival))
@@ -289,7 +283,7 @@ export class Tour {
         this.visibleTiles.add('f')
       }else if(arrival){
         const key=path(id,'arrival.webp')
-        const cached=this.cache.get(key)?.ready
+        const cached=this.cache.ready(key)
         const apply=(image?:HTMLImageElement)=>{
           if(!image||stamp!==this.token||this.visibleTiles.has('f'))return
           this.raster.replace({face:'f',image})
@@ -304,6 +298,7 @@ export class Tour {
       }
       this.warning=false
       this.ready=true
+      this.displayed=performance.now()
       this.hooks.place(id,options.remember!==false)
       this.touched.add(id)
       // Render once and release input. The compositor animates the canvas
@@ -324,14 +319,14 @@ export class Tour {
           if(slide&&this.id===id)this.enter=this.raster.element.animate([
             {opacity:.78,transform:'scale(1.035)'},{opacity:1,transform:'none'}
           ],{duration:155,easing:'ease-out'})
-          this.refine(first)
+          this.refine(first,quickVisit)
         }
       }
     }
   }
   prepareView(kind:'arch'|'fold'){
     if(available(kind,'f')&&!saveData()&&!document.hidden)
-      this.requestImage(path(kind,'f.webp'),'low','detail').catch(()=>{})
+      this.cache.request(kind,path(kind,'f.webp'),'low','detail').catch(()=>{})
   }
   stopLook(){
     this.motion++
@@ -350,7 +345,7 @@ export class Tour {
     this.busy=true
     this.indicate(true)
     try{
-      const image=await this.requestImage(path(name,'f.webp'),'high','detail')
+      const image=await this.cache.request(name,path(name,'f.webp'),'high','detail')
       if(this.epoch!==epoch||stamp!==this.token)return
       // Avoid forcing a blocking GPU readback when WebGL itself runs on
       // the CPU. The alternate painting can be presented directly there.

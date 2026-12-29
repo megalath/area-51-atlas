@@ -33,6 +33,12 @@ const hud=new HUD()
 const sound=new Sound()
 const tour=new Tour({
   render:v=>{if(ruler)ruler.update(v);else hud.update(v)},
+  prepareNearby:id=>{
+    // Request nearby views once the first base has arrived. A slow WebGL
+    // setup can take long enough to finish the nearby stops in the background.
+    if(saveData()||document.hidden||panels.open||isGuide(location.hash))return
+    for(const key of suggestions(id))tour.preload(key)
+  },
   place:(id,push)=>{
     hud.set(id,tour.arch)
     if(push&&current(location.hash).id!==id)history.pushState(null,'','#'+id)
@@ -42,7 +48,7 @@ const tour=new Tour({
   measuring:()=>!!ruler,
   tap:(x,y)=>{if(ruler)ruler.select(x,y);else if(!guide&&hud.focus())hud.clean()},
   action:to=>void action(to),
-  active:()=>!panels.open&&!guide?.menuOpen,
+  active:()=>!panels.open&&!panels.pending&&!guide?.menuOpen,
 },studioLink(location.hash)?undefined:entry().id)
 const panels=new Panels(tour,sound,(id,inspect)=>void travel(id,inspect?.pose,true,inspect))
 const info=$('#tour')
@@ -53,8 +59,7 @@ function destination(key?:string){
   if(key==='home') return 'hangar'
   if(isStop(key)) return key
 }
-function nearby(id:Stop){
-  if(saveData()||document.hidden||panels.open||guide)return
+function suggestions(id:Stop){
   const i=order.indexOf(id)
   const {next,back,pins}=sites[id]
   const linked=pins.filter(pin=>Math.abs(pin.yaw)<52).map(pin=>destination(pin.to))
@@ -62,16 +67,31 @@ function nearby(id:Stop){
   const warm:Stop[]=[]
   for(const key of queue){
     if(!key||key===id)continue
-    tour.preload(key)
     warm.push(key)
     if(warm.length>=5)break
   }
-  // In the background, warm the front view of likely next stops. Skip
-  // speculative work while someone is exploring another part of the atlas.
-  anticipated=window.setTimeout(()=>{
-    if(id!==tour.id||document.hidden||panels.open||tour.busy)return
-    for(const key of warm.slice(0,3))tour.arrival(key,'low')
-  },800)
+  return warm
+}
+function nearby(id:Stop){
+  if(saveData()||document.hidden||panels.open||panels.pending||guide)return
+  const warm=suggestions(id)
+  // Avoid filling all of a mobile connection's request slots with guesses.
+  // At most two small panorama requests share bandwidth with this scene.
+  const current=()=>id===tour.id&&!document.hidden&&!panels.open&&!panels.pending&&!tour.busy&&!guide&&!saveData()
+  const started=performance.now()
+  let cursor=0
+  async function queueOne(){
+    while(current()&&cursor<warm.length)await tour.preload(warm[cursor++])
+  }
+  void Promise.all([queueOne(),queueOne()]).then(()=>{
+    if(!current())return
+    anticipated=window.setTimeout(async()=>{
+      for(const key of warm.slice(0,3)){
+        if(!current())return
+        await tour.arrival(key,'low')
+      }
+    },Math.max(0,800-(performance.now()-started)))
+  })
 }
 
 let panelLink=''

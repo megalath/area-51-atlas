@@ -110,6 +110,7 @@ export class Panels{
   async show(key:string,link?:string){
     const nested=this.open&&['flight-notes','craft-guide','facility-guide','more'].includes(key)
     const {root,signal}=nested?this.secondary():this.primary()
+    if(!nested)this.tour.suspendDetails()
     const open=()=>{
       if(!nested)this.displayed=this.controller
       root.className=(nested?'overlay ':'')+(key==='compare'?'model':key)

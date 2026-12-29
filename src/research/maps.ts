@@ -84,6 +84,27 @@ export function locations(root:HTMLDialogElement,tour:Tour,open:()=>void,signal:
     if(here)here.scrollIntoView({block:'nearest',behavior:'instant'})
     else rows.scrollTop=0
   }
+  let warmTimer=0,version=0
+  function visibleStops(){
+    const ticket=++version
+    clearTimeout(warmTimer)
+    warmTimer=window.setTimeout(async()=>{
+      // A phone has no hover state. Use the visible list after scrolling
+      // has stopped, requesting one small base at a time while it is open.
+      const box=rows.getBoundingClientRect()
+      if(!box.width||!box.height)return
+      const choices=$$('.station:not([aria-current])',rows).filter(row=>{
+        const rect=row.getBoundingClientRect()
+        return rect.top>=box.top-1&&rect.bottom<=box.bottom+1
+      })
+      for(const button of choices.slice(0,5)){
+        if(signal.aborted||ticket!==version||!root.open||tour.busy)break
+        await tour.preload(button.dataset.act!)
+      }
+    },190)
+  }
+  rows.addEventListener('scroll',visibleStops,{passive:true,signal})
+  signal.addEventListener('abort',()=>clearTimeout(warmTimer),{once:true})
   function select(c:Chapter){
     const ids=Object.keys(chapters[c].points) as Stop[]
     rows.innerHTML=ids.map(id=>list(tour,id)).join('')
@@ -96,11 +117,13 @@ export function locations(root:HTMLDialogElement,tour:Tour,open:()=>void,signal:
       <button data-change="${next}">Next area <b>${chapters[next].name}</b>${icon(ChevronRight,16)}</button>`
     for(const b of $$('[data-chapter]',root))b.ariaPressed=String(b.dataset.chapter===c)
     focusCurrent()
+    visibleStops()
   }
   toggle.onclick=()=>{
     const show=content.classList.toggle('plan-open')
     toggle.innerHTML=show?icon(List,16)+' Show list':icon(Map,16)+' Show plan'
     focusCurrent()
+    visibleStops()
   }
   content.addEventListener('pointerover',e=>{
     const id=(e.target as Element).closest<HTMLElement>('.dot,.station')?.dataset.act
