@@ -1,4 +1,5 @@
 #include "surface.h"
+#include "finish.h"
 
 /* Approximate log2 by a quadratic in the normalized mantissa. The display
  * transform itself comes from the same 32-cube AgX table as WebGL. */
@@ -153,7 +154,7 @@ static struct {
     const float *pose;
     int start,count,width,height,part,cursor;
 } frame;
-enum { PROJECT, SHADE, COMPOSITE, FINISHED };
+enum { PROJECT, SHADE, COMPOSITE, ANTIALIAS, FINISHED };
 
 static void beginPass(int invert){
     int w=frame.width,h=frame.height;
@@ -184,7 +185,7 @@ API(step) int step(void){
     if(frame.part==SHADE&&view.mirror){
         for(int y=first,i=first*w;y<end;y++)for(int x=0;x<w;x++,i++){
             vec3 c=shade(frame.samples+i,ray(x,y),x,y);
-            mirror[i]=V(lo(16.f,c.x),lo(16.f,c.y),lo(16.f,c.z));
+            mirror[i]=reflectionLimit(c,13.f);
         }
         if(end==h){
             blur(mirror,frame.hdr,mw,mh,1);
@@ -208,7 +209,14 @@ API(step) int step(void){
         return 1;
     }
     if(frame.part==COMPOSITE){
-        transfer(w,h,first,end,frame.output,frame.hdr);
+        // Visibility is no longer needed. Reuse its storage instead of
+        // allocating a second framebuffer on small devices.
+        transfer(w,h,first,end,(u32*)frame.samples,frame.hdr);
+        if(end==h){frame.part=ANTIALIAS;frame.cursor=0;}
+        return 1;
+    }
+    if(frame.part==ANTIALIAS){
+        antialias(w,h,first,end,(u32*)frame.samples,frame.output);
         if(end==h)frame.part=FINISHED;
     }
     return frame.part!=FINISHED;
@@ -253,6 +261,32 @@ static void motion(int w,int h){
     }
 }
 
+/* Draw beyond the window edges, then reuse the planar image over small
+ * camera motions. At rest, draw an uncached pass from the exact position. */
+static void movingMirror(int start,int count,int w,int h,const float *pose){
+    float scale=lo(.25f,root((float)MIRROR_PIXELS/(w*h)));
+    mw=(int)hi(3.f,w*scale);mh=(int)hi(3.f,h*scale);
+    if(mw*mh>MIRROR_PIXELS)return;
+    mirror=moving.image;
+    const Camera *a=&moving.basis;
+    vec3 displacement=triple(pose)-a->eye;
+    if(moving.tangent==pose[12]&&a->width==mw&&a->height==mh&&
+       dot(triple(pose+3),a->forward)>.991f&&dot(displacement,displacement)<.105f)return;
+    moving.tangent=pose[12];
+    float tangent=pose[12]*1.41f;
+    camera(mw,mh,tangent,0,pose,frame.samples);
+    moving.basis=view;
+    camera(mw,mh,tangent,1,pose,frame.samples);
+    visibility(start,count);
+    for(int y=0,i=0;y<mh;y++)for(int x=0;x<mw;x++,i++){
+        vec3 c=shade(frame.samples+i,ray(x,y),x,y);
+        mirror[i]=reflectionLimit(c,5.4f);
+    }
+    vec3 *tmp=(vec3*)frame.samples;
+    blur(mirror,tmp,mw,mh,1);
+    blur(mirror,tmp,mw,mh,2);
+}
+
 /* scratch points to the first unused aligned byte. The host grows memory
  * before the call. One pixel costs 20 bytes moving and 40 bytes at rest.
  * A zero return means invalid dimensions. A negative return needs steps. */
@@ -280,6 +314,7 @@ API(draw) int draw(u8 *scratch,int w,int h,int start,int count,int full,u32 grou
         beginPass(mirror!=0);
         return -1;
     }
+    if(pose[20]>.5f)movingMirror(start,count,w,h,pose);
     camera(w,h,pose[12],0,pose,frame.samples);
     visibility(start,count);
     motion(w,h);

@@ -14,7 +14,7 @@ export interface LiveWorld{
   rest():void
   sameViewport(width:number,height:number):boolean
   replay(zone:District,state:CameraState,w:number,h:number):'quick'|'stable'|undefined
-  resize(width:number,height:number,ratio:number,still:boolean):void
+  resize(width:number,height:number,ratio:number,still:boolean,arrival?:boolean):void
   draw(zone:District,state:CameraState):void
   ready():boolean
   sent():void

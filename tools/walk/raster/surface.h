@@ -1,5 +1,6 @@
 #pragma once
 #include "project.h"
+#include "fixtures.h"
 
 /* Texture data arrives top-to-bottom with a four-byte stride. Decode the
  * same RGB logarithmic encodings as in src/walk/shaders.ts. */
@@ -44,7 +45,7 @@ INLINE vec3 sky(vec3 d){
     if(set.area==COACH&&d.z<0.f)d-=(view.eye-V(-.619f,3.612f,2.116f))*(d.z/view.eye.z);
     vec2 uv=sphere(d);
     uv.y=lo(1.f,uv.y*.5f*set.tex[SKY].w/set.tex[SKY].h);
-    vec3 radiance=scaleTable(lookup(SKY,uv),set.sky);
+    vec3 radiance=scaleTable(bilinear(SKY,uv.x,uv.y),set.sky);
     if(set.area==COACH)radiance*=V(.64f,.65f,.68f);
     return V(lo(radiance.x,46.f),lo(radiance.y,46.f),lo(radiance.z,46.f));
 }
@@ -104,7 +105,14 @@ static vec3 reflection(vec3 p,vec3 ray,float rough,int type,float ao){
             float r=radius(p.xy-ray.xy*p.z/lo(-.0001f,ray.z));
             color=mix(color,V(.014f,.017f,.018f),(1.f-smooth(1.4f,8.4f,r))*.85f);
         }
-        color*=p.z<1.87f?.166f+.682f*smooth(2.07f,7.59f,radius(p.xy)):1.416f;
+        color*=p.z<1.87f?.166f+.682f*smooth(2.07f,7.59f,radius(p.xy)):1.357f;
+        color+=silverLights(p,ray,rough);
+    }else if(type==EMITTER&&area==BAY){
+        // The plates are dark. Model the two inspection lights as broad
+        // grazing reflections so the seams remain readable on the curve.
+        float key=sat(dot(ray,norm(V(-2.27f,-.82f,.817f)-p)));
+        float rim=sat(dot(ray,norm(V(-2.34f,1.58f,1.54f)-p)));
+        color+=sq(sq(sq(key)))*V(.592f,.362f,.168f)+sq(sq(fifth(rim)))*V(.252f,.471f,.786f);
     }else if(type==PEWTER&&area==BAY){
         int under=p.z<1.70f;
         vec3 a=norm((under?V(-2.25f,-.76f,.696f):V(-2.2f,1.68f,2.914f))-p);
@@ -134,9 +142,20 @@ static vec3 glyph(vec3 p,vec3 Vdir){
     float mark=(hash>>24)>58&&((outline<.18f)||((hash&32)&&a*a+b*b<.007f));
     return V(.024f,.117f,.711f)+mark*V(1.39f,2.63f,3.48f);
 }
-static vec3 groundMirror(int x,int y,float rough,vec3 wear){
-    float sx=(x+.5f)*mw/view.width+wear.x*.021f*mw;
-    float sy=(y+.5f)*mh/view.height+wear.z*.021f*mh;
+static vec3 groundMirror(int x,int y,float rough,vec3 wear,vec3 d){
+    float sx=(x+.5f)*mw/view.width;
+    float sy=(y+.5f)*mh/view.height;
+    if(!set.full){
+        // Exact change of view for a turn. For a short step, compensate
+        // parallax at the approximate height of the reflected airframe.
+        const Camera *a=&moving.basis;
+        d+=(view.eye-a->eye)*(-d.z/hi(1.f,view.eye.z+2.4f));
+        float f=a->focal/hi(.2f,dot(d,a->forward));
+        sx=mw*.5f+dot(d,a->right)*f;
+        sy=mh*.5f-dot(d,a->up)*f;
+    }
+    sx+=wear.x*.021f*mw;
+    sy+=wear.z*.021f*mh;
     float r=hi(1.f,mw*(rough*.044f-.0052f));
     int left=(int)clamp(sx-r,0.f,mw-1.f),right=(int)clamp(sx+r,0.f,mw-1.f);
     int top=(int)clamp(sy-r,0.f,mh-1.f)*mw,bottom=(int)clamp(sy+r,0.f,mh-1.f)*mw;
@@ -146,9 +165,26 @@ static vec3 groundMirror(int x,int y,float rough,vec3 wear){
 INLINE vec3 haze(vec3 value,vec3 dir,float range){
     if(set.area==WORK||set.area==COACH)return value;
     if(set.area==BAY){
-        vec3 cool=V(.114f,.124f,.141f);
-        float fog=lo(.41f,range*.0082f)*(1.f-set.inside);
-        if(view.eye.x< -14.f)fog*=.45f;
+        vec3 cool=V(.096f,.135f,.178f);
+        if(set.inside>.99f)return value;
+        float fog=lo(.37f,range*.0079f)*(1.f-set.inside);
+        if(view.eye.x< -14.f)return mix(value,V(.387f,.371f,.332f),fog*.44f);
+        if(set.full){
+            vec3 sun=V(-.71782f,.64633f,.25882f);
+            vec2 k=-sun.yz/sun.x;
+            vec3 origin=view.eye;
+            origin.yz+=(16.8f+origin.x)*k;
+            vec3 ray=dir;
+            ray.yz+=dir.x*k;
+            vec3 inv=1.f/(ray+.000001f);
+            vec3 a=(V(-16.8f,-11.4f,0)-origin)*inv;
+            vec3 b=(V(16.8f,11.4f,7.78f)-origin)*inv;
+            float from=hi(0.f,hi(lo(a.x,b.x),hi(lo(a.y,b.y),lo(a.z,b.z))));
+            float to=lo(range,lo(hi(a.x,b.x),lo(hi(a.y,b.y),hi(a.z,b.z))));
+            float facing=sat(dot(dir,sun));
+            float beam=hi(0.f,to-from)*(.00245f+.016f*fifth(facing)*facing);
+            value+=V(1,.76f,.49f)*beam*(1.f-set.inside);
+        }
         return mix(value,cool,fog);
     }
     return mix(value,V(.23f,.237f,.235f),lo(.35f,range*(set.area==OXCART?.0049f:.0026f)));
@@ -206,7 +242,7 @@ static vec3 shade(const Sample *sample,vec3 d,int x,int y){
             float shadow=smooth(1.77f,7.66f,radius(p.xy));
             irr*=.24f+.677f*shadow;
             ao*=.43f+.57f*shadow;
-            paint*=.674f;
+            paint*=.574f;
             if(type==EPOXY||type==STRIPE)rough=clamp(rough,.146f,.34f);
         }
         if(area==ANGEL||type==ROAD||type==PLAIN){
@@ -255,14 +291,16 @@ static vec3 shade(const Sample *sample,vec3 d,int x,int y){
     vec3 spec=V(0,0,0);
     if(rough<.82f&&type!=BLACK&&mat->power<.1f){
         if(slab&&mirror&&!view.mirror){
-            spec=groundMirror(x,y,rough,wear)*ao;
+            spec=groundMirror(x,y,rough,wear,d)*ao;
             if(area!=WORK)spec*=V(1.32f,1.056f,.878f)*(1.f+.77f*smooth(.27f,.87f,1.f-ndv));
+            if(area==BAY)spec+=groundLights(p,towards,n,rough)*ao;
         }else if(metal>.43f||(!view.mirror&&(set.full||slab||metal>.26f))){
             spec=reflection(p,2.f*ndv*n-towards,rough,type,ao);
         }
     }
     vec3 color=paint*irr*(1.f-metal*.84f)*(1.f-F*.44f)+spec*F*(1.f-rough*.42f);
     if(type==PEWTER&&area==BAY)color*=1.29f;
+    if(type==EMITTER&&area==BAY)color*=1.65f;
     if(type==HULL&&p.z<1.4f)color*=.27f+.73f*smooth(.05f,1.36f,p.z);
     if(type==BLACK)color*=.32f;
     if(type==FLAG)color=mix(color,paint*.27f,.21f);

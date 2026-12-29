@@ -171,7 +171,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     const camera=walker.camera
     const replay=!delivered&&world.replay(scene,camera,w,h)
     if(!replay){
-      world.resize(w,h,world.cpu?.53:quality,false)
+      world.resize(w,h,world.cpu?.53:quality,false,true)
       world.draw(scene,camera)
     }
     world.sent()

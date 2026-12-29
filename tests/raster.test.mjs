@@ -7,6 +7,7 @@ import {faceFor} from '../src/measure/geometry.ts'
 import {CameraMesh} from '../src/walk/cpuMesh.ts'
 import {decode} from '../src/walk/codec.ts'
 import {Walker} from '../src/walk/walker.ts'
+import {MotionBudget} from '../src/walk/resolution.ts'
 import {Plan} from '../src/walk/navigation.ts'
 
 const file=path=>readFileSync(new URL('../'+path,import.meta.url))
@@ -103,4 +104,24 @@ test('A still can be interrupted and the next real camera pose has lighting, nea
   assert.ok(changed(solid,draw(hangar,true))>.65,'Camera position changes the visible world')
   assert.ok(changed(solid,first)<.55,'The same scene remains recognizable in motion')
   assert.throws(()=>scene.draw(hangar,0,8,true),/Incomplete frame/)
+})
+test('Adaptive motion follows sustained frame cost without reducing the final image or the arrival view',()=>{
+  const budget=new MotionBudget()
+  const start=budget.pixels
+  const sizes=()=>[budget.size(1420,844,1,true),budget.size(1420,844,1,false,true)]
+  const before=sizes()
+  let t=100
+  for(const cost of [16,22,78,24,20,23])budget.sample(t+=cost,cost)
+  assert.equal(budget.pixels,start,'a single slow frame should not cost detail')
+  for(let i=0;i<24;i++)budget.sample(t+=56,54)
+  assert.ok(budget.pixels<start&&budget.pixels>=72000)
+  assert.deepEqual(sizes(),before)
+  assert.deepEqual(before[0],{w:1420,h:844})
+  for(let i=0;i<100;i++)budget.sample(t+=18,12)
+  assert.ok(budget.pixels>start)
+  const phone=budget.size(390,844,3,false)
+  assert.ok(phone.w>=330&&phone.h>750)
+  const {w,h}=budget.size(3840,2160,2,true)
+  assert.ok(w*h<1452000)
+  assert.ok(Math.abs(w/h-16/9)<.003)
 })

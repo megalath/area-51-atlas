@@ -40,7 +40,7 @@ INLINE u32 rgba(vec3 v){
 
 enum { BAY, WORK, GROOM, ANGEL, OXCART, COACH };
 enum { NORMAL, EPOXY, STRIPE, HULL, PEWTER, ATLAS, BLACK, ARCH, HONEY, STONE, LINOLEUM,
-       OTHER_ALLOY, FLAG, TABLE, PAN, PAVEMENT, ROAD, PLAIN, TARMAC };
+       OTHER_ALLOY, FLAG, TABLE, PAN, PAVEMENT, ROAD, PLAIN, TARMAC, EMITTER };
 enum { LIGHT, MAP, PROPS, CONTACT, SKY, FLOOR, GRAIN, ROCK, TEXTURES };
 enum { SET, SHELL, PASSAGE, INSIDE, OPENING, BELOW, GRID, ROOF, EXTENSION, OUTER, PARTS };
 
@@ -105,6 +105,15 @@ static vec3 *mirror;
 static int mw,mh;
 static int blockCount;
 
+// The wet-look floor only needs a small, specular image while moving.
+// Keep it outside the frame arena so a still can be interrupted safely.
+#define MIRROR_PIXELS 18000
+static struct {
+    Camera basis;
+    float tangent;
+    vec3 image[MIRROR_PIXELS];
+} moving;
+
 /* All values in the fixed-width descriptor are written in stage metres by
  * software.ts. The palette retains separate material and emission terms. */
 static void initFilm(void);
@@ -134,6 +143,7 @@ API(stage) void stage(const float *info,const u8 *film){
     }
 }
 API(texture) void texture(int slot,const u8 *pixels,int width,int height){
+    moving.tangent=0;
     set.tex[slot]=(Texture){pixels,width,height};
 }
 API(block) void block(int i,Vertex *v,Triangle *tri,int count,int faces,int key){

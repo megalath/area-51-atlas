@@ -128,6 +128,41 @@ vec3 radiance(int index,vec3 d,float rough){
   }
   return mix(band(index,q,vec2(512.,128.),128.),band(index,q,vec2(512.,192.),64.),saturate((rough-.398)/.207));
 }
+// Approximate finite-size fixture highlights with the same lobe centres
+// as the offline set and the CPU renderer.
+float lobe(vec3 delta,vec3 eye,vec3 normal,float width){
+  vec3 h=normalize(delta)+eye;
+  float d=dot(h,normal);
+  float side=max(0.,dot(h,h)-d*d);
+  float s=width*max(.002,d*d);
+  float w=s/(s+side);
+  return w*w;
+}
+vec3 groundLights(vec3 p,vec3 eye,vec3 normal,float rough){
+  if(abs(p.y)>18.6||abs(p.x)>16.78||eye.z<.004)return vec3(0.);
+  vec2 slope=eye.xy/eye.z;
+  float x=p.x-slope.x*8.11<0.?-1.:1.;
+  float nearX=p.x-slope.x*3.9<0.?-1.:1.;
+  float y=p.y-slope.y*3.9<0.?-1.:1.;
+  float cut=smoothstep(5.26,8.18,length(p.xy));
+  float a=.0014+rough*rough*.038;
+  float w=lobe(vec3(10.36*x,8.,8.11)-p,eye,normal,a);
+  w+=.32*lobe(vec3(10.36*x,-.85,8.11)-p,eye,normal,a);
+  w+=1.54*lobe(vec3(10.71*nearX,16.66*y,3.9)-p,eye,normal,a);
+  return vec3(6.84,3.21,1.24)*w*cut;
+}
+vec3 silverLights(vec3 p,vec3 r,float rough){
+  if(r.z<=.021||p.z<1.69)return vec3(0.);
+  vec2 at=p.xy+r.xy*((9.68-p.z)/r.z);
+  vec2 d=abs(at);
+  float u=min(abs(d.x-5.4),abs(d.x-13.));
+  float v=min(abs(d.y-12.5),abs(d.y-(at.y>0.?6.:6.65)));
+  vec2 outer=vec2(u,v)*vec2(.373,.637);
+  vec2 inner=vec2(d.x,min(d.y,abs(at.y+12.5)))*vec2(.373,.637);
+  float spot=min(dot(outer,outer),dot(inner,inner));
+  float spread=max(.35,rough*3.02),q=spread/(spread+spot);
+  return vec3(1.043,1.36,1.84)*(q*q*clamp(r.z*2.1,0.,1.));
+}
 vec3 reflected(vec3 q,vec3 ray,float rough,int type,float ao,vec3 irradiance){
   int index=0;
   vec3 d=ray;
@@ -180,7 +215,13 @@ vec3 reflected(vec3 q,vec3 ray,float rough,int type,float ao,vec3 irradiance){
       light=mix(light,vec3(.014,.017,.018),shade*.85);
     }
     if(q.z<1.87)light*=.166+.682*smoothstep(2.07,7.59,r);
-    else light*=1.416;
+    else light*=1.357;
+    light+=silverLights(q,ray,rough);
+  }
+  if(uSite==0&&type==19){
+    float key=saturate(dot(ray,normalize(vec3(-2.27,-.82,.817)-q)));
+    float rim=saturate(dot(ray,normalize(vec3(-2.34,1.58,1.54)-q)));
+    light+=pow(key,8.)*vec3(.592,.362,.168)+pow(rim,20.)*vec3(.252,.471,.786);
   }
   if(!uShop&&type==4){
     // The studio lights below the grid are invisible emitters in the
@@ -319,7 +360,7 @@ void main(){
       vec3 wear=texture(uFloor,P.xy*.145).rgb-.5;
       paint*=.94+wear.g*.78;
       if(uSite==0){
-        paint*=.73;
+        paint*=.604;
         irradiance*=.23+.81*smoothstep(1.82,7.66,length(P.xy));
       }
     }
@@ -338,10 +379,12 @@ void main(){
     if((metal>.26||onSlab)&&type!=6&&rough<.79){
       spec=reflected(P,reflect(-V,n),rough,type,ao,irradiance);
     }
+    if(onSlab&&uSite==0)spec+=groundLights(P,V,n,.277)*ao;
     vec3 f0=mix(vec3(.038),paint,metal);
     vec3 F=f0+(1.-rough-f0)*fifth(1.-ndv);
     vec3 col=paint*irradiance*(1.-metal*.79)+spec*F*(1.-rough*.35);
     if(type==4)col*=1.231;
+    if(type==19)col*=1.65;
     if(type==6)col*=.23;
     if(base.a>.0)col+=base.rgb*base.a;
     if(uTorch>.01){
@@ -375,7 +418,7 @@ void main(){
       float shadow=smoothstep(1.77,7.66,length(P.xy));
       irradiance*=.24+.677*shadow;
       ao*=.43+.57*shadow;
-      paint*=.674;
+      paint*=.574;
       if(type==1||type==2)rough=clamp(rough,.146,.34);
     }
     if(uSite==3||type==16||type==17){
@@ -456,15 +499,21 @@ void main(){
   if(onSlab&&!uShop&&uUseMirror){
     spec*=vec3(1.32,1.056,.878)*(1.+.77*smoothstep(.27,.87,1.-ndv));
   }
+  if(onSlab&&uSite==0&&!uReflecting)spec+=groundLights(P,V,n,rough)*ao;
   if(type==4&&!uShop){
     spec*=1.24;
     diffuse*=1.36;
   }
   vec3 col=diffuse*(1.-F*.44)+spec*F*(1.-rough*.42);
+  if(type==19)col*=1.65;
   if(!uShop&&type==3&&P.z<1.4)col*=.27+.73*smoothstep(.05,1.36,P.z);
   if(type==6)col*=.32;
   if(type==12)col=mix(col,paint*.27,.21);
   if(base.a>.0)col+=base.rgb*base.a*(uReflecting?2.864:1.);
+  if(uReflecting){
+    float peak=max(col.x,max(col.y,col.z));
+    col*=min(1.,(col.x>2.25*col.y?.89:13.)/max(.001,peak));
+  }
   if(uTorch>.0001&&!uReflecting){
     float t=saturate(-dot(V,uAim));
     float bulb=smoothstep(.905,.974,t)*.321+smoothstep(.962,.998,t)*.68;

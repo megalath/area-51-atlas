@@ -1,6 +1,7 @@
 import { walkAsset } from '../preload'
 import { backdrop,hasCharts,type Area } from './sets'
 import { refinement } from './refinement'
+import { MotionBudget } from './resolution'
 import { areas,samePose,type CameraState,type District } from './world'
 import type { LiveWorld } from './renderer'
 import Renderer from './worker?worker&inline'
@@ -24,7 +25,7 @@ async function common(signal:AbortSignal){
 }
 
 interface Room extends District{id:number}
-type View={id:number,state:CameraState,still:boolean,detailed:boolean,w:number,h:number,token:number}
+type View={id:number,state:CameraState,still:boolean,detailed:boolean,arrival:boolean,w:number,h:number,token:number}
 type Build={finish:()=>void,fail:(e:unknown)=>void}
 
 export async function prepare(canvas:HTMLCanvasElement,module:WebAssembly.Module,signal:AbortSignal,loss:()=>void):Promise<LiveWorld>{
@@ -35,6 +36,8 @@ export async function prepare(canvas:HTMLCanvasElement,module:WebAssembly.Module
   let counter=0
   let current:View|undefined,shown:View|undefined,pending:View|undefined
   let viewport='',w=1,h=1,still=false
+  const budget=new MotionBudget()
+  let began=0,arrival=false
   const context=canvas.getContext('2d',{alpha:false})!
   const send=(message:Command)=>worker.postMessage(message)
   // Keep one in-flight image and at most one newer camera pose. A turn
@@ -43,6 +46,7 @@ export async function prepare(canvas:HTMLCanvasElement,module:WebAssembly.Module
     current=view
     pending=undefined
     const {w,h,id,token,state,still}=view
+    began=performance.now()
     send({action:'draw',w,h,id,token,state,still})
   }
   signal.addEventListener('abort',()=>{
@@ -66,6 +70,11 @@ export async function prepare(canvas:HTMLCanvasElement,module:WebAssembly.Module
       if(canvas.width!==w)canvas.width=w
       if(canvas.height!==h)canvas.height=h
       context.putImageData(new ImageData(data.pixels,w,h),0,0)
+      if(current.still||current.arrival)budget.reset()
+      else{
+        const now=performance.now()
+        budget.sample(now,now-began)
+      }
       canvas.dataset.frame=current.still?'still':'motion'
       shown=current
       current=undefined
@@ -159,18 +168,17 @@ export async function prepare(canvas:HTMLCanvasElement,module:WebAssembly.Module
       if(!shown||shown.id!==(zone as Room).id||!sameViewport(width,height)||!samePose(shown.state,state))return
       return shown.still&&shown.detailed===zone.detailed?'stable':'quick'
     },
-    resize(width,height,ratio,stable){
+    resize(width,height,_ratio,stable,first=false){
       viewport=size(width,height)
       still=stable
-      const cap=still?1_450_000:212_000
-      const scale=Math.min((still?Math.min(2,devicePixelRatio):1)*ratio,Math.sqrt(cap/Math.max(1,width*height)))
-      w=Math.max(16,Math.round(width*scale))
-      h=Math.max(16,Math.round(height*scale))
+      arrival=first
+      const resolution=budget.size(width,height,devicePixelRatio,stable,first)
+      w=resolution.w;h=resolution.h
     },
     draw(zone,state){
       if(signal.aborted)return
       const id=(zone as Room).id,token=++counter
-      const next={w,h,still,token,id,state,detailed:zone.detailed}
+      const next={w,h,still,arrival,token,id,state,detailed:zone.detailed}
       if(current&&!current.still&&current.id===id)pending=next
       else run(next)
     },
