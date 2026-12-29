@@ -111,4 +111,4 @@ npm run test:browser
 npm run test:headset
 ```
 
-The print and reflection stages need Chromium. The site and PDF guides pull from the same evidence files. The web release needs only the contents of `dist/`. Exclude intermediate renders, the Python environment, development sources, test screenshots and cached third-party inputs. For subsequent deployments, check the [release instructions](../README.md#check-a-change) against a clean browser profile.
+The print and reflection stages need Chromium. The site and PDF guides pull from the same evidence files. The web release needs only the contents of `dist/`. Exclude intermediate renders, the Python environment, development sources, test screenshots and cached third-party inputs. For subsequent deployments, check the [instructions for testing a running site](../CONTRIBUTING.md#test-a-running-site) against a clean browser profile.
