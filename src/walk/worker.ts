@@ -5,7 +5,7 @@ import { decode,type MeshData } from './codec'
 import type { Area } from './sets'
 import type { CameraState } from './world'
 
-export type Maps=Partial<Record<typeof surfaces[number],Blob>>
+export type Maps=Partial<Record<typeof surfaces[number],Blob|MapPixels>>
 type Load={id:number,token:number,area:Area,bytes:Blob,maps:Maps}
 type Render={action:'draw',id:number,token:number,state:CameraState,w:number,h:number,still:boolean}
 export type Command=
@@ -31,7 +31,8 @@ function fail(token:number,error:unknown){
   send({result:'error',token,error:error instanceof Error?error.message:'Unable to draw this view'})
 }
 
-async function map(blob:Blob,signal:AbortSignal):Promise<MapPixels>{
+async function map(blob:Blob|MapPixels,signal:AbortSignal):Promise<MapPixels>{
+  if(!(blob instanceof Blob))return blob
   const image=await createImageBitmap(blob,{colorSpaceConversion:'none'})
   try{
     signal.throwIfAborted()

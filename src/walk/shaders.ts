@@ -1,6 +1,6 @@
 import {back,across,deckLayout,entryAngle} from '../deck'
 
-const panel=deckLayout.symbols
+const panel=deckLayout.symbols, field=deckLayout.field
 
 /** Static bounced light is interpolated in linear space. Reflection probes use
  * a logarithmic transfer curve and four prefiltered blur levels. */
@@ -12,8 +12,22 @@ const float PI=3.14159265359;
 vec3 decodeLight(vec3 color){
   return max(vec3(0.),exp2(color*14.-8.)-.00390625);
 }
+#ifdef XR_DIRECT
+uniform sampler3D uFilm;
+uniform vec3 uGrade;
+uniform float uRoom;
+#endif
 vec3 encodeFrame(vec3 c){
-  #if ENCODED == 1
+  #ifdef XR_DIRECT
+    // One display transform per eye, without the intermediate reflection,
+    // mip chain, bloom, screen-space grain and sharpening passes.
+    vec3 p=clamp((log2(max(c*uGrade,vec3(0.))+.0009765625)+10.)/16.,0.,1.);
+    vec3 high=texture(uFilm,p*(31./32.)+(.5/32.)).rgb;
+    float y=dot(high,vec3(.24,.65,.11));
+    high+=.123*(high-y);
+    high+=sin(y*PI)*mix(vec3(-.027,.004,.014),vec3(-.014,.005,.016),uRoom);
+    return high+max(1.-y*1.83,0.)*vec3(.014,.023,.031);
+  #elif ENCODED == 1
     return pow(clamp(c*.0625,0.,1.),vec3(.37));
   #else
     return max(c,vec3(0.));
@@ -88,6 +102,7 @@ uniform vec2 uViewport;
 uniform vec4 uBounds;
 uniform vec2 uAtlas;
 uniform bool uShop;
+uniform bool uEvening;
 // See scenes in sets.ts. The other four environments have three local probes.
 uniform int uSite;
 uniform vec3 uProbe[7];
@@ -96,6 +111,7 @@ uniform vec3 uAim;
 uniform bool uReflecting;
 uniform bool uUseMirror;
 uniform float uScreen;
+uniform float uInk;
 uniform float uTorch;
 uniform float uInDeck;
 const vec2 entry=vec2(${back.join(',')});
@@ -138,6 +154,9 @@ float lobe(vec3 delta,vec3 eye,vec3 normal,float width){
   float w=s/(s+side);
   return w*w;
 }
+vec2 pendant(vec2 p){
+  return floor((p-vec2(0.,.407))/vec2(4.79,5.07)+.5)*vec2(4.79,5.07)+vec2(0.,.407);
+}
 vec3 groundLights(vec3 p,vec3 eye,vec3 normal,float rough){
   if(abs(p.y)>18.6||abs(p.x)>16.78||eye.z<.004)return vec3(0.);
   vec2 slope=eye.xy/eye.z;
@@ -149,10 +168,21 @@ vec3 groundLights(vec3 p,vec3 eye,vec3 normal,float rough){
   float w=lobe(vec3(10.36*x,8.,8.11)-p,eye,normal,a);
   w+=.32*lobe(vec3(10.36*x,-.85,8.11)-p,eye,normal,a);
   w+=1.54*lobe(vec3(10.71*nearX,16.66*y,3.9)-p,eye,normal,a);
+  if(uEvening){
+    vec2 at=pendant(p.xy-slope*9.08);
+    float lamp=abs(at.x)<14.8&&abs(at.y)<16.?lobe(vec3(at,9.08)-p,eye,normal,a*.63):0.;
+    return (vec3(2.81,1.23,.39)*w+vec3(1.47,1.24,.92)*lamp)*cut;
+  }
   return vec3(6.84,3.21,1.24)*w*cut;
 }
 vec3 silverLights(vec3 p,vec3 r,float rough){
   if(r.z<=.021||p.z<1.69)return vec3(0.);
+  if(uEvening){
+    vec2 at=p.xy+r.xy*((9.08-p.z)/r.z),lamp=pendant(at);
+    if(abs(lamp.x)>14.8||abs(lamp.y)>16.)return vec3(0.);
+    float spread=max(.065,rough*rough*4.6),q=spread/(spread+dot(at-lamp,at-lamp));
+    return vec3(.81,.72,.64)*(q*q*clamp(r.z*2.,0.,1.));
+  }
   vec2 at=p.xy+r.xy*((9.68-p.z)/r.z);
   vec2 d=abs(at);
   float u=min(abs(d.x-5.4),abs(d.x-13.));
@@ -187,9 +217,11 @@ vec3 reflected(vec3 q,vec3 ray,float rough,int type,float ao,vec3 irradiance){
     return result*mix(.27,1.,ao);
   }
   if(uShop){
-    index=q.x<20.8?1:q.y>1.?2:0;
-    vec3 lo=index==0?vec3(20.7,-10.42,0.):index==1?vec3(16.89,-18.,0.):vec3(20.71,1.,0.);
-    vec3 hi=index==0?vec3(28.7,-1.,3.11):index==1?vec3(20.71,18.,3.11):vec3(28.7,11.,3.11);
+    index=q.x<16.84?0:q.x<20.8?1:q.y>0.?2:3;
+    vec3 lo=index==0?vec3(7.89,-9.32,0.):index==1?vec3(16.89,-18.,0.):
+            index==2?vec3(20.71,2.84,0.):vec3(23.16,-8.37,0.);
+    vec3 hi=index==0?vec3(16.82,-1.57,3.11):index==1?vec3(20.71,29.62,3.11):
+            index==2?vec3(25.11,7.29,3.11):vec3(28.69,-3.83,3.11);
     d=projectBox(q,ray,lo,hi,uProbe[index]);
   }else if(type==4||type==7||type==8||(length(q.xy)<3.83&&q.z<3.82&&type!=3&&type!=6&&q.z>.08)){
     index=q.z<1.701?4:1;
@@ -256,6 +288,7 @@ vec3 haze(vec3 c,vec3 eye,vec3 d,float range){
     return mix(c,air,1.-exp(-max(0.,range-(uSite==5?5.:6.))*(uSite==4?.0039:.00285)));
   }
   if(uShop)return c+min(12.,range)*vec3(.00022,.00034,.0004);
+  if(uEvening)return mix(c,vec3(.012,.018,.028),min(.37,range*.0079)*.84*(1.-uInDeck));
   if(uInDeck<.013&&P.x<-17.11){
     float t=1.-exp(-clamp(range-17.,0.,100.)*.0047);
     c=mix(c,vec3(.417,.381,.32),t);
@@ -283,6 +316,28 @@ vec3 glossyGround(vec3 n,vec3 incident,float rough){
   vec3 d=frame(textureLod(uMirror,p+ramp,bias+.48).rgb);
   vec3 e=frame(textureLod(uMirror,p-ramp,bias+.48).rgb);
   return a*.274+b*.235+c*.235+d*.128+e*.128;
+}
+// Same original signs and row directions as markings.ts.
+float strokeDistance(vec2 p,vec2 a,vec2 b){
+  return length(p-clamp(p,a,b));
+}
+float tiltedMarks(vec2 coords){
+  vec2 uv=coords*vec2(3.,8.);
+  vec2 cell=fract(uv)-.5;
+  vec2 id=floor(uv);
+  float n=mod(id.x*3.+id.y*7.+id.x*id.y*3.,13.);
+  cell.x+=cell.y*(1.-2.*mod(id.y,2.))*uInk;
+  float d=mod(n,3.)<.5?
+    min(strokeDistance(cell,vec2(-.24,-.11),vec2(-.24,.2)),strokeDistance(cell,vec2(-.24,.2),vec2(.04,.2))):
+    abs(length(cell-vec2(-.09,.06))-.15);
+  if(mod(n,2.)>.5){
+    d=min(d,strokeDistance(cell,vec2(-.18,-.24),vec2(.16,-.24)));
+    d=min(d,strokeDistance(cell,vec2(.16,-.24),vec2(.16,-.14)));
+  }else d=min(d,strokeDistance(cell,vec2(.18,-.24),vec2(.18,.26)));
+  if(n>4.)d=min(d,length(cell-vec2(.21,.12))-.011);
+  if(n==2.||n==7.)d=min(d,strokeDistance(cell,vec2(-.09,-.22),vec2(-.09,-.09)));
+  float edge=clamp(fwidth(uv.x)*.41,.012,.094);
+  return n>10.||any(greaterThan(abs(coords-.5),vec2(.5)))?0.:1.-smoothstep(.039-edge,.039+edge,d);
 }
 float pattern(vec2 uv){
   // Paired alternating slants and dots, as on the main-deck panorama.
@@ -334,11 +389,23 @@ void main(){
     }
     if(type==7&&abs(offset)<1.39*uScreen){
       float along=dot(V.xy,entry);
+      if(uInk>-1.){
+        if(offset<0.||uScreen<.998)discard;
+        vec3 hit=P+V*((${field.x}-mask)/max(.00001,along));
+        vec2 st=(vec2(dot(hit.xy,port),hit.z)-vec2(${field.y},${1.82+field.z}))/vec2(${field.width},${field.height})+.5;
+        float light=.86+.14*max(dot(n,V),0.)+.06*clamp(st.y,0.,1.);
+        float ink=along>.001&&uScreen>=1.?tiltedMarks(st):0.;
+        color=vec4(encodeFrame(mix(vec3(.007,.044,.23)*light,vec3(.0009,.002,.005),ink)),1.);
+        return;
+      }
       vec3 q=P+V*((${panel.x+.016}-mask)/max(.00001,along));
       vec2 glyphs=(vec2(dot(q.xy,port),q.z)-vec2(${panel.y},${1.82+panel.z}))/vec2(${panel.width},${panel.height})+.5;
-      if(along>.001&&all(lessThan(abs(glyphs-.5),vec2(.5)))){
+      // The reported order is clear, blue, then writing. uScreen
+      // approaches one exponentially, snapping to one at rest.
+      if(uScreen>=.998&&along>.001&&all(lessThan(abs(glyphs-.5),vec2(.5)))){
         vec2 coords=glyphs*vec2(5.,16.);
-        color=vec4(encodeFrame(vec3(.024,.117,.711)+pattern(coords)*vec3(1.39,2.63,3.48)),1.);
+        float ink=uScreen>=1.?pattern(coords):0.;
+        color=vec4(encodeFrame(vec3(.024,.117,.711)+ink*vec3(1.39,2.63,3.48)),1.);
         return;
       }
       discard;
@@ -419,7 +486,7 @@ void main(){
       irradiance*=.24+.677*shadow;
       ao*=.43+.57*shadow;
       paint*=.574;
-      if(type==1||type==2)rough=clamp(rough,.146,.34);
+      if(type==1||type==2)rough=uEvening?clamp(rough+.197,.329,.577):clamp(rough,.146,.34);
     }
     if(uSite==3||type==16||type==17){
       vec3 salt=texture(uRock,P.xy*.073).rgb-.5;
@@ -430,11 +497,12 @@ void main(){
     if(type==18)rough=clamp(.515+wear.r*.18+detail.b*.26,.36,.79);
   }else if(uShop&&type==13&&n.z>.68){
     // Tabletop charts share one texture. Coordinates are in stage metres.
-    int layer=P.x<20.1?1:P.y>2.?2:P.y<-8.?3:0;
+    vec2 bench=P.x<16.84?vec2(19.25-P.y,P.x-17.735):P.xy;
+    int layer=bench.x<20.1?1:bench.y>2.?2:bench.y<-8.?3:0;
     vec4 box=layer==0?vec4(24.563,-5.387,3.02,1.328):
           layer==1?vec4(18.322,-11.795,1.88,1.21):
           layer==2?vec4(22.934,5.09,2.25,1.25):vec4(26.17,-9.33,3.2,.89);
-    vec2 q=(P.xy-box.xy)/box.zw+.5;
+    vec2 q=(bench-box.xy)/box.zw+.5;
     if(all(greaterThan(q,vec2(.0)))&&all(lessThan(q,vec2(1.)))){
       irradiance=decodeLight(texture(uContact,vec2(q.x,(q.y+float(layer))*.25)).rgb);
       ao=clamp(.12+.58*dot(irradiance,vec3(.33)),.06,.96);
@@ -472,7 +540,7 @@ void main(){
     paint*=clamp(.937+albedo+.233*cloud+.372*surface,.123,1.91);
     paint*=type==9?vec3(.88,1.11,1.38):vec3(1.03,.93,.83);
     n=normalize(n+vec3(stratum.g,pebble.b,stratum.r+pebble.g)*.34);
-    if(type==14)irradiance=max(irradiance,vec3(1.41,1.08,.702));
+    if(type==14)irradiance=max(irradiance,uEvening?vec3(.025,.041,.066):vec3(1.41,1.08,.702));
   }else if(type==16||type==17){
     vec3 sand=texture(uRock,P.xy*.108).rgb-.5;
     paint*=clamp(.942+sand.b*.914+grain*.321,.36,1.56);
@@ -480,7 +548,7 @@ void main(){
   }else if(type==15||type==18){
     vec3 weather=texture(uFloor,P.xy*.161).rgb-.5;
     paint*=clamp(.953+weather.g*1.171+surface*.42+grain*.319,.246,1.71);
-    if(type==15&&n.z>.91)irradiance=max(irradiance,vec3(.665,.611,.538));
+    if(type==15&&n.z>.91)irradiance=max(irradiance,uEvening?vec3(.015,.024,.044):vec3(.665,.611,.538));
   }else if(type!=6&&type!=12&&base.a<.08){
     paint*=clamp(.947+grain*.57+surface*.263+cloud*.18,.45,1.32);
     rough+=grain*.145;
@@ -522,7 +590,25 @@ void main(){
     col+=incoming*ndv*(paint*(1.-metal*.42)+F*highlight);
   }
   if(!uReflecting)col=haze(col,uEye,-V,range);
-  color=vec4(encodeFrame(min(col,vec3(38.))),1.);
+  float transmission=0.;
+  #if MASK == 1
+    // A fragment in the hangar can be seen through either opening.
+    // Test the same slab as the hull clip, and only hits beyond the arch.
+    if(!uReflecting&&uScreen>.01&&uInk> -1.75&&mask< -3.84&&uInDeck>.01){
+      float k=dot(V.xy,entry);
+      float a=(-3.45-mask)/max(.00001,k);
+      vec3 at=P+V*a;
+      if(k>0.&&a<range&&abs(dot(at.xy,port))<1.48*uScreen&&at.z>1.81&&at.z<3.38)
+        transmission=1.;
+    }
+  #endif
+  #ifdef XR_DIRECT
+    // Headsets shade directly into each eye. Retain the veil but avoid a
+    // second render or sampling the XR framebuffer.
+    col=mix(col,col*.66+vec3(.028,.033,.038),transmission);
+    transmission=0.;
+  #endif
+  color=vec4(encodeFrame(min(col,vec3(38.))),1.-transmission);
   #endif
 }
 `
@@ -560,6 +646,7 @@ void main(){
 
 export const display=common+`
 uniform sampler2D uFrame;
+uniform float focusPixels;
 uniform sampler3D uFilm;
 uniform vec3 grade;
 uniform float light;
@@ -588,7 +675,8 @@ void main(){
   vec3 b=scene(uv-vec2(0.,size.y),0.);
   // Reject single-pixel sparkles at subpixel junctions without softening the
   // regular edges on railings and type. Work in linear light before grading.
-  vec3 q=scene(uv,0.);
+  vec4 center=textureLod(uFrame,uv,0.);
+  vec3 q=frame(center.rgb);
   vec3 hi=max(max(l,r),max(t,b)),lo=min(min(l,r),min(t,b));
   vec3 guard=clamp(q,lo*.74-.006,hi*1.82+.015);
   vec3 sharp=mix(q,guard,.973)*light*grade;
@@ -600,6 +688,19 @@ void main(){
   halo+=spill(scene(uv,6.8)*light)*.052;
   vec2 shift=vec2(.014,0.);
   halo+=.011*(spill(scene(uv+shift,3.)*light)+spill(scene(uv-shift,3.)*light));
+  if(center.a<.999){
+    // Use the existing mip chain only where the wall transmits light.
+    // Preserve the silhouette of the stairs while losing small details.
+    float level=clamp(log2(.0142*focusPixels),1.4,5.4);
+    vec2 shift=size*exp2(level)*.454;
+    vec3 broad=scene(uv+shift,level-.35)+scene(uv-shift,level-.35);
+    shift.y=-shift.y;
+    broad+=scene(uv+shift,level-.35)+scene(uv-shift,level-.35);
+    vec3 scatter=mix(scene(uv,max(1.,level-1.1)),broad*.25,.67);
+    vec3 frosted=(.075*q+.736*scatter)*light*grade+vec3(.044,.051,.058);
+    sharp=mix(frosted,sharp,center.a);
+    soft=mix(frosted,soft,center.a);
+  }
   // A gentle film curve and a small amount of local contrast. Suppress the
   // unsharp mask at high luminance to avoid dark lines next to the lamps.
   vec3 high=look((sharp+halo)*vignette);

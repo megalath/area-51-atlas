@@ -30,6 +30,7 @@ export class Photos {
     const group=[...this.decoded].filter(([,item])=>item.size===size)
     if(group.length>limit)this.decoded.delete(group[0][0])
   }
+  known(url:string){return this.decoded.has(url)||this.waiting.has(url)}
   ready(url:string){
     const hit=this.decoded.get(url)
     if(hit)this.keep(url,hit.image,hit.size)

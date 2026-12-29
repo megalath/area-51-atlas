@@ -17,40 +17,44 @@ def wheel(x,y,z=.127):
         cyl((0,0,0),.037,.154,iron,12,(pi/2,0,0))
         cyl((0,0,.142),.066,.057,steel)
 
-def stairs(pos,angle,height=1.82,width=1.20,number='41'):
+def stairs(pos,angle,height=1.82,width=1.20,number='41',study=False):
+    # Two readings. A90 puts 41 on yellow stairs. FILM shows a bare frame.
+    frame=iron if study else ochre
+    rail=steel if study else yellow
+    if study:number=''
     w=width/2
     n=round(height/.203)
     dx=.26
     a=.97
     b=a+(n-1)*dx
     with group(pos,(0,0,angle)):
-        box((a*.5,0,height-.063),(a,width,.12),ochre,.015)
+        box((a*.5,0,height-.063),(a,width,.12),frame,.015)
         box((a*.5,0,height+.003),(a-.04,width-.06,.01),grip,.005)
         for k in range(n-1):
             center=a+(k+.5)*dx
             h=height*(1-(k+1)/n)
-            box((center,0,h-.043),(.289,width,.079),ochre,.012)
+            box((center,0,h-.043),(.289,width,.079),frame,.012)
             box((center,0,h-.001),(.245,width-.06,.012),grip,.004)
             for j in range(3):
                 box((center+(j-1)*.071,0,h+.004),(.024,width-.073,.005),carbon)
         for s in [-1,1]:
             y=s*w
-            box((b/2,y,.209),(b+.3,.088,.094),ochre,.007)
+            box((b/2,y,.209),(b+.3,.088,.094),frame,.007)
             for x in [.076,b-.08]:
                 wheel(x,y,.114)
             for x in [.065,a-.08]:
-                linebox((x,y,.2),(x,y,height-.02),.091,ochre,bevel=.009)
-            linebox((a-.1,y,height-.065),(b+.055,y,.154),.113,ochre,.08,.01)
+                linebox((x,y,.2),(x,y,height-.02),.091,frame,bevel=.009)
+            linebox((a-.1,y,height-.065),(b+.055,y,.154),.113,frame,.08,.01)
             if height>.94:
-                linebox((a-.12,y,.239),(a+(n-3)*dx,y,.51),.066,ochre)
-                linebox((.05,y,.26),(a-.101,y,height-.25),.054,ochre)
+                linebox((a-.12,y,.239),(a+(n-3)*dx,y,.51),.066,frame)
+                linebox((.05,y,.26),(a-.101,y,height-.25),.054,frame)
             for x,z in [(0,height),(a-.065,height),((a+b)/2,height*.58),(b-.04,height/n)]:
-                tube((x,y,z-.064),(x,y,z+1.02),.032,yellow)
-                cyl((x,y,z+.014),.053,.122,ochre,bevel=.004)
-            for t in [.48,1.03]:
-                tube((0,y,height+t),(a-.01,y,height+t),.032,yellow)
-                tube((a-.026,y,height+t),(b-.021,y,height/n+t),.032,yellow)
-                ball((a-.02,y,height+t),.033,yellow,12)
+                tube((x,y,z-.064),(x,y,z+1.02),.032,rail)
+                cyl((x,y,z+.014),.053,.122,frame,bevel=.004)
+            for t in [.736 if study else .48,1.03]:
+                tube((0,y,height+t),(a-.01,y,height+t),.032,rail)
+                tube((a-.026,y,height+t),(b-.021,y,height/n+t),.032,rail)
+                ball((a-.02,y,height+t),.033,rail,12)
             if number:
                 cyl((.456,y+s*.035,height+.48),.29,.028,ivory,48,(pi/2,0,0),.004)
                 ring((.456,y+s*.051,height+.48),.263,.008,black,(pi/2,0,0),48)
@@ -59,9 +63,9 @@ def stairs(pos,angle,height=1.82,width=1.20,number='41'):
                 for z in [.22,height-.065]:
                     cyl((x0,y+s*.05,z),.027,.026,steel,6,(pi/2,0,0))
         for x in [.045,b*.5,b]:
-            box((x,0,.206),(.072,width,.08),yellow)
+            box((x,0,.206),(.072,width,.08),rail)
         for y in [-w+.02,w-.02]:
-            box((.47,y,height+.052),(.92,.04,.11),ochre)
+            box((.47,y,height+.052),(.92,.04,.11),frame)
 
 def cone(x,y,scale=1):
     with group((x,y,0),(0,0,random.uniform(-.34,.41)),scale=scale):
@@ -199,13 +203,13 @@ def hose(pos,angle=0):
         for i in range(9):ring((0,(i-4)*.037,.71),.339,.018,carbon,(pi/2,0,0))
         cyl((0,0,.71),.086,.51,steel,24,(pi/2,0,0))
 
-def dress():
+def dress(study=False,preflight=False):
     # Assembly and access equipment. The scale and positions are design choices.
     angle=sport.ENTRY
-    stairs((cos(angle)*7.899,sin(angle)*7.899,.003),angle,1.805,1.28)
-    stairs((-7.65,-3.3,0),radians(-169),1.14,1.06,'')
-    stairs((-2.65,9.08,0),radians(115),2.37,1.19,'')
-    stairs((11.27,9.59,0),radians(41),1.615,1.08,'')
+    stairs((cos(angle)*7.899,sin(angle)*7.899,.003),angle,1.805,1.28,study=study)
+    stairs((-7.65,-3.3,0),radians(-169),1.14,1.06,'',study)
+    stairs((-2.65,9.08,0),radians(115),2.37,1.19,'',study)
+    stairs((11.27,9.59,0),radians(41),1.615,1.08,'',study)
     cart((8.83,-3.96,0),-.32)
     cart((-6.4,7.3,0),.42)
     cart((-6.86,-7.38,0),-.4)
@@ -213,7 +217,7 @@ def dress():
     prop('portable_welding_cart',(13.34,-4.81,0),-.33)
     prop('tool_cart',(-8.01,-11.74,0),1.16)
     prop('tool_cart',(9.02,6.8,0),-1.07)
-    prop('tool_cart',(3.7,10.66,0),.16)
+    prop('tool_cart',(-5.67,11.06,0) if preflight else (3.7,10.66,0),.16)
     prop('tool_cart',(-10.42,5.23,0),2.24)
     lampstand((-5.94,-6.44,0),2.06,1.62,watts=41)
     lampstand((7.79,-3.08,0),-1.28,1.34,watts=70)

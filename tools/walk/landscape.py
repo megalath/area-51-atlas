@@ -1,4 +1,4 @@
-"""Sunlit sky and the same distant relief as the static tour, free of props."""
+"""Sky and the same distant relief as the static tour, free of props."""
 import sys,os
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'studio'))
@@ -24,7 +24,7 @@ if os.getenv('DEVELOP')!='1':
         pos=(-.619,3.612,2.116)
     else:
         environment.sky(name,angle,strength)
-        environment.terrain(groom)
+        environment.terrain(groom,blue=key=='evening')
         environment.warm_sun(alt,bearing,power,tint)
     scene.render.engine='CYCLES'
     scene.render.threads_mode='FIXED'
@@ -38,7 +38,7 @@ if os.getenv('DEVELOP')!='1':
     scene.render.image_settings.exr_codec='ZIP'
     scene.view_layers[0].use_pass_z=True
     scene.render.filepath=str(raw)
-    scene.cycles.samples=5 if key=='coach' else 4 if key=='bay' else 3
+    scene.cycles.samples=5 if key=='coach' else 4 if key in ('bay','evening') else 3
     scene.cycles.transparent_max_bounces=5
     scene.cycles.max_bounces=1
     scene.cycles.use_denoising=True

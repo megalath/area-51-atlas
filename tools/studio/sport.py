@@ -4,6 +4,9 @@ from scipy.interpolate import PchipInterpolator
 
 RADIUS=52*.3048/2
 HEIGHT=16*.3048
+# Interpret the nominal 16 ft as the crown. Vendittelli puts the top
+# of the projecting waveguide at 16 ft 6 in (DEBRIEFED 09, 30:11).
+TIP=16.5*.3048
 ENTRY=radians(-36)
 DECK=1.82
 PORT=.69
@@ -92,18 +95,46 @@ def shell(up,closed=False,detail=1):
             mesh(v,quads(17,24,False,True),port,True)
         v=[warp(rad,theta,True,.004 if detail>=1 else .008) for rad in np.linspace(2.796,3.057,16) for theta in np.linspace(0,tau,360,endpoint=False)]
         mesh(v,quads(360,16,True,True),darkline,True)
-        lathe([(.083,4.86),(.07,4.89),(.032,4.93),(.019,5.245),(.008,5.266)],hull,48,caps=True)
+        lathe([(.083,4.86),(.07,4.89),(.032,4.93),(.019,TIP-.021),(.008,TIP)],hull,48,caps=True)
     else:
         ring((0,0,.049),2.033,.018,darkline,n=192)
         ring((0,0,.261),3.108,.012,hull,n=192)
+
+# Shared by the rendered sticker, the Walk geometry and the side-view study.
+# Vendittelli, DEBRIEFED 09 at 1:19:34. Seven by roughly 3½–4 in.
+# Fit the midpoint of the height range along the sloped surface. Its
+# setback and position just left of the entry remain artist choices.
+FLAG_ANGLE=ENTRY-.137
+FLAG_NEAR=7.85
+FLAG_WIDTH=7*.0254
+FLAG_HEIGHT=3.75*.0254
+FLAG_LIFT=.003
+def flag_radii():
+    d=np.linspace(0,.125,512)
+    arc=np.hypot(np.diff(d),np.diff(surface(FLAG_NEAR-d)))
+    return np.r_[0,arc.cumsum()],FLAG_NEAR-d
+flag_lengths,flag_positions=flag_radii()
+def flag_radius(v):
+    return float(np.interp(FLAG_HEIGHT*v,flag_lengths,flag_positions))
+FLAG_DEPTH=FLAG_NEAR-flag_radius(1)
+
+def sightline():
+    """Sample the fitted shell in the vertical plane through the decal.
+    Preserve the small radius where the upper and lower skins meet."""
+    radii=sorted({*np.linspace(RADIUS-1.11,RADIUS,112),
+                  *np.linspace(7.85,RADIUS,36),*np.linspace(flag_radius(1),FLAG_NEAR,36)})
+    def point(r):
+        return [round(float(v),6) for v in [r,surface(r),bottom(r)]]
+    return dict(angle=round(FLAG_ANGLE,9),near=FLAG_NEAR,depth=FLAG_DEPTH,width=FLAG_WIDTH,
+                lift=FLAG_LIFT,rim=[point(r) for r in radii])
 
 def flag():
     # Reversed canton as described in the 2026 conversation.
     flagblue=paint('Canton','122c50',.02,.54)
     flagred=paint('Stripe','b61d32',.05,.56)
     def coord(u,v,z):
-        r=7.85-.40*v
-        return warp(r,ENTRY-.334+.766*(u-.5)/r,True,.006+z)
+        r=flag_radius(v)
+        return warp(r,FLAG_ANGLE+FLAG_WIDTH*(u-.5)/r,True,FLAG_LIFT+z*.46)
     def patch(x,y,w,h,z,mat):
         mesh([coord(u,v,z) for v in np.linspace(y,y+h,12) for u in np.linspace(x,x+w,23)],quads(23,12),mat,True)
     patch(0,0,1,1,0,bone)

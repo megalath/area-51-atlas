@@ -35,7 +35,12 @@ def texture(table,name):
         tile=np.asarray(tile)[::-1]
         tile=np.pad(tile,((p,p),(p,p),(0,0)),mode='edge')
         atlas[y*s:y*s+s,x*s:x*s+s]=tile
-    save(name+'-props',atlas,88)
+    if name=='evening':
+        # Shared props can be reused from a cached daylight visit.
+        day=json.loads((OUT/'bay.json').read_text())
+        expected=sorted({m['src'] for m in day['materials'] if 'src' in m})
+        if expected!=files:raise ValueError('Inconsistent hangar material atlas')
+    else:save(name+'-props',atlas,88)
     for m in table:
         if 'src' in m:
             m['slot']=files.index(m.pop('src'))
@@ -102,9 +107,9 @@ def tiles(stage,vertices,tri,sections,tables):
     xcell=np.floor((x+18)/9).astype('int32').clip(-4,4)
     key=(ycell+4)*20+xcell+7
     if stage=='work':
-        key=np.floor((y+18)/4).astype('int32')*5+np.floor((x-16)/4).astype('int32')+3
+        key=np.floor((y+19)/4).astype('int32')*7+np.floor((x-7)/4).astype('int32')+3
     elif stage!='bay':
-        step=2.25 if stage=='coach' else 10.5
+        step=2.25 if stage=='coach' else 4.7 if stage=='entry' else 10.5
         key=(np.floor(y/step).astype('int32').clip(-9,8)+9)*19+np.floor(x/step).astype('int32').clip(-9,8)+9
     else:
         # Keep objects hidden by the thick walls separately cullable.
@@ -137,7 +142,7 @@ def geometry(name,points,tri,sections,mats,lighting):
     chunks=[]
     if len(mats)>255:raise RuntimeError('Material index exceeds packed limit')
     with (OUT/(name+'.raw')).open('wb') as dst:
-        for key,ids,indices in tiles(name,points,tri,sections,mats):
+        for key,ids,indices in tiles('bay' if name in ('evening','bays') else name,points,tri,sections,mats):
             v=points[ids]
             pos=v[:,:3]
             diff=lighting[ids]
@@ -168,9 +173,20 @@ def main(name):
     # the image, not its albedo. The real-time shader provides the variation.
     tints={'Ramp slabs':[.373,.365,.334], 'Blacktop':[.094,.087,.086],
            'Runway':[.267,.25,.22], 'Concrete piers':[.32,.305,.279]}
+    if name=='entry':
+        # Fold in the sky reflected from the pale retaining wall opposite
+        # the passenger side. Keep the contact shadows from the chassis.
+        side=(v[:,0]<-5.97)&(v[:,0]>-6.71)&(v[:,1]<.75)&(v[:,1]>-9.8)&(v[:,2]>.062)
+        weight=colors[side,3]*np.maximum(v[side,3],0)*np.minimum(1.,v[side,2])
+        colors[side,:3]+=weight[:,None]*np.float32([.253,.317,.38])
+        # Match the navy body in shadow. The game paints the enamel without
+        # the studio's dusty clearcoat. Keep the masked glass distinct.
+        tints.update({'Navy enamel':[.026,.069,.143], 'Blue-grey stripe':[.075,.133,.193],
+                      'Painted panes':[.013,.024,.038], 'Dusty tyres':[.022,.024,.025]})
     for mat in info['materials']:
         if mat['name'] in tints:mat['color']=tints[mat['name']]
     meta=dict(materials=info['materials'],sections=info['sections'])
+    if name in ('evening','bays'):meta['evening']=True
     meta['atlas']=texture(info['materials'],name)
     meta['blocks']=geometry(name,v,f,info['sections'],info['materials'],colors)
     # One light map covers the slab and its markings. Keep long, thin soft

@@ -16,6 +16,7 @@ export interface Block{
 }
 export interface Layout{
   baseID:string
+  evening?:boolean
   sections:string[]
   materials:Paint[]
   atlas:[number,number]

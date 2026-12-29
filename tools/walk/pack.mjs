@@ -8,7 +8,7 @@ import {readFile,writeFile} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 
 const name=process.argv[2]
-if(!['work','bay','coach','angel','oxcart','groom'].includes(name))throw new Error('Unknown set.')
+if(!['work','bay','evening','bays','coach','angel','oxcart','groom','entry'].includes(name))throw new Error('Unknown set.')
 const root=fileURLToPath(new URL('../../',import.meta.url))
 const stem=root+'.studio/live/'+name
 const layout=JSON.parse(await readFile(stem+'-layout.json','utf8'))
@@ -31,6 +31,7 @@ function encode(words){
 }
 await Promise.all([codec.ready,reducer.ready])
 const slabs=layout.materials.map(m=>['Ramp slabs','Blacktop','Runway','Tar','Faded stripes','Apron red','Centerline','Scuffed rubber marks'].includes(m.name))
+const plates=layout.materials.map(m=>m.name==='Copper-colored insets')
 const stripes=layout.materials.map(m=>m.name.startsWith('Scuffed stripe')||m.name==='Red floor line')
 for(const group of layout.blocks){
   const src=new Uint32Array(data.buffer,data.byteOffset+offset,group.n*5)
@@ -55,9 +56,12 @@ for(const group of layout.blocks){
   // and the roofs outside the walking envelope have a coarser first pass.
   const field=name==='groom'
   const ramp=group.key==='outer'
-  const busy=name==='bay'||name==='oxcart'
-  const ratio=hull?.246:field?.098:!main?(ramp?.074:.091):busy?.146:.176
-  const epsilon=hull?.019:field?.054:name==='work'?.028:main?(busy?.051:.046):group.key==='roof'?.22:.172
+  const busy=name==='entry'||name==='bays'||name==='bay'||name==='evening'||name==='oxcart'
+  // The camera can approach the seats and emitter bores within centimetres.
+  // Use the same close geometry in the first panorama-to-walk handoff and VR.
+  const room=group.key==='inside',below=group.key==='below'
+  const ratio=room?.386:below?.35:hull?.246:field?.098:!main?(ramp?.074:.091):busy?.146:.176
+  const epsilon=room?.0072:below?.011:hull?.019:field?.054:name==='work'?.028:main?(busy?.051:.046):group.key==='roof'?.22:.172
   // Simplification can reduce a flat stencil to a single broken triangle,
   // however small the error limit. Keep printed faces and hull markings intact.
   const bytes=new Uint8Array(dst.buffer)
@@ -79,9 +83,17 @@ for(const group of layout.blocks){
       const x=group.base[0]+p[idx[i]*3],y=group.base[1]+p[idx[i]*3+1],z=group.base[2]+a
       controls=(y>4.76&&z>1.51&&z<2.77)||(x<0&&y>3.78&&y<4.51&&z>1.24&&z<1.92)
     }
+    // Preserve the downward camera housing, door handle and reveal.
+    if(name==='entry'){
+      const x=group.base[0]+p[idx[i]*3],y=group.base[1]+p[idx[i]*3+1]
+      controls=x>-1.04&&Math.abs(y)<.961
+    }
     // The wafer-thin hexagonal cell walls collapse before their edges
     // when simplified. The grid moves at eye level during the descent.
-    const dest=tag==='Print'||tag==='Flag'||group.key==='grid'||mast||slab||marking||controls?fixed:body
+    // A tiny plate or a section of the centre tube must not disappear
+    // as the visitor changes from a still to a moving view.
+    const craft=tag==='Reactor'||group.key==='arch'||group.key==='grid'||plates[bytes[k+6]]
+    const dest=tag==='Print'||tag==='Flag'||craft||mast||slab||marking||controls?fixed:body
     dest.push(idx[i],idx[i+1],idx[i+2])
   }
   const [indices]=body.length?reducer.simplify(new Uint32Array(body),p,3,3*Math.round(body.length*ratio/3),epsilon,['Permissive','ErrorAbsolute','Prune']):[new Uint32Array()]

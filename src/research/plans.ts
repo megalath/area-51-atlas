@@ -7,10 +7,10 @@ type Point = [number,number]
 type Plan={name:string, caption:string, title:string, points:Partial<Record<Stop,Point>>}
 export const chapters:Record<Chapter,Plan>={
   airfield:{name:'Groom Lake',title:'Flight line',caption:'Three periods shown together',
-    points:{angel:[166,215],oxcart:[394,257],groom:[617,263],ramp:[567,353],coach:[497,497],driver:[520,413]}},
+    points:{angel:[166,215],oxcart:[394,257],groom:[617,263],ramp:[567,353],coach:[473,525],rider:[502,465],driver:[523,403]}},
   s4:{name:'S-4',title:'Hangar & workrooms',caption:'Interpretive layout · distances compressed',
-    points:{papoose:[64,228],court:[145,278],threshold:[239,303],hangar:[391,408],rim:[315,288],
-      annex:[379,487],gallery:[515,255],corridor:[548,428],passage:[550,320],lab:[620,298],cylinder:[659,376],briefing:[614,215]}},
+    points:{entry:[635,562],papoose:[64,228],court:[145,278],threshold:[239,303],hangar:[391,408],rim:[315,288],
+      annex:[379,487],bays:[414,153],gallery:[515,255],corridor:[635,489],passage:[635,393],medical:[702,354],lab:[570,338],cylinder:[569,410],briefing:[699,219]}},
   sport:{name:'Sport Model',title:'Deck plan',caption:'Reconstruction · both levels shown',
     points:{stairs:[572,485],hatch:[519,404],cabin:[423,363],seat:[346,395],reactor:[338,269],lower:[273,346]}},
 }
@@ -58,10 +58,10 @@ function airfield(){
       <path d="M272 312V65H483V312Z" stroke-width="3.5"/><path d="M285 311V65M471 311V65M378 11V450" stroke-dasharray="4 9"/>
       ${repeat(10,i=>`<path d="M268 ${76+24*i}h10M478 ${76+24*i}h10"/>`)}
     </g>
-    <g transform="translate(519 422) rotate(20)"><rect x="-11" y="-10" width="22" height="68" rx="2"/><path d="M-11 1H11M-11 50H11M-6 9V37H6V9Z"/></g>
+    <g transform="translate(522 405) rotate(20) scale(1.65)"><rect x="-11" y="-10" width="22" height="68" rx="2"/><path d="M-11 1H11M-11 50H11M-6 9V37H6V9Z"/></g>
     </g>
     <g fill="var(--plan-solid)" stroke-width="1.53">${angel}${a12}${seven}</g>
-    <path d="M166 215L283 176 394 257 551 206 617 263 567 353 520 413 497 497" stroke-dasharray="5 7" opacity=".8"/>
+    <path d="M166 215L283 176 394 257 551 206 617 263 567 353 523 403 502 465 473 525" stroke-dasharray="5 7" opacity=".8"/>
     ${label(58,109,'1955', 'start',17)}${label(58,132,'U-2', 'start')}
     ${label(342,405,'1960s', 'start',17)}${label(342,426,'A-12','start')}
     ${label(687,133,'1980s','end',17)}${label(687,155,'737-200','end')}`
@@ -79,10 +79,15 @@ function hangar(){
     <path d="M42 280H290M66 264H290M83 296H291" opacity=".52" stroke-dasharray="12 8"/>
     <path d="M17 338H157Q190 338 196 366L215 586 M200 20L207 567" opacity=".54"/>
     <path d="M247 182H209V376H247Z M253 25H529V123H253Z M248 432H531V578H248Z" fill="url(#plan-dash)" opacity=".7"/>
-    <path d="M248 432H531V578H248ZM248 29H532V126H248Z M533 149H690V432H532" stroke-width="2" opacity=".62"/>
-    <path d="M535 272H691M575 150V191M575 211V298M575 315V432M575 385H690" stroke-width="3"/>
-    <path d="M575 211Q555 211 555 191H575M575 315Q555 315 555 298H575 M564 432V413Q545 413 545 432"/>
-    <path d="M623 246H666V176H634V190H605V217H623ZM598 286H674V306H612V343H598Z M656 319H676V368H656Z" stroke-opacity=".5"/>
+    <path d="M248 432H531V578H248ZM248 29H532V126H248Z" stroke-width="2" opacity=".62"/>
+    <g stroke-width="2.6">
+      <path d="M613 46H658V204M658 224V344H678V313H739V397H677V364H658V539H645 M626 539H613V400M613 381V316M613 297V249M613 228V148M613 129V46"/>
+      <path d="M614 287H533V438H613M658 175H737V261H658M614 439H626M645 439H658"/>
+      <path d="M613 400Q594 400 594 381H613 M613 316Q594 316 594 297H613 M658 224Q678 224 678 204H658"/>
+      <path d="M626 539h19v-19Q626 520 626 539 M626 439v-9m19 9v-9 M626 439Q635 439 635 430Q635 439 645 439" stroke-width="1.2"/>
+      <path d="M552 359H595V372H552Z M546 302H568V320H546Z M554 425H590V434H554Z M682 244H720V235H682Z M720 328H732V383H720Z" stroke-width="1.35" opacity=".62"/>
+      <path d="M636 53V275M658 70H720V166H658 M658 104H720M658 133H720" stroke-dasharray="5 7" opacity=".55"/>
+    </g>
     <g fill="var(--plan-solid)">
       <path d="M249 181V126H534V432H248V376" stroke-width="5"/>
       <path d="M260 138H519V420H259V388M260 138V170" stroke-dasharray="8 6"/>
@@ -103,8 +108,8 @@ function hangar(){
       <path d="M22 24L51 45L58 35L28 14" stroke-width="1.4"/>
       <path d="M-80 0H80M0 -79V83" stroke-dasharray="3 7" opacity=".75"/>
     </g>
-    <path d="M64 228L145 278 239 303 315 288 315 350 391 408 379 487 M391 408L515 255V428H548L550 320 620 298 659 376M550 320V213L614 215" stroke-dasharray="4 6" stroke-width="2" opacity=".7"/>
-    ${label(388,171,'HANGAR 01')}${label(129,330,'APRON')}${label(614,464,'WORKROOMS')}
+    <path d="M64 228L145 278 239 303 315 288 315 350 391 408 379 487 M391 408L515 255V239H635V562 M635 390H569V306H635 M635 354H702 M635 214H699 M570 338V410" stroke-dasharray="4 6" stroke-width="2" opacity=".7"/>
+    ${label(388,171,'HANGAR 01')}${label(129,330,'APRON')}${label(636,28,'WORKROOMS')}
     ${label(385,558,'ADJOINING BAY')}
     <path d="M248 116V88M533 116V88M248 99H340M442 99H533"/>
     ${label(390,103,'33.6 M')}`

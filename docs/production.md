@@ -31,11 +31,25 @@ python tools/studio/production.py --only stairs,hatch --threads 4
 npm run catalog
 ```
 
-Omit `--only` to render the complete [production list](../tools/studio/production.py). The three test flight backgrounds, open arch and floor opening are alternate plates. All navigable stops require six faces. The production script renders with overscan, combines common rays in the overlap and writes the WebP faces, compact 3 × 2 atlas, depth image and thumbnails. The catalog step creates the intermediate forward views and records available assets. Run it again after any manual change.
+Omit `--only` to render the complete [production list](../tools/studio/production.py). Each stop requires six views. Cycles renders a little extra around each edge. The stitcher blends the overlap, writes the WebP views and builds the preview from the same colors. The capture step also packs a lower-resolution depth map for the ruler and parallax. The catalog step records available assets, makes preview cards and generates one sheet of small pictures for the film menu.
 
-Keep the alternate plate and its base view at the same perspective and scale. For each of the two opening animations, the renderer joins the active front to the perimeter of its inactive view so the rest of the room stays continuous. To rerun this step after changing either base camera, render the matching alternate at the same pose and use `python tools/studio/stitch.py arch fold`. Check the hatch from the front and while panning over both shoulders. A front-facing crop alone can hide a seam.
+The [panorama layout](../tools/studio/atlas.json) allocates 1136 × 1136 pixels to the initial forward view and 368 × 368 to each of the five other directions. Each edge has an 8 px guard band. The complete preview is 1920 × 1152. To rebuild a preview from completed exposures, use `python tools/studio/stitch.py hatch --base-only`. Use `EDGES=1 node --test tests/stitch.test.mjs` to measure how well neighboring edges agree.
 
-Each fast panorama packs six 448 × 448 views. The outermost texel shares a color with its neighbor on the same sightline. An 8 px guard band around each face keeps WebP chroma filtering inside the correct view. The packed image is 1392 × 928. To rebuild just these images from completed exposures, use `python tools/studio/stitch.py hatch --base-only`. Use `EDGES=1 node --test tests/stitch.test.mjs` to inspect the largest edge differences.
+### Rebuilding a comparison
+
+| Views | Shared camera or change |
+|---|---|
+| `arch`, `clear`, `blue` | Only the forward face changes at `cabin`. Bake the cabin first. |
+| `fold` | Forward face of `reactor` with the cover slid open. Bake the reactor first. |
+| `night-*` | All six faces change at nine positions listed in [lighting.json](../tools/studio/lighting.json). |
+| `tripods`, `cabinet` | Six faces with the optics of `cabin` and `lab` respectively. |
+| `lean` | A separate [standing position](../tools/studio/lean.json) at the hatch. The flag is on the lower face. |
+| `bays` | The lab door opens into a separate walkable set with open partitions. |
+| `test`, `witness`, `flank` | Wide backgrounds for the interactive test flight. |
+
+After a camera change, regenerate its alternatives. To repeat the edge match after a full render, use `python tools/studio/stitch.py arch clear blue fold`. Inspect the hatch from both shoulders and check that the arch perimeter stays in place through all four states. For the hazy views, the stitcher compares the two depth passes and scatters light only on rays reaching the hangar. Walk uses the same opening, a masked filter in the software renderer and the existing mip chain in WebGL. The headset path approximates haze with a contrast change to avoid an extra render for each eye. The moving marks use a common layout for [panoramas](../src/markings.ts), WebGL and software Walk.
+
+[Scene links](../src/filmRoute.ts) encode where the viewer stands and where they look. The [scene notes](../src/film.ts) link to individual exchanges. [Film times](../src/filmTimes.ts) refer to a separate index of the feature. Verify a new detail against the cited speaker and record any modeling choices in the [specifications](../src/research/specs.ts). The site serves original renders. It needs no access to a streaming account.
 
 ## Interactive model
 
@@ -48,7 +62,7 @@ python tools/studio/under.py --threads 4
 npm run reflections
 ```
 
-The final command renders the dusk panorama for the moving observer below the disc. Its 4096 × 1536 crop covers the sky and the upper 45 degrees of ground. The shader reprojects the receding concrete using the same slope as the apron. The cones and disc remain live geometry.
+The `under.py` command renders the dusk panorama for the moving observer below the disc. Its 4096 × 1536 crop covers the sky and the upper 45 degrees of ground. The shader reprojects the receding concrete using the same slope as the apron. The cones and disc remain live geometry.
 
 The first two commands export the inspection geometry, closed flight hull and SVG profile data. The next steps compress the geometry and capture the environment lighting for the live material shaders. The inspector and print edition read the same profile.
 
@@ -60,21 +74,25 @@ Build the lighting library against the local Embree 4 headers and shared library
 mkdir -p .studio/live
 g++ -O3 -std=c++17 -fPIC -fopenmp -shared tools/walk/bounce.cpp -lembree4 -o .studio/live/bounce.so
 python tools/walk/color.py
-for scene in bay coach angel groom oxcart
+python tools/studio/preview.py night --threads 4 --probes
+for scene in bay evening coach angel groom oxcart
 do
   python tools/walk/landscape.py "$scene" || exit 1
 done
-for scene in bay work coach angel groom oxcart
+for scene in bay evening bays work coach entry angel groom oxcart
 do
   python tools/walk/collect.py "$scene" || exit 1
   python tools/walk/bake.py "$scene" --threads 4 --quality 8 || exit 1
+  case "$scene" in
+    bay|evening|work) python tools/walk/charts.py "$scene" --threads 4 || exit 1 ;;
+  esac
   python tools/walk/encode.py "$scene" || exit 1
   node tools/walk/pack.mjs "$scene" || exit 1
 done
-python tools/walk/charts.py bay
-python tools/walk/charts.py work
 python tools/walk/nav.py
 ```
+
+The two probe renders in this guide produce the day and evening reflections. Rebuild both after edits to the hangar. The evening renderer shares its floor plan with the day renderer. The open partitions and lab each have their own navigation mesh. After editing [Walk’s rasterizer](../tools/walk/raster/), run `sh tools/walk/raster/build.sh` with Zig 0.14 or a compatible Clang and wasm-ld available.
 
 The collector reuses the modeled sets. Baking computes diffuse lighting, floor maps and reflection probes. Navigation adds walkable collision plans. The bay also includes the gallery and lower deck. Keep materials, chunk order and camera coordinates synchronized.
 
@@ -88,7 +106,9 @@ npm run credits
 npm run print
 npm run build
 ATLAS_RELEASE=1 npm test
+EDGES=1 node --test tests/stitch.test.mjs
 npm run test:browser
+npm run test:headset
 ```
 
 The print and reflection stages need Chromium. The site and PDF guides pull from the same evidence files. The web release needs only the contents of `dist/`. Exclude intermediate renders, the Python environment, development sources, test screenshots and cached third-party inputs. For subsequent deployments, check the [release instructions](../README.md#check-a-change) against a clean browser profile.

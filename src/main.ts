@@ -1,12 +1,14 @@
 import './style.css'
+import type { Film } from './film'
+import { isFilm, landing, readFilm } from './filmRoute'
 import type { Guide } from './guide'
 import type { Ruler } from './measure'
 import { Tour } from './tour'
 import { Sound } from './sound'
 import { HUD } from './hud'
 import { isStop, order, sites, type Stop } from './route'
-import { $, readCatalog, saveData, toast, warmCard } from './ui'
-import { bookmark, current, isGuide, sharedPanel, studioLink } from './links'
+import { $, readCatalog, saveData, source, toast, warmCard } from './ui'
+import { bookmark, current, isGuide, isSight, sharedPanel, studioLink } from './links'
 import { shareView } from './sharing'
 import { Panels, restorePreferences } from './panels'
 import { type Pose } from './space'
@@ -16,8 +18,13 @@ import type { Inspection } from './walk/lens'
 const firstCatalog=readCatalog()
 function entry(){
   const hash=location.hash
+  if(isFilm(hash))return {...readFilm(hash),arch:undefined}
   if(hash.startsWith('#measure/'))return current('#'+hash.slice(9).split('~')[0])
-  if(hash.startsWith('#walk/'))return current('#'+hash.slice(6).split('@')[0])
+  if(hash.startsWith('#walk/')){
+    const view=current('#'+hash.slice(6).split('@')[0])
+    if(hash.endsWith(',night'))view.night=true
+    return view
+  }
   if(isGuide(hash)){
     const first=hash.slice(7).split(/[@~]/)[0]
     return current('#'+(isStop(first)?first:'papoose'))
@@ -28,31 +35,36 @@ let ruler:Ruler|undefined
 let rulerEpoch=0
 let guide:Guide|undefined
 let guideEpoch=0
+let film:Film|undefined
+let filmEpoch=0
 restorePreferences()
 const hud=new HUD()
 const sound=new Sound()
+const startAt=entry()
 const tour=new Tour({
-  render:v=>{if(ruler)ruler.update(v);else hud.update(v)},
+  render:v=>{if(ruler)ruler.update(v);else hud.update(v);film?.draw(v)},
   prepareNearby:id=>{
     // Request nearby views once the first base has arrived. A slow WebGL
     // setup can take long enough to finish the nearby stops in the background.
-    if(saveData()||document.hidden||panels.open||isGuide(location.hash))return
+    if(saveData()||document.hidden||panels.open||isGuide(location.hash)||isFilm(location.hash))return
     const next=suggestions(id)
-    for(const key of next)warmCard(key)
+    for(const key of next)warmCard(source(key,tour.night))
     for(const key of next.slice(0,2))tour.preload(key)
   },
   place:(id,push)=>{
-    hud.set(id,tour.arch)
-    if(push&&current(location.hash).id!==id)history.pushState(null,'','#'+id)
+    hud.set(id,tour.arch,tour.night,!!film)
+    const evening=tour.night&&tour.plate!==id
+    const before=current(location.hash)
+    if(push&&(before.id!==id||!!before.night!==evening))history.pushState(null,'',evening?bookmark(id,tour.pose,false,true):'#'+id)
     sound.mix(sites[id].audio)
   },
   interact:()=>{hud.used();guide?.manual()},
   measuring:()=>!!ruler,
-  tap:(x,y)=>{if(ruler)ruler.select(x,y);else if(!guide&&hud.focus())hud.clean()},
+  tap:(x,y)=>{if(ruler)ruler.select(x,y);else if(film)film.toggle();else if(!guide&&hud.focus())hud.clean()},
   action:to=>void action(to),
-  active:()=>!panels.open&&!panels.pending&&!guide?.menuOpen,
-},studioLink(location.hash)?undefined:entry().id)
-const panels=new Panels(tour,sound,(id,inspect)=>void travel(id,inspect?.pose,true,inspect))
+  active:()=>!panels.open&&!panels.pending&&!guide?.menuOpen&&!film?.menuOpen,
+},studioLink(location.hash)?undefined:'study' in startAt&&startAt.study?startAt.study:startAt.id,startAt.night)
+const panels=new Panels(tour,sound,(id,inspect)=>void travel(id,inspect?.pose,true,inspect,inspect?.night))
 const info=$('#tour')
 
 let anticipated=0
@@ -75,12 +87,12 @@ function suggestions(id:Stop){
   return warm
 }
 function nearby(id:Stop){
-  if(saveData()||document.hidden||panels.open||panels.pending||guide)return
+  if(saveData()||document.hidden||panels.open||panels.pending||guide||film||isFilm(location.hash))return
   const warm=suggestions(id)
-  for(const key of warm)warmCard(key)
+  for(const key of warm)warmCard(source(key,tour.night))
   // Avoid filling all of a mobile connection's request slots with guesses.
   // At most two small panorama requests share bandwidth with this scene.
-  const current=()=>id===tour.id&&!document.hidden&&!panels.open&&!panels.pending&&!tour.busy&&!guide&&!saveData()
+  const current=()=>id===tour.id&&!document.hidden&&!panels.open&&!panels.pending&&!tour.busy&&!guide&&!film&&!isFilm(location.hash)&&!saveData()
   let cursor=0
   async function queueOne(){
     while(current()&&cursor<warm.length)await tour.preload(warm[cursor++])
@@ -90,28 +102,29 @@ function nearby(id:Stop){
 
 let panelLink=''
 function forgetPanelLink(){
-  if(panelLink&&location.hash===panelLink)history.replaceState(null,'','#'+tour.id)
+  if(panelLink&&(location.hash===panelLink||isSight(panelLink)&&isSight(location.hash)))history.replaceState(null,'','#'+tour.id)
   panelLink=''
 }
 
-async function travel(id:Stop,pose?:Pose,remember=true,inspect?:Inspection){
+async function travel(id:Stop,pose?:Pose,remember=true,inspect?:Inspection,night=tour.night){
+  closeFilm(false)
   closeRuler(false)
   panels.inspection=inspect
   forgetPanelLink()
   closeGuide(false)
   clearTimeout(anticipated)
   panels.close()
-  if(id===tour.id&&!pose&&tour.ready&&!tour.busy&&!tour.arch){
+  if(id===tour.id&&night===tour.night&&!pose&&tour.ready&&!tour.busy&&!tour.panel&&!tour.study){
     await tour.look(tour.home(id))
     return
   }
-  if(inspect&&id===tour.id&&tour.ready&&!tour.busy){
+  if(inspect&&id===tour.id&&tour.ready&&!tour.busy&&!tour.study&&(!tour.panel||tour.arch)&&night===tour.night){
     await tour.look(inspect.pose,0)
-  }else await tour.go(id,{pose,remember,immediate:!!inspect})
+  }else await tour.go(id,{pose,remember,immediate:!!inspect,night})
   if(inspect&&inspect===panels.inspection&&id===tour.id&&!tour.busy){
     if(id==='cabin'&&inspect.arch!==tour.arch)await tour.variant('arch')
     if(inspect===panels.inspection&&tour.id===id&&!panels.open)
-      history.replaceState(null,'',bookmark(id,tour.pose,tour.arch))
+      history.replaceState(null,'',bookmark(id,tour.pose,tour.arch,tour.night))
   }
   if(!tour.busy&&id===tour.id)anticipated=window.setTimeout(()=>nearby(id),120)
 }
@@ -160,7 +173,7 @@ function closeRuler(update=true){
   ruler.dispose()
   ruler=undefined
   if(update){
-    history.replaceState(null,'',bookmark(tour.id,tour.pose,tour.arch))
+    history.replaceState(null,'',bookmark(tour.id,tour.pose,tour.arch,tour.night))
     tour.viewport.focus({preventScroll:true})
     nearby(tour.id)
   }
@@ -183,11 +196,61 @@ async function measure(link=''){
     toast('Couldn’t open the ruler. Please try again.')
   }
 }
+function closeFilm(update=true){
+  filmEpoch++
+  if(!film)return
+  film.dispose()
+  film=undefined
+  if(tour.ready){
+    hud.set(tour.id,tour.arch,tour.night)
+    hud.update(tour.v)
+  }
+  if(update){
+    // The main panorama stands behind the rail. Returning from the
+    // close-up needs its own aim or the camera points at the platform.
+    const pose=tour.study==='lean'?landing.pose:tour.pose
+    history.replaceState(null,'',bookmark(tour.id,pose,tour.arch,tour.night))
+    tour.viewport.focus({preventScroll:true})
+    if(tour.busy||tour.study||tour.panel&&!tour.arch)void travel(tour.id,{...pose},false)
+    else nearby(tour.id)
+  }
+}
+async function openFilm(hash:string){
+  if(film){panels.close();film.resume();await film.follow(hash);return}
+  const version=++filmEpoch
+  closeRuler(false)
+  closeGuide(false)
+  clearTimeout(anticipated)
+  panels.close()
+  panels.inspection=undefined
+  forgetPanelLink()
+  if(hud.focus())hud.clean()
+  try{
+    const {Film}=await import('./film')
+    if(version!==filmEpoch||hash!==location.hash)return
+    film=new Film(tour,()=>closeFilm(),(key,link)=>void panels.show(key,link,true))
+    await film.follow(hash)
+  }catch(e){
+    if(version!==filmEpoch)return
+    closeFilm(tour.ready)
+    if(!tour.ready)throw e
+    toast('Couldn’t open film notes. Please try again.')
+  }
+}
 async function useLink(){
   const hash=location.hash
+  if(isFilm(hash)){await openFilm(hash);return}
+  closeFilm(false)
   if(isGuide(hash)&&tour.ready){await playGuide(false,hash);return}
   const panel=sharedPanel(hash)
-  const {id,pose,arch}=entry()
+  const {id,pose,arch,night}=entry()
+  if(panel==='walk'&&id===tour.id&&tour.ready&&!tour.busy&&!!night===tour.night&&(isSight(hash)||isSight(panelLink))){
+    // Open the live view in place. Keep the existing panorama and pass the
+    // warm stage to free Walk when the visitor steps away from the flag.
+    panelLink=hash
+    await panels.show(panel,hash)
+    return
+  }
   if(panel&&!tour.ready&&!tour.busy){
     panelLink=hash
     // Leave the panorama engine dormant until a visitor following a
@@ -199,7 +262,7 @@ async function useLink(){
     return
   }
   const address=location.hash
-  await travel(id,pose,false)
+  await travel(id,pose,false,undefined,panel&&panel!=='walk'?tour.night:!!night)
   if(location.hash!==address||tour.id!==id||tour.busy||panels.open)return
   if(isGuide(hash))await playGuide(false,hash)
   else if(panel){
@@ -212,7 +275,7 @@ async function useLink(){
 }
 
 async function copy(){
-  const fragment=ruler?.link()??bookmark(tour.id,tour.pose,tour.arch)
+  const fragment=ruler?.link()??bookmark(tour.id,tour.pose,tour.arch,tour.night)
   const feedback=(message:string)=>{
     const line=$('.link-status',panels.el)
     if(line&&panels.open)line.textContent=message
@@ -253,6 +316,17 @@ async function action(key:string) {
   if(isStop(key)){await travel(key);return}
   switch(key){
     case 'guide':await playGuide(true);break
+    case 'lighting':{
+      if(!tour.ready||tour.busy||source(tour.id,true)===tour.id)break
+      const night=!tour.night
+      const {id,pose}=tour
+      await travel(id,pose,false,undefined,night)
+      if(!tour.busy&&tour.id===id&&tour.night===night){
+        history.replaceState(null,'',bookmark(id,tour.pose,false,night))
+        if(night)toast('After dark · S4 interpretation',2200)
+      }
+      break
+    }
     case 'home':await travel('hangar');break
     case 'in':tour.zoom(1.284);break
     case 'out':tour.zoom(1/1.284);break
@@ -267,6 +341,7 @@ async function action(key:string) {
 let intent=0
 const loadModule:Record<string,()=>Promise<unknown>>={
   guide:()=>import('./guide'),
+  film:()=>import('./film'),
   measure:()=>import('./measure'),
   map:()=>import('./research/maps'),
   research:()=>import('./research/reader'),
@@ -301,6 +376,12 @@ document.addEventListener('click',e=>{
 })
 document.addEventListener('keydown',e=>{
   if(e.altKey||e.metaKey||e.ctrlKey)return
+  if(film){
+    if(panels.open||panels.pending)return
+    if(e.key.toLowerCase()==='f'&&!e.repeat)void full()
+    else film.keydown(e)
+    return
+  }
   if(guide){
     if(e.key.toLowerCase()==='f'&&!e.repeat)void full()
     else guide.key(e)
@@ -325,8 +406,9 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('hashchange',useLink)
 panels.el.addEventListener('close',()=>{
   if(panels.open||panels.pending)return
+  film?.resume()
   forgetPanelLink()
-  if(!tour.busy&&!tour.ready)void start(firstCatalog)
+  if(!tour.busy&&!tour.ready&&!isFilm(location.hash))void start(firstCatalog)
 })
 
 async function start(catalog=readCatalog()){
@@ -334,12 +416,16 @@ async function start(catalog=readCatalog()){
   const panel=sharedPanel(location.hash)
   // Keep the panorama controls out of the first frame of a guided link.
   if(location.hash.startsWith('#measure/'))void loadModule.measure().catch(()=>{})
-  if(guided){
+  if(isFilm(location.hash)){
+    document.body.classList.add('launching-scenes')
+    void loadModule.film().catch(()=>{})
+  }else if(guided){
     document.body.classList.add('launching-guide')
     void loadModule.guide().catch(()=>{})
   }else if(panel){
     document.body.classList.add('launching-panel')
-    void loadModule[panel]?.().catch(()=>{})
+    if(isSight(location.hash))void import('./walk/sight').catch(()=>{})
+    else void loadModule[panel]?.().catch(()=>{})
   }
   try{
     await catalog
@@ -348,7 +434,7 @@ async function start(catalog=readCatalog()){
     info.insertAdjacentHTML('beforeend',`<div class="error glass" role="alert"><h1>View unavailable</h1><p>Check your connection and try again.</p><button id="retry">Retry</button></div>`)
     $('#retry').onclick=()=>{ $('.error').remove();void start() }
   }finally{
-    document.body.classList.remove('launching-guide','launching-panel')
+    document.body.classList.remove('launching-guide','launching-panel','launching-scenes')
   }
 }
 void start(firstCatalog)

@@ -15,7 +15,8 @@
     "test:playback": "node tests/playback.mjs",
     "test:browser": "node tests/visit.mjs",
     "test:engines": "node tests/engines.mjs",
-    "catalog": "node tools/catalog.mjs",
+    "test:headset": "node tests/headset.mjs",
+    "catalog": "node tools/catalog.mjs && node tools/film.mjs",
     "predev": "npm run catalog",
     "prebuild": "npm run catalog",
     "cover": "node tools/cover.mjs",
@@ -24,7 +25,8 @@
     "print": "node tools/research.mjs --print",
     "portable": "npm run catalog && node tools/portable.mjs",
     "reflections": "node tools/studio/reflections.mjs",
-    "bench": "node tests/performance.mjs"
+    "bench": "node tests/performance.mjs",
+    "bench:film": "node tests/film-performance.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",
@@ -39,6 +41,7 @@
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
     "@types/three": "^0.188.0",
+    "iwer": "^2.10.0",
     "meshoptimizer": "^1.3.0",
     "playwright": "^1.66.1",
     "sharp": "0.35.6",

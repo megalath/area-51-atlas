@@ -22,28 +22,54 @@ smoke=paint('Glass dark','101c20',.62,.22)
 scanbed=paint('Reader screen','79c9c0',.24,.2,.54)
 sodium=paint('Yellow exit','f4ddb2',.19,.25,3.5)
 
-def segment(w):
-    box((0,.056,H/2),(w,.112,H),wall)
-    box((0,-.004,.806),(w,.01,1.612),lower)
-    box((0,-.011,.072),(w,.022,.144),lining,.004)
-    box((0,-.006,1.624),(w,.013,.034),stripe,.002)
-    box((0,-.01,H-.07),(w,.022,.09),panel,.004)
-    seams=[((x,-.002,2.404),(.003,.001,1.522)) for x in np.arange(-w/2+1.55,w/2,1.55)]
-    cuboids(seams,stencil)
+# Vendittelli recalls discussing the off-white lab paint and clean
+# equipment with Lazar. The two greens belong to the corridor account.
+lab_paint=aged('Lab eggshell','e8e0cb',.032,.657,.237,'painted_concrete_02',2.75)
+# S4TX (two-tone green cinder block). Recess and course size are
+# illustrative. Use the same narrow, staggered joints in both renderers.
+mortar=[paint('Sage mortar','3c5549',.06,.69),paint('Upper mortar','919d85',.02,.84)]
+def courses(w,zmin=.146):
+    pitch=.2032
+    for index,y in enumerate([-.011,-.002]):
+        data=[];quads=[]
+        def joint(x0,z0,x1,z1):
+            z0=max(z0,zmin)
+            x0=max(x0,-w*.5);x1=min(x1,w*.5)
+            if x1-x0<.001 or z1-z0<.001:return
+            k=len(data)
+            data.extend([(x0,y,z0),(x1,y,z0),(x1,y,z1),(x0,y,z1)])
+            quads.append((k,k+1,k+2,k+3))
+        for i in range(8*index,8*(index+1)):
+            z=i*pitch
+            if i not in [0,8]:joint(-w*.5,z-.0045,w*.5,z+.0045)
+            for x in np.arange(-w*.5+(1+i%2)*pitch,w*.5,2*pitch):
+                joint(x-.004,z+.0045,x+.004,min(z+pitch-.0045,H-.108))
+        if data:mesh(data,quads,mortar[index])
 
-def portal(name,width=1.18,open=False,color=enamel,h=2.246,clockwise=False):
+def segment(w,lab):
+    box((0,.056,H/2),(w,.112,H),lab_paint if lab else wall)
+    if not lab:box((0,-.004,.806),(w,.01,1.612),lower)
+    box((0,-.011,.072),(w,.022,.144),lining,.004)
+    if not lab:box((0,-.006,1.624),(w,.013,.034),stripe,.002)
+    box((0,-.01,H-.07),(w,.022,.09),panel,.004)
+    if not lab:courses(w)
+    else:cuboids([((x,-.002,2.404),(.003,.001,1.522)) for x in np.arange(-w/2+1.55,w/2,1.55)],stencil)
+
+def portal(name,width=1.18,open=False,color=enamel,h=2.246,clockwise=False,lab=False):
+    if name=='STAFF EXIT':h=2.218
     for k in [-1,1]:
         box((k*width/2,.06,h/2),(.104,.188,h),stripe,.007)
         box((k*width/2,-.037,h/2),(.048,.027,h),panel,.004)
     box((0,.057,h),(width+.11,.197,.114),stripe,.006)
     box((0,-.049,h+.231),(.72,.077,.186),carbon,.008)
-    label(name,(0,-.089,h+.231),.681,.145,bone,serial,.54)
+    if name:label(name,(0,-.089,h+.231),.681,.145,bone,serial,.54)
     if not open:
         box((0,.015,h/2),(width-.059,.063,h-.08),color,.013)
         box((0,-.018,.164),(width-.124,.013,.217),steel,.003)
-        box((.21,-.023,1.672),(.229,.036,.547),lining,.013)
-        box((.21,-.044,1.672),(.194,.011,.508),smoke,.004)
-        cuboids([((.21,-.05,1.49+j*.042),(.189,.002,.0016)) for j in range(10)],iron)
+        if name!='STAFF EXIT':
+            box((.21,-.023,1.672),(.229,.036,.547),lining,.013)
+            box((.21,-.044,1.672),(.194,.011,.508),smoke,.004)
+            cuboids([((.21,-.05,1.49+j*.042),(.189,.002,.0016)) for j in range(10)],iron)
         box((.368,-.028,1.033),(.071,.032,.253),steel,.007)
         cyl((.368,-.068,1.033),.029,.093,chrome,24,FRONT)
         box((.316,-.111,1.034),(.158,.026,.03),chrome,.009)
@@ -57,18 +83,19 @@ def portal(name,width=1.18,open=False,color=enamel,h=2.246,clockwise=False):
         if name:
             box((width/2+.189,-.06,h*.89),(.118,.106,.205),carbon,.004)
             box((width/2+.189,-.117,h*.89),(.075,.021,.126),orangeled,.008)
-    box((0,.056,(H+h)/2),(width,.112,H-h),wall)
+    box((0,.056,(H+h)/2),(width,.112,H-h),lab_paint if lab else wall)
+    if not lab:courses(width,h+.068)
 
-def wallrun(x,y,rot,width,doors=()):
+def wallrun(x,y,rot,width,doors=(),lab=False):
     with group((x,y,0),(0,0,rot)):
         current=-width/2
         for a,w,name,opening in [*doors,(width/2,0,'',False)]:
             left=a-w/2
             length=left-current
             if length>EPS:
-                with group(((current+left)/2,0,0)):segment(length)
+                with group(((current+left)/2,0,0)):segment(length,lab)
             if w:
-                with group((a,0,0)):portal(name,w,opening)
+                with group((a,0,0)):portal(name,w,opening,lab=lab)
             current=a+w/2
 
 def lighting(pos,lumens=59,rot=0,tone='dcefff',size=1.46):
@@ -129,32 +156,75 @@ def corkboard(w=1.6,h=.861):
             cuboids([((-k*.001,-.0024,.054-k*.011),(.16-.002*k,.0005,.0018)) for k in range(12)],stencil)
             cyl((0,-.009,.128),.007,.011,red,12,FRONT)
 
-def setplan():
-    # A staff door, vestibule, reader station, and a corridor parallel to the bays.
-    tilework(16.71,-18.32,28.92,19.12)
-    wallrun(18.82,-18,pi,3.76,[(0,1.51,'EXIT',False)])
+# D24, 1:26:32-1:28:20. Coming from the scanner the lab is on
+# the left, with two corridor entrances. It also has its own hangar door.
+# Keep bench coordinates in room space to align both cabinet studies.
+LAB_ORIGIN=(17.735,19.25,0)
+NURSE_OFFSET=(2.46,-15.8,0)
+LAB_DOORS=(-8.05,-2.80)
+HALL_END=29.62
+
+def open_pair():
+    # Double leaves folded back against the jambs. Narrow glazed
+    # vision lights, crash bars and kick plates are design choices.
+    for side in [-1,1]:
+        with group((19.253+.806*side,-9.959,0),(0,0,side*pi/2)):
+            box((0,0,1.11),(.799,.055,2.181),enamel,.009)
+            box((0,-.036,.17),(.77,.013,.234),steel,.002)
+            box((0,-.04,1.602),(.357,.022,.637),stripe,.012)
+            box((0,-.057,1.602),(.309,.016,.602),smoke,.005)
+            box((0,-.063,1.018),(.676,.088,.057),iron,.008)
+            box((0,-.108,1.018),(.61,.025,.041),steel,.008)
+            for z in [.29,1.19,1.97]:
+                cyl((-.387*side,0,z),.023,.146,chrome,16)
+
+def laboratory_walls(cabinet):
+    doors=[] if cabinet else [(1.876,1.178,'HANGAR  01',False)]
+    wallrun(20.826,-5.39,pi/2,9.03,doors,lab=True)
+    wallrun(24.698,-9.84,pi,7.831,lab=True)
+    paired=sorted((LAB_ORIGIN[1]-y-24.698,1.23,'EXIT',True) for y in LAB_DOORS)
+    wallrun(24.698,-.921,0,7.831,paired,lab=True)
+    wallrun(28.567,-5.39,-pi/2,9.03,lab=True)
+    box((24.698,-5.39,H-.001),(7.769,8.919,.002),lab_paint)
+
+def setplan(cabinet=False):
+    tilework(7.56,-18.32,29.04,HALL_END+.24)
+    wallrun(18.82,-18,pi,3.76,[(0,1.125,'STAFF EXIT',False)])
     wallrun(18.82,-14.67,0,3.76,[(.42,1.24,'SECURITY',True)])
-    wallrun(18.82,-10.5,0,3.76,[(.433,1.47,'ACCESS',True)])
-    wallrun(18.82,-10.372,pi,3.76,[(-.433,1.47,'EXIT',True)])
-    wallrun(18.82,17.9,0,3.76,[(0,1.37,'EXIT',False)])
-    with group((18.82,17.9,0)):
+    wallrun(18.82,-10.5,0,3.76,[(.433,1.76,'ACCESS',True)])
+    wallrun(18.82,-10.372,pi,3.76,[(-.433,1.76,'EXIT',True)])
+    open_pair()
+    wallrun(18.82,HALL_END,0,3.76,[(0,1.37,'EXIT',False)])
+    with group((18.82,HALL_END,0)):
         box((0,-.143,2.497),(.596,.06,.241),redline)
         sign('EXIT',(0,-.18,2.499),.14,hotwhite)
-    wallrun(16.94,-.05,pi/2,36,[(-14,.996,'MAINTENANCE',False),(-7.04,1.29,'HANGAR  01',False),
-           (4.7,1.29,'HANGAR  01',False),(13.42,1.29,'HANGAR  01',False)])
-    wallrun(20.70,-.05,-pi/2,36,[(-13,1.11,'RESTROOM',False),(-9,1.1,'MEDICAL',False),(-4.65,1.15,'BRIEFING',True),
-           (.032,1.23,'SUPPLIES',False),(7.2,1.27,'PROPULSION',True),(13.59,1.04,'LOCKERS',False)])
-    # Direction panels face the visitor. The corridor is a composite and sight lines are compressed.
-    for yy,n in [(-8.26,'LAB    >'),(-1.69,'BRIEFING    >'),(6.27,'MEDICAL    >')]:
-        with group((19.9,yy,2.39)):
-            for k in [-.524,.524]:tube((k,0,.121),(k,0,H-2.39),.013,steel)
+    center=(HALL_END-18.05)/2
+    span=HALL_END+18.05
+    left=[(-14.05,.996,'MAINTENANCE',False),*((y,1.23,'PROPULSION',True) for y in LAB_DOORS),
+          (4.65,1.29,'HANGAR  01',False),(13.37,1.29,'HANGAR  01',False),
+          (20.57,1.27,'',False),(26.52,1.26,'',False)]
+    right=[(-13.64,1.04,'LOCKERS',False),(-6.85,1.68,'MEDICAL',True),
+           (4.6,1.15,'BRIEFING',True),(8.81,1.23,'OFFICE',False),
+           (12.95,1.11,'RESTROOM',False),(16.83,1.52,'LUNCHROOM',False),
+           (22.75,1.16,'',False),(27.01,1.16,'',False)]
+    wallrun(16.94,center,pi/2,span,[(y-center,w,n,b) for y,w,n,b in left])
+    wallrun(20.70,center,-pi/2,span,[(center-y,w,n,b) for y,w,n,b in reversed(right)])
+    # A short right-hand passage, immediately beyond check-in.
+    wallrun(22.008,-7.69,pi,2.53)
+    wallrun(22.008,-6.01,0,2.53)
+    wallrun(23.16,-6.85,-pi/2,1.69,[(0,1.10,'MEDICAL',True)])
+    lighting((21.998,-6.85,3.124),39,0,'f1f8e4',1.21)
+    for yy,n,x in [(-7.48,'<    LAB',17.81),(-7.64,'MEDICAL    >',19.83),
+                    (1.93,'BRIEFING    >',19.86),(3.17,'<    HANGAR',17.81)]:
+        with group((x,yy,2.438)):
+            for k in [-.524,.524]:tube((k,0,.121),(k,0,H-2.438),.013,steel)
             box((0,0,0),(1.32,.091,.269),graphite,.016)
             label(n,(0,-.052,0),1.262,.215,graphite,lightbox,.61)
     for i in range(4):
         x=17.112+i*.143
         col=[steel,iron,steel,darkred][i]
-        tube((x,-9.99,3.03),(x,17.7,3.03),.064,col)
-    for i,y in enumerate(np.arange(-8.83,17.6,2.93)):
+        tube((x,-9.99,3.03),(x,HALL_END-.2,3.03),.064,col)
+    for i,y in enumerate(np.arange(-8.83,HALL_END-.2,2.93)):
         cuboids([((17.336,y,2.939),(.791,.049,.05)),((20.269,y,2.758),(.853,.044,.043))],steel)
         for x in [17.595,19.966]:
             tube((x,y,2.801),(x,y,H),.012,steel)
@@ -162,21 +232,17 @@ def setplan():
         box((20.31,y+1.447,2.98),(.681,.03,.435),iron,.007)
         if i%2:
             with group((19.978,y,2.98),(0,0,-pi/2)):vent((0,0,0),.8,.24,10,iron)
-        lighting((18.812,y,3.11),[84,33,53,75,41,0,80,49,80,68][i],pi/2,'d4f5ff',1.74)
-        wallgear(16.94,y-.2,1.244,pi/2)
-    for y in [-7.69,4.07]:
+        lighting((18.812,y,3.11),[84,33,53,75,41,0,80,49,80,68,42,0,74,58][i],pi/2,'d4f5ff',1.74)
+        if min(abs(y-.2-d) for d,_,_,_ in left)>.91:wallgear(16.94,y-.2,1.244,pi/2)
+    for y in [-6.97,4.07]:
         lamp((18.72,y,2.105),38,'ffca85',.21,(20.9,y-.15,1.68),beam=2.17)
     for x in [17.64,20.056]:
-        box((x,2.86,.002),(.076,29.88,.001),ochre)
+        box((x,(HALL_END-10.29)*.5,.002),(.076,HALL_END+10.1,.001),ochre)
     lighting((18.62,-16.2,3.138),86,0,'fff2d8')
     lighting((19.3,-12.02,3.15),62,pi/2,'c6eaff')
     lamp((17.688,-12.205,2.276),29,'ffbc7c',.244,(18.26,-11.68,1.192),.422,spread=2.03)
     lamp((19.368,-11.014,2.029),6.6,'ff582b',.128,(20.596,-11.62,1.41),spread=2.9)
-    # Workroom.
-    wallrun(20.826,-5.39,pi/2,9.03,[(-1.86,1.27,'EXIT',True),(1.876,1.178,'HANGAR  01',False)])
-    wallrun(24.698,-9.84,pi,7.831)
-    wallrun(24.698,-.921,0,7.831)
-    wallrun(28.567,-5.39,-pi/2,9.03)
+    with group(LAB_ORIGIN,(0,0,-pi/2)):laboratory_walls(cabinet)
     # Briefing room.
     wallrun(20.826,5.059,pi/2,4.54,[(-.459,1.15,'EXIT',True)])
     wallrun(22.966,2.84,pi,4.4)
@@ -233,7 +299,7 @@ def hand_reader():
 def vestibule():
     # Looking back, the smaller desk room precedes the hand reader.
     prop('metal_office_desk',(18.09,-15.876,.001),pi,.9)
-    with group((18.086,-16.66,.003)):chair()
+    with group((18.086,-15.185,.003),(0,0,-.131)):chair()
     with group((18.112,-15.991,.714),(0,0,pi)):
         handset()
         clipboard((.358,-.117,.002),.07)
@@ -268,10 +334,10 @@ def vestibule():
         vent((-.09,.012,.963),1,.338,11,slats)
     switch((18.246,-14.537,1.446))
     prop('power_box_01',(17.156,-13.12,.824),pi/2,height=.536)
-    with group((20.142,-9.089,.003),(0,0,-pi/2)):filing(.66,.625,3)
-    with group((16.953,-8.161,1.899),(0,0,pi/2)):corkboard(1.3,.716)
+    with group((20.142,10.01,.003),(0,0,-pi/2)):filing(.66,.625,3)
+    with group((16.953,-.71,1.899),(0,0,pi/2)):corkboard(1.3,.716)
     prop('industrial_storage_cart',(17.454,-4.76,.006),pi/2)
-    prop('cardboard_box_01',(17.932,-1.946,.006),.13)
+    prop('cardboard_box_01',(17.839,.183,.006),.13)
     prop('tool_cart',(20.18,1.9,.004),pi/2)
     for yy in [-2.293,2.665,11.335]:
         prop('power_box_01',(20.47,yy,1.16),-pi/2,height=.46)
@@ -342,6 +408,37 @@ def test_bench():
     # Key and kick on the hemispherical plate.
     lamp((23.74,-5.961,2.293),14.2,'a0deff',.406,(24.58,-5.544,1.04),.212,spread=1.91)
 
+def filing_cabinet():
+    """A stand-in for the cabinet in Vendittelli’s early layout (LV26).
+    Its dimensions, enamel, vents and locks are our interpretation."""
+    finish=aged('Storage enamel','908f7e',.367,.413,.28)
+    with group((20.89,-3.514,.006),(0,0,pi/2)):
+        box((0,-.271,.063),(1.161,.492,.123),graphite,.007)
+        box((0,-.278,1.028),(1.235,.538,1.849),finish,.018)
+        box((0,-.554,1.026),(1.173,.028,1.754),lining,.003)
+        box((0,-.281,1.957),(1.248,.558,.033),finish,.007)
+        for j in [-1,1]:
+            x=j*.293
+            box((x,-.576,1.026),(.577,.048,1.737),finish,.009)
+            # Recessed thumb pulls, punched vents and a card frame.
+            box((j*.062,-.604,1.05),(.087,.012,.206),steel,.007)
+            box((j*.062,-.613,1.05),(.074,.015,.193),carbon,.008)
+            for z in [1.106,.994]:
+                tube((j*.062,-.619,z),(j*.062,-.654,z),.011,steel)
+            tube((j*.062,-.654,.994),(j*.062,-.654,1.106),.011,steel)
+            cyl((j*.062,-.618,1.204),.019,.04,chrome,24,FRONT)
+            box((j*.062,-.641,1.204),(.004,.004,.021),black)
+            for z in [.323,1.661]:
+                for i in range(5):
+                    zz=z+.027*i
+                    box((x,-.602,zz),(.379,.013,.011),graphite,.003)
+                    box((x,-.612,zz+.008),(.396,.023,.008),finish,.004)
+            for z in [.381,.993,1.724]:cyl((j*.582,-.576,z),.012,.083,chrome,16)
+            box((x,-.609,1.504),(.183,.022,.066),steel,.006)
+            box((x,-.621,1.504),(.151,.003,.042),bone)
+            for d in [-1,1]:cyl((x+d*.083,-.622,1.508),.004,.004,chrome,12,FRONT)
+            box((x-.016,-.624,1.501),(.071,.002,.009),inkblue)
+
 def workroom_exit():
     """The director recalls four corrections during Lazar's review. The
     spacing, style of the sink and left relative to the door are inferred."""
@@ -409,38 +506,24 @@ def paired_desks():
 
 def workroom():
     test_bench()
-    for i,x in enumerate([22.192,24.611,27.037]):
-        with group((x,-1.424,.002)):
-            bench(2.388,.882,.882,True)
-            with group((0,0,.883)):
-                if i==0:
-                    prop('vintage_radio_transceiver',(-.43,0,.001),.116,height=.518)
-                    prop('metal_toolbox',(.605,0,.006),-.13,height=.289)
-                    mug(.109,-.142)
-                    with group((.306,.22,0)):desk_lamp((0,0,0),(-.31,-.143,.042),power=6)
-                if i==1:
-                    with group((.31,.127,.003),(0,0,-.12)):terminal()
-                    with group((-.187,-.146,.009)):handset()
-                    mug(.878,-.107)
-                    prop('office_notepads',(-.758,-.06,0),-.05,scale=.698)
-                    with group((-.991,.267,.002)):desk_lamp((0,0,0),(.38,-.62,.077),power=8.3)
-                if i==2:
-                    with group((-.763,.027,0),(0,0,.092)):
-                        scope(False)
-                        with group((0,0,.277)):meter()
-                    prop('vintage_radio_transceiver',(.557,0,0),-.112,height=.412)
-                for j in [-1,1]:
-                    tube((j*1.094,.393,0),(j*1.094,.393,1.75),.021,steel)
-                    switch((j*.89,.408,.252))
-                box((0,.212,.853),(2.351,.396,.027),panel,.006)
-                lighting((0,.145,.834),17,0,'f2f8ff' if i!=2 else 'ffe1ac',1.852)
-                prop('cardboard_box_01',(.532,.182,.871),-.026,height=.265)
-                if i!=1:
-                    prop('cardboard_box_01',(-.47,.176,.877),.032,height=.244)
-                    with group((-.175,.403,1.513)):vent((0,0,0),1.38,.418,13,slats)
-            prop('cardboard_box_01',(-.644,.071,.281),.068,height=.291)
+    # One instrument bench fits between the two entrances.
+    with group((24.611,-1.424,.002)):
+        bench(2.388,.882,.882,True)
+        with group((0,0,.883)):
+            with group((.31,.127,.003),(0,0,-.12)):terminal()
+            with group((-.187,-.146,.009)):handset()
+            mug(.878,-.107)
+            prop('office_notepads',(-.758,-.06,0),-.05,scale=.698)
+            with group((-.991,.267,.002)):desk_lamp((0,0,0),(.38,-.62,.077),power=8.3)
+            for j in [-1,1]:
+                tube((j*1.094,.393,0),(j*1.094,.393,1.75),.021,steel)
+                switch((j*.89,.408,.252))
+            box((0,.212,.853),(2.351,.396,.027),panel,.006)
+            lighting((0,.145,.834),17,0,'f2f8ff',1.852)
+            prop('cardboard_box_01',(.532,.182,.871),-.026,height=.265)
+        prop('cardboard_box_01',(-.644,.071,.281),.068,height=.291)
     with group((23.793,-2.331,.003),(0,0,pi-.328)):chair()
-    with group((27.191,-2.202,.005)):stool()
+    with group((25.392,-2.307,.005)):stool()
     with group((24.47,-.995,2.282)):poster()
     prop('wall_clock',(25.191,-.978,2.428),height=.326)
     workroom_exit()
@@ -483,7 +566,7 @@ def workroom():
         with group((.24,.422,1.983)):corkboard(2.171,1.217)
     for i,y in enumerate([-2.725,-5.099,-7.726]):
         for j,x in enumerate([22.26,24.63,26.993]):
-            lighting((x,y,3.141),[[61,51,29],[37,8,46],[58,29,39]][i][j],0,'caf0ff',1.58)
+            lighting((x,y,3.141),[[61,51,29],[37,8,46],[58,29,39]][i][j],0,'e4f4ff',1.58)
     for x in (21.308,27.993):
         for j,y in enumerate([-8.323,-5.386,-2.452]):
             box((x,y,3.013),(.661,2.881,.421),slats,.029)
@@ -492,15 +575,19 @@ def workroom():
     for x in [21.992,22.091,27.318]:
         tube((x,-9.79,3.106),(x,-1.004,3.106),.038,darkred if x>22 else carbon)
     for y in [-9.1,-3.02]:sprinkler(24.88,y)
-def construct():
+def construct(cabinet=False):
     for name in ['security_camera_01','wall_clock','cardboard_box_01','metal_office_desk','metal_toolbox',
                  'office_notepads','vintage_radio_transceiver','industrial_microscope','power_box_01',
                  'binder_notebook','combination_wrench','small_oil_can_01','industrial_storage_cart','tool_cart']:
         prop(name,None)
-    setplan()
+    setplan(cabinet)
     vestibule()
-    workroom()
+    with group(LAB_ORIGIN,(0,0,-pi/2)):
+        workroom()
+        if cabinet:filing_cabinet()
     briefing()
+    import infirmary
+    with group(NURSE_OFFSET):infirmary.construct()
 def packet(n,opened=False):
     # Untitled navy jackets on paper excerpts, mostly only a few pages.
     size=.291 if not opened else .304

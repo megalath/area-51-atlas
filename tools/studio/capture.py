@@ -8,6 +8,13 @@ from optics import read,develop,unit,rays,cv2
 
 FACE='frblud'
 STOPS=json.loads(Path(__file__).with_name('stops.json').read_text())
+STOPS['tripods']={**STOPS['cabin']}
+STOPS['clear']={**STOPS['arch']}
+STOPS['blue']={**STOPS['arch']}
+STOPS['cabinet']={**STOPS['lab']}
+STOPS['lean']=json.loads(Path(__file__).with_name('lean.json').read_text())
+for key,exposure in json.loads(Path(__file__).with_name('lighting.json').read_text()).items():
+    STOPS['night-'+key]={**STOPS[key],'zone':'night','exposure':exposure,'glare':.83}
 OUTPUT=HOME/'public'/'tour' if not os.getenv('PROOF') else HOME/'.studio'/'sheets'/os.getenv('PROOF')
 RAW=HOME/'.studio'/'renders' if not os.getenv('PROOF') else OUTPUT
 

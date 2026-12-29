@@ -18,7 +18,7 @@ function diagram(el:HTMLElement):DrawFlight{
         <stop offset=".61" stop-color="#bec6ca"/><stop offset=".63" stop-color="#272c33"/><stop offset="1" stop-color="#765c44"/>
       </linearGradient></defs>
       <path d="M${hull.map(([x,y])=>x+' '+(-y)).join('L')}Z" fill="url(#aluminum)"/>
-      <path d="M-2.7 -4L2.7 -4M0 -4.8V-5.26" stroke="#161a1b" stroke-width=".057"/>
+      <path d="M-2.7 -4L2.7 -4M0 -4.8V-5.0292" stroke="#161a1b" stroke-width=".057"/>
       <path d="M-1.72 -4.57h.48l-.1 .41H-1.95zM.24 -4.57H1l.04 .41H.24Z" fill="#0f141a"/>
     </svg>
   </div>`)

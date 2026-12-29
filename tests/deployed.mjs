@@ -53,6 +53,17 @@ async function check({mobile=false,path='',place='hangar'}={}){
   const first=network.find(url=>url.endsWith('/index.webp'))
   assert.equal(first,'/tour/'+place+'/index.webp')
   await shoot(place)
+  // At 390 CSS px and 1x, the base image already covers this view.
+  // Exercise demand loading as well as cache reuse with a real zoom.
+  const detail=async()=>{
+    await page.locator('#tools [data-act=in]').click()
+    await page.waitForFunction(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/hatch/f.webp')))
+  }
+  if(mobile&&process.env.VERIFY_CACHE){
+    assert.equal(network.includes('/tour/hatch/f.webp'),false,'Detail can wait until zoom on a small viewport')
+    await detail()
+    await page.keyboard.press('0')
+  }
   if(!mobile){
     const share=await page.locator('meta[property="og:image"]').getAttribute('content')
     const url=new URL(share,base)
@@ -116,7 +127,7 @@ async function check({mobile=false,path='',place='hangar'}={}){
     await page.goto('about:blank')
     await page.goto(new URL(path,base).href)
     await ready(place)
-    await page.waitForFunction(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/hatch/f.webp')))
+    await detail()
     const warm=(await transfers()).filter(a=>a.file===first||a.file==='/tour/'+place+'/f.webp')
     assert.deepEqual(new Set(warm.map(a=>a.file)),new Set([first,'/tour/'+place+'/f.webp']))
     for(const r of warm){
@@ -128,7 +139,84 @@ async function check({mobile=false,path='',place='hangar'}={}){
   }
   await context.close()
 }
+// The public links are also used by people without a Vercel or shopping
+// account. Enter through an S4 link with fresh storage and follow the route.
+async function checkFilm(mobile){
+  const context=await browser.newContext({
+    viewport:mobile?{width:390,height:844}:{width:1440,height:900},
+    isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce',
+  })
+  const page=await context.newPage()
+  page.setDefaultTimeout(65000)
+  const errors=[],starts=[]
+  page.on('pageerror',error=>errors.push(error.message))
+  page.on('request',req=>{
+    const here=new URL(req.url())
+    if(here.origin===base.origin&&here.pathname.endsWith('/index.webp'))starts.push(here.pathname)
+  })
+  page.on('response',res=>{
+    const here=new URL(res.url())
+    if(here.protocol.startsWith('http')&&(here.origin!==base.origin||res.status()>=400))
+      errors.push([res.status(),here.href])
+  })
+  const open=async(name,first)=>{
+    const url=new URL('#s4/'+name,base)
+    const response=await page.goto(url.href,{waitUntil:'domcontentloaded'})
+    if(first)assert.equal(response.status(),200)
+    assert.equal(new URL(page.url()).origin,base.origin)
+    await page.waitForSelector('#scene-notes[data-scene="'+name.split('@')[0]+'"] h2')
+    if(first)assert.equal(starts[0],'/tour/'+first+'/index.webp')
+  }
+  const select=async button=>{
+    await page.locator('.scene-editions [data-scene='+button+']').click()
+    await page.waitForSelector('#scene-notes[data-scene] [data-scene='+button+'][aria-pressed=true]')
+  }
+  const shot=async name=>{
+    await page.waitForLoadState('networkidle')
+    const file=folder+'/s4-'+(mobile?'phone':'desktop')+'-'+name+'.png'
+    const png=await page.screenshot({path:file})
+    const grey=await sharp(png).resize(112,96).greyscale().raw().toBuffer()
+    assert.ok(new Set(grey).size>50,'Empty frame at '+name)
+  }
+  try{
+    if(mobile){
+      await open('flag','lean')
+      await page.waitForSelector('[data-scene=lean][aria-pressed=true]')
+      await shot('flag')
+      await select('railpost')
+      await open('arch@20,-4,2.08,blue')
+      await page.waitForSelector('.arch-ink svg')
+      await shot('arch')
+    }else{
+      await open('hangar','night-hangar')
+      await page.waitForSelector('.scene-caption p a[href*="forbes.com"]')
+      await shot('hangar')
+      await select('raised')
+      await open('crown@0.6,10.1,3.64,ring')
+      await page.waitForSelector('.scene-refs a[href*="3875s"]')
+      await shot('ring')
+      await open('reader@0,-1,1,hall')
+      await page.waitForSelector('#tour[data-place=passage]')
+      await shot('corridor')
+    }
+    await page.goto(new URL('#s4/review',base).href,{waitUntil:'domcontentloaded'})
+    const reviews=page.locator('#scene-index[open] #scene-review')
+    await reviews.waitFor()
+    assert.equal(await reviews.locator('li').count(),12)
+    assert.equal(await reviews.locator('a[target="_blank"]').count(),24)
+    await shot('interviews')
+    await reviews.locator('a[data-review][href="#s4/entry"]').click()
+    await page.waitForSelector('#scene-notes[data-scene=entry] a[href*="662s"]')
+    await shot('entry')
+    assert.deepEqual(errors,[])
+    console.log('Signed-out S4 visit',mobile?'phone':'desktop',starts[0])
+  }finally{await context.close()}
+}
 try{
-  if(!process.env.PHONE_ONLY)await check()
-  await check({mobile:true,path:'#hatch',place:'hatch'})
+  if(!process.env.PHONE_ONLY)await checkFilm(false)
+  await checkFilm(true)
+  if(!process.env.FILM_ONLY){
+    if(!process.env.PHONE_ONLY)await check()
+    await check({mobile:true,path:'#hatch',place:'hatch'})
+  }
 }finally{await browser.close()}

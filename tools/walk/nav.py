@@ -11,9 +11,11 @@ layout=json.loads((ROOT/'tools'/'studio'/'deck.json').read_text())
 C,S=np.cos(np.deg2rad(36)),np.sin(np.deg2rad(36))
 
 def bounds(scope):
-    if scope=='work':return (16.75,-18.25,29.,18.25,.025)
+    if scope=='work':return (7.625,-18.25,29.,29.875,.025)
+    if scope=='bays':return (-16.8,-72.,16.8,18.,.04)
     if scope=='bay':return (-61.,-72.,17.,24.,.04)
     if scope=='coach':return (-1.25,-5.1,1.25,4.99,.0125)
+    if scope=='entry':return (-11.87,-10.,.28,7.1,.022)
     if scope=='groom':return (-34.,-33.,34.,32.,.04)
     if scope=='angel':return (-27.5,-25.5,27.5,25.5,.04)
     if scope=='oxcart':return (-24.87,-22.38,24.87,22.38,.04)
@@ -42,7 +44,7 @@ def carve(area):
     r=np.hypot(x,y)
     u=x*C-y*S
     v=y*C+x*S
-    if area in ['bay','work']:
+    if area in ['bay','bays','work']:
         raw=base(area,x,y,x0,y0,step)
         if area=='bay':
             # Limit this entrance to the apron in front of the open door.
@@ -55,10 +57,13 @@ def carve(area):
             # Adjacent craft on edge, and the bright access stand at the rim.
             raw[(x-.4)**2+(y+55.92)**2<1.03]=1
             raw[r<7.92]=1
+        elif area=='bays':
+            # No craft or riser on the axis. The neighboring forms remain.
+            raw[(x+.4)**2+(y+55.92)**2<1.03]=1
         raw[[0,-1],:]=1
         raw[:,[0,-1]]=1
         clearance=cv2.distanceTransform(1-raw,cv2.DIST_L2,5)*step
-        mask=clearance>(.221 if area=='bay' else .184)
+        mask=clearance>(.221 if area in ('bay','bays') else .184)
         if area=='bay':
             # Stand 41 and the low entry slot taper into the central space.
             # Keep a raised tread distinct from adjacent ground.
@@ -79,9 +84,25 @@ def carve(area):
             hx,hy=layout['hatch']
             mask[(u-hx)**2+(v-hy)**2<(layout['radius']+.055)**2]=False
             seed=[0,-15.15]
+        elif area=='bays':
+            seed=[3.595,16.03]
         else:
-            mask[(x>20.7)&(y>8.2)]=False
+            # Explicit room bounds also keep the exterior of the tiled
+            # slab inaccessible if an open frame has a tiny corner gap.
+            mask[(x<16.93)&((y<-9.26)|(y>-1.59)|(x<7.91))]=False
+            mask[(x>20.71)&((y<-8.36)|((y>-3.82)&(y<2.85))|(y>7.28))]=False
+            mask[(x>20.71)&(x<23.19)&(y<0)&(abs(y+6.85)>.84)]=False
             seed=[18.99,-13.211]
+    elif area=='entry':
+        raw=base(area,x,y,x0,y0,step)
+        # The bus and retaining cut are solid. Limit larger clearings to
+        # the level turnout instead of extending into the distant backdrop.
+        raw[(x>-.28)|((x>-1.97)&(abs(y)>1.32))|((x>-3.34)&(y<-5.38))]=1
+        raw[(x>-9.03)&(x<-6.172)&(y> -9.73)&(y<.71)]=1
+        raw[[0,-1],:]=1
+        raw[:,[0,-1]]=1
+        mask=cv2.distanceTransform(1-raw,cv2.DIST_L2,5)*step>.205
+        seed=[-4.82,1.646]
     elif area=='coach':
         # A single aisle between the bench ends, then the wider driver bay.
         mask=(abs(x)<.19)&(y>-4.49)&(y<3.57)
@@ -129,7 +150,8 @@ def carve(area):
     image[safe]=(201,195,176)
     for name,item in json.loads((ROOT/'tools/studio/stops.json').read_text()).items():
         group='work' if item['zone']=='lab' else 'lower' if name=='lower' else 'bay'
-        if item['zone'] in ('drylake','oxcart','groom','airside','coach'):
+        if name in ('bays','entry'):group=name
+        elif item['zone'] in ('drylake','oxcart','groom','airside','coach'):
             group={'drylake':'angel','airside':'groom'}.get(item['zone'],item['zone'])
         elif item['zone'] not in ('hall','door','gallery','cabin','hatch','lower','lab','apron'):continue
         if group!=area:continue
@@ -146,4 +168,4 @@ def carve(area):
 
 if __name__=='__main__':
     import sys
-    for room in sys.argv[1:] or ('bay','work','lower','coach','groom','angel','oxcart'):carve(room)
+    for room in sys.argv[1:] or ('bay','bays','work','lower','coach','groom','angel','oxcart','entry'):carve(room)

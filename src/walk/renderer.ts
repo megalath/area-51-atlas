@@ -1,15 +1,24 @@
 import type { CameraState, District } from './world'
 import type { Area } from './sets'
+import type { Walker } from './walker'
+import type { Landmark } from './places'
 import { walkDriver } from '../acceleration'
 import { asset } from '../assets'
 
 export type { CameraState,District }
+export type HeadsetHost={
+  walker:Walker
+  district:()=>District
+  hop:(stop:Landmark,signal:AbortSignal)=>Promise<void>
+  sound:()=>void
+}
 export interface LiveWorld{
+  headset?:(session:XRSession,host:HeadsetHost,lifetime:AbortSignal)=>Promise<void>
   cpu:boolean
   compact:boolean
   software?:boolean
-  load(area:Area,quick?:boolean):Promise<District>
-  preview(area:Area):void
+  load(area:Area,quick?:boolean,night?:boolean):Promise<District>
+  preview(area:Area,night?:boolean):Promise<District>|undefined
   cancelPreview():void
   rest():void
   sameViewport(width:number,height:number):boolean
@@ -34,7 +43,8 @@ async function compile(signal:AbortSignal){
 export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:()=>void):Promise<LiveWorld>{
   const driver=await walkDriver()
   signal.throwIfAborted()
-  if(driver!=='hardware'&&typeof WebAssembly==='object'&&typeof OffscreenCanvas==='function'&&typeof Worker==='function'){
+  if(driver!=='hardware'&&typeof WebAssembly==='object'&&typeof Worker==='function'&&
+    (typeof OffscreenCanvas==='function'||typeof createImageBitmap==='function')){
     try{
       const [module,software]=await Promise.all([compile(signal),import('./software')])
       signal.throwIfAborted()

@@ -84,9 +84,11 @@ static vec3 reflection(vec3 p,vec3 ray,float rough,int type,float ao){
             d=box(p,ray,V(-16.8f,-18.f,0.f),V(16.8f,18.f,11.21f),i);
         }
     }else if(area==WORK){
-        i=p.x<20.8f?1:p.y>1.f?2:0;
-        vec3 a=i==0?V(20.7f,-10.42f,0):i==1?V(16.89f,-18,0):V(20.71f,1,0);
-        vec3 b=i==0?V(28.7f,-1.f,3.11f):i==1?V(20.71f,18,3.11f):V(28.7f,11,3.11f);
+        i=p.x<16.84f?0:p.x<20.8f?1:p.y>0.f?2:3;
+        vec3 a=i==0?V(7.89f,-9.32f,0):i==1?V(16.89f,-18,0):
+               i==2?V(20.71f,2.84f,0):V(23.16f,-8.37f,0);
+        vec3 b=i==0?V(16.82f,-1.57f,3.11f):i==1?V(20.71f,29.62f,3.11f):
+               i==2?V(25.11f,7.29f,3.11f):V(28.69f,-3.83f,3.11f);
         d=box(p,ray,a,b,i);
     }else if(area==COACH){
         i=p.y<0.f?0:1;
@@ -125,6 +127,7 @@ static vec3 reflection(vec3 p,vec3 ray,float rough,int type,float ao){
 }
 
 static vec3 tableLight(vec3 p,vec3 irradiance){
+    if(p.x<16.84f)p.xy=XY(19.25f-p.y,p.x-17.735f);
     int layer=p.x<20.1f?1:p.y>2.f?2:p.y<-8.f?3:0;
     vec2 center=layer==0?XY(24.563f,-5.387f):layer==1?XY(18.322f,-11.795f):layer==2?XY(22.934f,5.09f):XY(26.17f,-9.33f);
     vec2 size=layer==0?XY(3.02f,1.328f):layer==1?XY(1.88f,1.21f):layer==2?XY(2.25f,1.25f):XY(3.2f,.89f);
@@ -133,7 +136,38 @@ static vec3 tableLight(vec3 p,vec3 irradiance){
     return scaleTable(lookup(CONTACT,XY(q.x,(q.y+layer)*.25f)),set.energy);
 }
 
+/* Original strokes in the same cell order as the panorama and GL surface. */
+static float strokeDistance(vec2 p,float a,float b,float x,float y){
+    return root(sq(p.x-clamp(p.x,a,x))+sq(p.y-clamp(p.y,b,y)));
+}
+static float tiltedMarks(vec2 coord){
+    if(coord.x<=0.f||coord.x>=1.f||coord.y<=0.f||coord.y>=1.f)return 0.f;
+    vec2 uv=coord*XY(3.f,8.f);
+    int col=(int)uv.x,row=(int)uv.y;
+    int n=(col*3+row*7+col*row*3)%13;
+    if(n>10)return 0.f;
+    vec2 c=uv-XY(col+.5f,row+.5f);
+    c.x+=c.y*(row%2?-set.ink:set.ink);
+    float d=n%3?absf(root(sq(c.x+.09f)+sq(c.y-.06f))-.15f):
+        lo(strokeDistance(c,-.24f,-.11f,-.24f,.2f),strokeDistance(c,-.24f,.2f,.04f,.2f));
+    if(n%2){
+        d=lo(d,strokeDistance(c,-.18f,-.24f,.16f,-.24f));
+        d=lo(d,strokeDistance(c,.16f,-.24f,.16f,-.14f));
+    }else d=lo(d,strokeDistance(c,.18f,-.24f,.18f,.26f));
+    if(n>4)d=lo(d,root(sq(c.x-.21f)+sq(c.y-.12f))-.011f);
+    if(n==2||n==7)d=lo(d,strokeDistance(c,-.09f,-.22f,-.09f,-.09f));
+    return clamp((.056f-d)*29.f,0.f,1.f);
+}
 static vec3 glyph(vec3 p,vec3 Vdir){
+    if(set.ink>-1.f){
+        float k=dot2(Vdir.xy,set.entry);
+        vec3 hit=p+Vdir*((set.plane-dot2(p.xy,set.entry))/hi(.00001f,k));
+        vec2 st=(XY(dot2(hit.xy,set.side),hit.z)-set.field)*set.scaleInk+.5f;
+        float ink=(k>.001f&&set.screen>=1.f)?tiltedMarks(st):0.f;
+        float light=.86f+.14f*hi(0.f,k)+.06f*clamp(st.y,0.f,1.f);
+        return mix(V(.007f,.044f,.23f)*light,V(.0009f,.002f,.005f),ink);
+    }
+    if(set.screen<1.f)return V(.024f,.117f,.711f);
     vec2 uv=symbolAt(p,Vdir,dot2(p.xy,set.entry))*XY(5.f,16.f);
     float a=fract(uv.x)-.5f,b=fract(uv.y)-.5f;
     a+=b*((int)uv.y%2?-.35f:.35f);
@@ -168,6 +202,7 @@ INLINE vec3 haze(vec3 value,vec3 dir,float range){
         vec3 cool=V(.096f,.135f,.178f);
         if(set.inside>.99f)return value;
         float fog=lo(.37f,range*.0079f)*(1.f-set.inside);
+        if(set.evening)return mix(value,V(.012f,.018f,.028f),fog*.84f);
         if(view.eye.x< -14.f)return mix(value,V(.387f,.371f,.332f),fog*.44f);
         if(set.full){
             vec3 sun=V(-.71782f,.64633f,.25882f);
@@ -243,7 +278,7 @@ static vec3 shade(const Sample *sample,vec3 d,int x,int y){
             irr*=.24f+.677f*shadow;
             ao*=.43f+.57f*shadow;
             paint*=.574f;
-            if(type==EPOXY||type==STRIPE)rough=clamp(rough,.146f,.34f);
+            if(type==EPOXY||type==STRIPE)rough=set.evening?clamp(rough+.197f,.329f,.577f):clamp(rough,.146f,.34f);
         }
         if(area==ANGEL||type==ROAD||type==PLAIN){
             vec3 salt=pattern(ROCK,p.x*.073f,p.y*.073f);
@@ -273,11 +308,23 @@ static vec3 shade(const Sample *sample,vec3 d,int x,int y){
                 ao+=(clamp(.24f+1.18f*luma(irr),.12f,1.f)-ao)*blend;
             }
         }
+    }else if(type==STONE&&area==ANGEL){
+        // At the hillside door the surface rises almost vertically.
+        // Align the strata with the wall and break them with finer gravel.
+        float u=(p.y+p.x*.32f)*.081f,v=(p.z-p.x*.48f)*.081f;
+        vec3 rock=pattern(ROCK,u,v);
+        vec3 small=pattern(ROCK,(v+.71f)*3.44f,(-u-.17f)*3.44f);
+        float variation=1.27f*rock.x+.95f*rock.y+.47f*small.x;
+        if(set.full)variation+=.38f*pattern(GRAIN,p.y*1.49f,p.z*1.43f-p.x*.317f).x;
+        paint*=V(.88f,1.11f,1.38f)*clamp(.937f+variation,.123f,1.91f);
     }else if(type==STONE||type==PAN||type==PAVEMENT||type==PLAIN||type==ROAD){
         vec3 salt=pattern(ROCK,p.x*.139f+p.z*.27f,p.y*.135f+p.z*.13f);
         paint*=clamp(1.f+salt.y*.89f+salt.x*.43f,.19f,1.64f);
-        if(type==PAN)irr=V(hi(irr.x,1.41f),hi(irr.y,1.08f),hi(irr.z,.702f));
-        if(type==PAVEMENT&&n.z>.91f)irr=V(hi(irr.x,.665f),hi(irr.y,.611f),hi(irr.z,.538f));
+        if(type==PAN||(type==PAVEMENT&&n.z>.91f)){
+            vec3 fill=type==PAN?(set.evening?V(.025f,.041f,.066f):V(1.41f,1.08f,.702f)):
+                (set.evening?V(.015f,.024f,.044f):V(.665f,.611f,.538f));
+            irr=V(hi(irr.x,fill.x),hi(irr.y,fill.y),hi(irr.z,fill.z));
+        }
     }else if(set.full&&type==NORMAL&&mat->power<.08f){
         float grain=pattern(GRAIN,p.x+p.z*1.2f,p.y+p.z*.86f).x;
         paint*=clamp(.973f+grain*.39f,.52f,1.36f);

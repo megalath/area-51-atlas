@@ -110,7 +110,7 @@ export function bind(root:HTMLElement,canvas:HTMLCanvasElement,pad:HTMLElement,h
     if(document.pointerLockElement!==canvas)clear()
   },events)
   const keys:Record<string,string>={
-    e:'action',f:'light',c:'crouch',v:'sound',p:'capture',m:'destinations',h:'quiet',l:'share','?':'controls',
+    e:'action',f:'light',n:'lighting',c:'crouch',v:'sound',p:'capture',m:'destinations',h:'quiet',l:'share','?':'controls',
     '0':'reset','=':'closer','+':'closer','-':'farther',g:'close',
   }
   const axes=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift']

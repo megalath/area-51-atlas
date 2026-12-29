@@ -1,8 +1,8 @@
 import { bearing,type Stop } from '../route.ts'
 import { clamp,delta,type Pose,view } from '../space.ts'
 
-export type Inspection={id:Stop,point:string,pose:Pose,arch:boolean}
-export type Arrival={point?:string,pose?:Pose,arch?:boolean}
+export type Inspection={id:Stop,point:string,pose:Pose,arch:boolean,night?:boolean}
+export type Arrival={checkIn?:boolean,point?:string,night?:boolean,pose?:Pose,arch?:boolean,display?:'blue'|'clear',fold?:boolean}
 
 /** Walking uses a slightly narrower lens, particularly on phones. Convert
  * magnification as well as bearing when exchanging the two cameras. */

@@ -3,12 +3,20 @@
   "scope": "The archive traces published claims about the site and the disc. A citation identifies where a detail came from. It cannot establish that Lazar worked at S-4 or that the craft existed.",
   "reading": [
     {
-      "name": "Which film?",
-      "copy": "The likely match is Luigi Vendittelli’s S4: The Bob Lazar Story, which the project advertises on Amazon Video. Jeremy Corbell’s Bob Lazar: Area 51 & Flying Saucers is another possibility. The atlas uses public project pages, interviews and sketch previews. No paid feature, account library, movie frame, soundtrack or production mesh was used.",
+      "name": "S4 and its director",
+      "copy": "Luigi Vendittelli built S4: The Bob Lazar Story with input from Lazar. Their collaboration makes it a valuable guide to his recollection. Lazar gave the film 9.8 out of 10 for accuracy in Forbes. We compared the director’s account with Lazar’s description of their VR reviews, earlier interviews, the public Project Gravitaur previews and an unofficial transcript. Jeremy Corbell’s earlier documentary has a separate sketch reference. This atlas uses original scenes and includes no footage, soundtrack or production models from either film.",
       "refs": [
         "FILM",
-        "COR",
+        "VFX",
+        "D24",
+        "S4TX",
+        "LV26",
+        "FC1",
+        "VR26",
         "J26",
+        "CR26",
+        "GSP26",
+        "COR",
         "SK"
       ]
     },
@@ -29,12 +37,14 @@
     },
     {
       "name": "From interview to film set",
-      "copy": "In 1997 Lazar gave a diameter of about 52 feet and said the three seats faced the same way. In a 2026 interview the director described a digital model built from later discussions. The transcript gives both 52.9 and 52½ feet. The second transcript covers the same interview. We treat the filmmaker’s dimensions and lighting notes as production references.",
+      "copy": "In 1997 Lazar gave a diameter of about 52 feet and said the three seats faced the same way. In a 2026 interview the director described a digital model built from later discussions. The transcript gives both 52.9 and 52½ feet. The second transcript covers the same interview. A public film index cites 52 ft 9 in. The April 2026 Forbes interview prints 52.8 ft. These are different records of one account. The index gives approximate times to check in your own copy.",
       "refs": [
         "B97",
         "LV26",
         "LV2",
-        "J26"
+        "J26",
+        "CUES",
+        "FC2"
       ]
     },
     {
@@ -225,7 +235,7 @@
               "origin": "Account",
               "feature": "Staff bus",
               "value": "Navy Blue Bird",
-              "detail": "Lazar recalled sitting at the back of a school bus. The side windows were painted over, with a view only through the front. He described a dirt road and a small entrance around a corner. The upholstery and view are our design.",
+              "detail": "Lazar recalled a navy school bus with painted windows, a dirt road and a single door around a corner. His account of where he sat varies. Both viewpoints in the atlas use one model with an invented view through the windshield.",
               "refs": [
                 "T1",
                 "K21",
@@ -233,7 +243,8 @@
                 "DR",
                 "DIS",
                 "B97",
-                "AA26"
+                "CR26",
+                "FC1"
               ]
             },
             {
@@ -327,22 +338,27 @@
               "origin": "Design",
               "feature": "Other doors",
               "value": "20.96 m wide",
-              "detail": "The remaining eight faces lean 28.8° from vertical, about 61.2° from level. They have horizontal joints and a granular finish. The first opening is wider in this design. The survey-like precision describes our mesh only.",
+              "detail": "The remaining eight faces lean 28.8° from vertical, about 61.2° from level. They have horizontal joints and a granular finish. Vendittelli says Lazar helped orient the doors and approved the hillside and lake. The film team chose the rocks and vegetation. The measurements here are our own.",
               "refs": [
                 "FP",
-                "J26"
+                "J26",
+                "BC26"
               ]
             },
             {
               "origin": "Account",
               "feature": "Two entrances",
-              "value": "Steel door and bay",
-              "detail": "Lazar recalled usually using a double door, with a glimpse of the disc on a day the bay stood open. The archive puts the smaller entrance at the end of the row. Both episodes inform the route.",
+              "value": "Staff door and bay",
+              "detail": "Lazar recalled passing the hangars, turning a corner and entering a small door below a camera in a white housing. In 2019 he recalled a double door. We used the single steel door in the archive and his 2026 account. On another visit, he says, the bus stopped at an open bay.",
               "refs": [
+                "T1",
                 "J19",
+                "D24",
                 "ENTRY",
-                "DR"
-              ]
+                "DR",
+                "CR26"
+              ],
+              "view": "s4/entry"
             }
           ]
         },
@@ -366,7 +382,7 @@
               "origin": "Account",
               "feature": "Work stand",
               "value": "41",
-              "detail": "Andrews recorded yellow portable stairs, a white circle and the black number 41. JFI extends the marking to equipment. Lazar also described it at 47:38 in 1991. The wheeled platform is 1.81 m high here. Its placement is inferred.",
+              "detail": "Andrews recorded yellow work stands and a white circle around a black 41 on one of them. JFI extends the marking to equipment. Lazar also described it at 47:38 in 1991. The wheeled platform is 1.81 m high here. Its placement is inferred.",
               "refs": [
                 "L91",
                 "A90",
@@ -380,7 +396,8 @@
               "detail": "At 47:16 Lazar gives this rating and mentions equipment with an X-ray emblem. The scene marks the bridge 10 U.S. tons, equivalent to about 9.07 metric tonnes. A hoist rating supplies no reliable mass for the craft.",
               "refs": [
                 "L91",
-                "FP"
+                "FP",
+                "S4TX"
               ]
             },
             {
@@ -416,16 +433,106 @@
             },
             {
               "origin": "Account",
+              "feature": "Open partitions",
+              "value": "Before a test",
+              "detail": "Lazar recalled stepping out of the lab with the Sport Model already outside. The outer doors were closed. The open partitions revealed parts of other craft. The doorway and distances in this view are estimates.",
+              "refs": [
+                "GSP26",
+                "CR26",
+                "CR87",
+                "LV26"
+              ],
+              "view": "bays@0,1.9,2.54"
+            },
+            {
+              "origin": "Account",
               "feature": "Other silhouettes",
-              "value": "Two glimpses",
-              "detail": "In 1997 Lazar described a pierced, very broad rim. In 2026 he said he could make out two other forms clearly, a fluted mold and a shape like a straw hat. Their tilt, scale and placement here are speculative.",
+              "value": "Two clear forms",
+              "detail": "Lazar described a fluted mold and an upright disc with a pierced brim. He recalled at least three glimpses on DEBRIEFED, but said he made out only two neighbors clearly on American Alchemy. Tape 2 gives a rough distance of 200 feet.",
               "refs": [
                 "T2",
                 "K13",
                 "B97",
                 "J19",
                 "J26",
-                "AA26"
+                "AA26",
+                "CR26"
+              ],
+              "view": "annex"
+            }
+          ]
+        },
+        {
+          "id": "arrival",
+          "name": "From the bus to the nurse",
+          "stop": "medical",
+          "lead": "In DEBRIEFED, Chris Ramsay asked Lazar how closely the film matched the ride, entry and visit to the infirmary. The interview lets us compare those details with earlier accounts.",
+          "fields": [
+            {
+              "origin": "Account",
+              "feature": "Sightline",
+              "value": "Front or back?",
+              "detail": "In tapes 1 and 2 Lazar places himself at the back with Dennis. At 23:46 in 2026 he recalls a seat at the front by a rail, with Dennis across from him. The accounts may describe different trips. Try both views in Film notes.",
+              "refs": [
+                "T1",
+                "T2",
+                "B97",
+                "CR26"
+              ],
+              "view": "rider@0,-8,1.05"
+            },
+            {
+              "origin": "Account",
+              "feature": "Arrival",
+              "value": "Around the side",
+              "detail": "He says the bus passed the hangars before he could see them, then stopped near a plain door on the hillside. A small room held a guard’s desk. The film shows an exterior perspective he could never have seen from his seat.",
+              "refs": [
+                "CR26",
+                "T1",
+                "ENTRY"
+              ],
+              "view": "corridor@-23,-16,1.6"
+            },
+            {
+              "origin": "Account",
+              "feature": "Checkup",
+              "value": "A right turn",
+              "detail": "In 1997 he tentatively placed a medical office first on his visit. At 33:17 in 2026 he recalled a hallway to the right of security leading to the nurse. The atlas puts that room beyond the briefing room.",
+              "refs": [
+                "B97",
+                "CR26",
+                "GSP26",
+                "FP"
+              ],
+              "view": "medical@7,-16,1.08"
+            },
+            {
+              "origin": "Account",
+              "feature": "Return visit",
+              "value": "A drink",
+              "detail": "At 34:10 Lazar describes returning to the nurse. He recalls the color of a translucent drink, a deep brownish yellow. Its contents are unknown. We placed a cup near the front edge of a wheeled tray.",
+              "refs": [
+                "CR26"
+              ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Film review",
+              "value": "Two rooms",
+              "detail": "Asked about the film at 38:09, Lazar specifically endorses the appearance of both the infirmary and the hangars. At 39:12 he recalls correcting a desk position and remembering a whiteboard as the rooms took shape. He leaves the room in that example unspecified.",
+              "refs": [
+                "CR26",
+                "VR26"
+              ]
+            },
+            {
+              "origin": "Design",
+              "feature": "Room layout",
+              "value": "5.4 × 4.5 m",
+              "detail": "This room is an original period interior. The privacy screen, sink, table, eye chart and scale are our choices. At 40:59 Lazar questions whether the nurse or the briefings came first. The tour permits either order.",
+              "refs": [
+                "CR26",
+                "B97"
               ]
             }
           ]
@@ -450,25 +557,41 @@
               ]
             },
             {
+              "origin": "Archive",
+              "feature": "Beyond the reader",
+              "value": "Two lab entrances",
+              "detail": "At 1:26:32 Vendittelli describes double doors and a long corridor. In his account, two doors on the left lead to the same lab. The hangar entrance follows. On the right are a passage to the nurse, then briefing, an office, a washroom and a lunchroom. We estimated all the distances.",
+              "refs": [
+                "D24",
+                "CR26",
+                "S4TX"
+              ],
+              "view": "s4/reader@0,-1,1,hall"
+            },
+            {
               "origin": "Account",
               "feature": "Corridor",
               "value": "Two greens",
-              "detail": "He compared the concrete passage with an old school. A dark green lower section meets a lighter green above. He also mentioned metal doors. The room order, passage length and signs are exhibit choices.",
+              "detail": "Lazar compared the dim passage to an old school. The film dialogue describes cinder blocks painted two greens. We used the darker paint below, a nominal 8 in course and a corridor about 40 m long beyond the reader. Its dimensions and signs are our choices.",
               "refs": [
                 "T1",
                 "ENTRY",
-                "AA26"
+                "AA26",
+                "S4TX"
               ]
             },
             {
               "origin": "Account",
               "feature": "Badge",
               "value": "Two blue stripes",
-              "detail": "Lazar described a white badge with two blue diagonal stripes at upper left, a star punch and a dark blue reverse. The visitor card is an original display prop. The tour uses no identifying data.",
+              "detail": "At 46:53 in 1991 Lazar described light and dark blue stripes, a star punch and a dark blue reverse with a vertical magnetic strip. In 2026 he recalled his badge coming out of a slot. Turn over the exhibit pass in Walk.",
               "refs": [
                 "G89",
-                "L91"
-              ]
+                "L91",
+                "CR26",
+                "GSP26"
+              ],
+              "view": "walk/corridor@reader"
             },
             {
               "origin": "Account",
@@ -513,8 +636,114 @@
                 "T5",
                 "FP",
                 "J19",
-                "K89"
-              ]
+                "K89",
+                "CR26"
+              ],
+              "view": "briefing@1,-32,1.62"
+            }
+          ]
+        },
+        {
+          "id": "film",
+          "name": "Inside the S4 reconstruction",
+          "stop": "lab",
+          "lead": "“It’s exactly what I saw. It’s perfect.” Bob Lazar, discussing S4: The Bob Lazar Story with director Luigi Vendittelli in 2026. His comments describe how closely the film matched his memory.",
+          "fields": [
+            {
+              "origin": "Account",
+              "feature": "Review in VR",
+              "value": "Inside the set",
+              "detail": "Lazar rated the film 9.8 out of 10 after over three years of revisions. He corrected colors and positions in VR. Vendittelli recalls two headset reviews, first with the shutter closed, then open to daylight. The atlas is our interpretation.",
+              "refs": [
+                "FC1",
+                "VR26",
+                "CR26",
+                "BC26",
+                "D24"
+              ],
+              "view": "hangar@0,-4,1,night"
+            },
+            {
+              "origin": "Archive",
+              "feature": "The second exit",
+              "value": "Lab to hangar",
+              "detail": "In the director’s account, Lazar saw a cabinet where he recalled a direct door to the bay. Lazar also mentions that connection at 1:05:52 in DEBRIEFED. In Walk, choose To hangar door at either bench, then Enter hangar.",
+              "refs": [
+                "LV26",
+                "CR26",
+                "GSP26",
+                "VFX"
+              ],
+              "view": "lab@-49,-5,1.34"
+            },
+            {
+              "origin": "Archive",
+              "feature": "Work stations",
+              "value": "Facing desks",
+              "detail": "Vendittelli recalls facing desks, off-white walls and equipment that looked new. He says Lazar corrected the desk positions, indicated the panel on the left and accepted an approximate sink.",
+              "refs": [
+                "LV26"
+              ],
+              "view": "lab@-136,-16,1.24"
+            },
+            {
+              "origin": "Archive",
+              "feature": "Moving partition",
+              "value": "A door in a door",
+              "detail": "Vendittelli says Lazar pointed out smaller doors within the large panels. He credits hangar consultants with the X bracing. Look back across the red lines for the pedestrian door set into the sliding leaf.",
+              "refs": [
+                "LV26",
+                "FILM",
+                "T2"
+              ],
+              "view": "hatch@-80,-3.6,2.4,night"
+            },
+            {
+              "origin": "Archive",
+              "feature": "Work stand",
+              "value": "Where is 41?",
+              "detail": "At 47:38 in 1991, Lazar described equipment marked 41. Andrews places it on a yellow work stand. The public preview shows it on a wall. Switch to the evening view to look through the rails at the wall. Both markings could have existed.",
+              "refs": [
+                "FILM",
+                "A90",
+                "L91"
+              ],
+              "view": "stairs@12,10,1.97"
+            },
+            {
+              "origin": "Archive",
+              "feature": "Cabin lighting",
+              "value": "Two low tripods",
+              "detail": "Try the two lighting setups at one exposure. Vendittelli recalls eight upward-facing halogen lamps and extra lighting for some shots. The lamp power and surface reflectivity are our choices. Screen brightness cannot establish actual lighting.",
+              "refs": [
+                "LV26",
+                "J26",
+                "CR26"
+              ],
+              "view": "cabin@-26,-13,1.32"
+            },
+            {
+              "origin": "Design",
+              "feature": "Light under the door",
+              "value": "After dark",
+              "detail": "A narrow band of light falls across the ground in the public preview. We chose a partly raised shutter, shielded ceiling lamps and a cool exterior for the evening study. The geometry of the disc stays the same.",
+              "refs": [
+                "FILM",
+                "LV26"
+              ],
+              "view": "court@-4,-2,1.19,night"
+            },
+            {
+              "origin": "Archive",
+              "feature": "Find in the film",
+              "value": "114-minute cut",
+              "detail": "Open Film times to follow along with your copy. A public index puts the reader at about 20:03, the reversed flag at 42:45, the seats at 53:43 and the cylinders at 57:52. These times come from commentary and may vary by edition.",
+              "refs": [
+                "CUES",
+                "FILM",
+                "S4TX"
+              ],
+              "view": "s4/times"
             }
           ]
         },
@@ -625,7 +854,7 @@
           "id": "scale",
           "name": "Choosing a scale",
           "stop": "gallery",
-          "lead": "Width is the strongest dimensional clue. There is a named estimation method and a matching scale kit. Both derive from the same witness, and neither amounts to a physical measurement.",
+          "lead": "Lazar described estimating the diameter using objects of known size. The kit, archive and film all draw on his account. No independently documented physical measurement is available.",
           "fields": [
             {
               "origin": "Account",
@@ -648,6 +877,20 @@
                 "SM",
                 "COMP"
               ]
+            },
+            {
+              "origin": "Account",
+              "feature": "Forbes interview",
+              "value": "52.8 ft · 16.09344 m",
+              "detail": "Lazar gives 52.8 ft across and 16 ft tall in April 2026. This is 52 ft 9.6 in. The film transcript gives 52 ft 9 in, indexed near 47:04. The difference is 0.6 in (15.24 mm). The figures could agree after rounding. The interview gives no measuring method.",
+              "refs": [
+                "FC2",
+                "CUES",
+                "S4TX",
+                "DP",
+                "J19"
+              ],
+              "view": "model/52.8ft"
             },
             {
               "origin": "Archive",
@@ -685,21 +928,23 @@
               "origin": "Account",
               "feature": "Nominal height",
               "value": "16 ft · 4.8768 m",
-              "detail": "Lazar gives this overall height in 1991 and 1997. JFI agrees. No one identifies the endpoints precisely. The atlas applies it from the floor to the crown. A small tip projects above the crown.",
+              "detail": "Lazar gives 16 ft in 1991, 1997 and 2026. The film dialogue also gives 16 ft without specifying the endpoints. We apply this figure to the crown and use the director’s estimate for the tip.",
               "refs": [
                 "L91",
                 "B97",
                 "DP",
-                "BASE",
-                "SM"
+                "FC2",
+                "S4TX",
+                "D24"
               ]
             },
             {
               "origin": "Design",
-              "feature": "Model envelope",
-              "value": "15.85 × 5.27 m",
-              "detail": "The body has a 7.9248 m radius. Its lip is 1.872 m above the floor, and the tip reaches 5.266 m. The floor of the middle deck is at 1.82 m. These exact coordinates serve the renderer.",
+              "feature": "Including the tip",
+              "value": "16 ft 6 in · 5.0292 m",
+              "detail": "At 30:11 in 2024 Vendittelli gives 16½ ft including the tip. At 32:01 he estimates a 6 ft rim. Our 7.9248 m radius, 1.872 m lip and 1.82 m middle deck are modeling choices.",
               "refs": [
+                "D24",
                 "SK",
                 "ENG",
                 "BASE"
@@ -716,50 +961,61 @@
             {
               "origin": "Account",
               "feature": "Finish",
-              "value": "Pale metal",
-              "detail": "Accounts compare the exterior to unpolished stainless steel or aluminum. A smooth, continuous surface with few visible joints guides the shape. The choice of a slightly rough, reflective shader implies no actual material identification.",
+              "value": "Metallic gray",
+              "detail": "Comparisons include stainless steel and aluminum. At 09:05 on DEBRIEFED Lazar describes a dark pewter color. He stresses a consistent sheen and rounded surfaces. The metal reflects its surroundings in this model. Its composition is unknown.",
               "refs": [
                 "A90",
                 "L91",
                 "DP",
                 "J19",
-                "J26"
+                "J26",
+                "CR26"
               ]
             },
             {
               "origin": "Design",
               "feature": "Crown",
               "value": "6 dark panels",
-              "detail": "A black band circles a stepped shoulder. Six near-square patches are distributed evenly on the raised portion. Their count and position are interpretive. Lazar speculated about sensors and did not describe looking out through them.",
+              "detail": "The film calls the band an insulation ring and the patches above it planar arrays. Lazar said the craft matched his memory but was unsure about an extra bump on the ring. We made it smooth and chose the panel count and spacing.",
               "refs": [
+                "S4TX",
+                "CR26",
                 "G89",
-                "BASE",
                 "J19",
-                "J26"
-              ]
+                "J26",
+                "BASE"
+              ],
+              "view": "s4/crown@0.6,10.1,3.64,ring"
             },
             {
               "origin": "Account",
               "feature": "Flag",
-              "value": "Reversed canton",
-              "detail": "Lazar recalled a small American flag when he first passed the disc. In the 2026 discussion Vendittelli described a reversed canton. It is on the viewer’s right here. We infer neither a direction of flight nor an origin from it.",
+              "value": "7 × 3¾ in · reversed",
+              "detail": "Lazar describes a sticker just over a handspan across, left of the hatch. At 1:19:34 Vendittelli estimates 7 by 3½–4 in. We use the midpoint along the sloping skin. Position and curvature are inferred.",
               "refs": [
-                "J19",
+                "B97",
+                "D24",
+                "S4TX",
                 "J26",
-                "A90"
-              ]
+                "CR26"
+              ],
+              "view": "walk/stairs@flag,1.78,1.8"
             },
             {
               "origin": "Design",
               "feature": "Opening",
               "value": "About 1.38 m wide",
-              "detail": "The side opening wraps over the lip. Lazar said the hatch had been removed. The missing cover, curvature at the sides and low crouching approach are inferred from that account. No hinge or seal design is known.",
+              "detail": "At 27:17 Vendittelli describes Lazar sliding a patio door against his body to estimate the gap. Lazar recalls crawling in past orange cords. We estimated the width and rounded the cut over the rim. No hinge design is known.",
               "refs": [
+                "D24",
                 "G89",
                 "L91",
                 "DP",
-                "J26"
-              ]
+                "J26",
+                "CR26",
+                "LV26"
+              ],
+              "view": "hatch@-1,-16.4,1.27"
             },
             {
               "origin": "Design",
@@ -785,22 +1041,25 @@
               "origin": "Account",
               "feature": "Room",
               "value": "Pewter, rounded",
-              "detail": "The 2019 account describes a uniform dark interior with continuous, softened junctions. The 2026 discussion explains the need for portable lighting. The number of recesses and the wiring paths here are inferred.",
+              "detail": "The 2019 account describes a uniform dark interior with continuous, softened junctions. In 2026 he described limited spill from portable lights and recalled extension cords. The number of recesses and the wiring paths here are inferred.",
               "refs": [
                 "J19",
                 "J26",
                 "A90",
-                "B97"
+                "B97",
+                "CR26"
               ]
             },
             {
               "origin": "Archive",
               "feature": "Work lighting",
               "value": "Two low stands",
-              "detail": "Vendittelli describes two short tripod stands with upward-facing halogen heads. The atlas places four lamps on each stand. Their positions, color and soft fill light are exhibit choices.",
+              "detail": "Vendittelli describes two low yellow stands, each with four halogen lamps angled up. He puts one near the third seat and one behind the center amplifier. We estimated the precise positions, brightness and spill.",
               "refs": [
+                "D24",
                 "J26",
-                "LV26"
+                "LV26",
+                "CR26"
               ]
             },
             {
@@ -811,7 +1070,8 @@
               "refs": [
                 "J19",
                 "A90",
-                "BD"
+                "BD",
+                "CR26"
               ]
             },
             {
@@ -844,8 +1104,10 @@
                 "B97",
                 "WR",
                 "J26",
-                "AA26"
-              ]
+                "AA26",
+                "FC2"
+              ],
+              "view": "seat@0,-9,1.13"
             },
             {
               "origin": "Account",
@@ -905,12 +1167,13 @@
               "origin": "Account",
               "feature": "Transparent arch",
               "value": "One of six recesses",
-              "detail": "Lazar said part of a wall became transparent and still felt solid. The view lines up with the surrounding hangar in our reconstruction. The sixfold layout and the visitor’s ability to trigger the change are design choices.",
+              "detail": "Lazar described a wall that still felt solid. At 1:23:35 in DEBRIEFED he compares the view to a shower door. He could see people but could not identify them. We softened the view of the hangar through one of six arches. The layout and haze are estimates.",
               "refs": [
                 "B97",
                 "J19",
                 "DP",
-                "AA26"
+                "AA26",
+                "CR26"
               ]
             },
             {
@@ -926,13 +1189,15 @@
             {
               "origin": "Archive",
               "feature": "Visible marks",
-              "value": "Blue strip at right",
-              "detail": "JFI describes loops, dots and a moving highlight. Lazar later described symbols that seemed to have depth. The exhibit’s marks are original and encode no supposed language. Reduce motion holds the highlight still.",
+              "value": "Two descriptions",
+              "detail": "The film describes half the arch turning blue, with black symbols slowly tilting. JFI describes a blue strip on the right, slanted rows and a moving highlight. Compare both in the arch study. The symbols are original and carry no message.",
               "refs": [
-                "WR",
-                "J19",
-                "AA26"
-              ]
+                "S4TX",
+                "CUES",
+                "AA26",
+                "WR"
+              ],
+              "view": "s4/arch"
             }
           ]
         },
@@ -946,12 +1211,14 @@
               "origin": "Archive",
               "feature": "Floor opening",
               "value": "24 in · 0.610 m",
-              "detail": "JFI gives a two-foot opening. At 2:09:36 in 1997 Lazar locates it to the left as he enters. At 2:10:36 he describes pushing at a notch to fold the thin cells sideways. Our 22.3 mm cell sides and notch shape are inferred.",
+              "detail": "JFI gives a two-foot opening. Lazar places it on the left as he enters, as does Vendittelli. At 2:10:36 in 1997 Lazar describes pushing at a notch to fold the thin cells sideways. The 22.3 mm cell sides are our choice.",
               "refs": [
                 "A90",
                 "BD",
                 "J19",
-                "B97"
+                "B97",
+                "D24",
+                "S4TX"
               ]
             },
             {
@@ -964,6 +1231,19 @@
                 "A90",
                 "B97"
               ]
+            },
+            {
+              "origin": "Archive",
+              "feature": "Cut edge",
+              "value": "One block removed",
+              "detail": "In 2026 Lazar mentioned cutting out an amplifier. Vendittelli recalls a jagged edge. The inspection view illustrates a rough cut at one upper block. Which unit was removed, the appearance of its base and the state of the equipment underneath are uncertain.",
+              "refs": [
+                "J26",
+                "LV26",
+                "B97",
+                "T5"
+              ],
+              "view": "model/cutaway@-24,32,2.53~1997~block"
             },
             {
               "origin": "Account",
@@ -983,21 +1263,25 @@
               "origin": "Account",
               "feature": "Support",
               "value": "About 12 in · 305 mm",
-              "detail": "Lazar estimated a short pipe below the floor. Vendittelli describes a tube extending into the cylinder by about a foot. These descriptions refer to different parts of the mounting. Its flexibility remains a claim.",
+              "detail": "Lazar estimated a short pipe below the floor. Vendittelli puts about a foot of tube inside the cylinder. The model uses a 3 in (76 mm) tube there, following a film index near 57:52. Its movement is uncertain.",
               "refs": [
                 "B97",
-                "LV26"
+                "LV26",
+                "CUES"
               ]
             },
             {
               "origin": "Account",
               "feature": "Emitter body",
               "value": "Dark, hollow",
-              "detail": "At 1:46:11 in 1997 Lazar describes a black cylinder with plates around its exterior. The filmmaker recalls revising a solid model to show a hollow interior. The twelve dark panels, gaps and collar profile here are inferred.",
+              "detail": "In 1997 Lazar described exterior plates on a black cylinder. In 2026 he recalled copper-colored plates inside. Vendittelli revised his solid draft to show a hollow interior. The colors suggest appearance alone. Plate count and spacing are inferred.",
               "refs": [
                 "B97",
-                "LV26"
-              ]
+                "J26",
+                "LV26",
+                "CUES"
+              ],
+              "view": "model/exploded@-32,-26,5.4~bore"
             },
             {
               "origin": "Account",
@@ -1093,14 +1377,13 @@
   "conflicts": [
     {
       "title": "What does 52 feet mean?",
-      "body": "The 1991 presentation gives 40 ft. Lazar estimated 52 ft across and 16 ft high in 1997. In 2019 he explained how he arrived at 52 ft. Andrews’s 13-inch kit at 1:48 implies that width. JFI adds 9 inches.",
+      "body": "The 1991 presentation gives 40 ft. Lazar estimated 52 ft across and 16 ft high in 1997. In 2019 he explained how he arrived at 52 ft. JFI adds 9 inches. The 2026 Forbes interview gives 52.8 ft, just 0.6 inches wider than JFI.",
       "refs": [
         "L91",
         "B97",
         "J19",
-        "A90",
         "DP",
-        "NOM"
+        "FC2"
       ]
     },
     {
@@ -1284,15 +1567,15 @@
       "by": "Bob Lazar · 1991 presentation · SozAI transcript",
       "locator": "40:25–43:51 disc, 45:03 transit, 46:40–47:38 doors, ID and bay",
       "url": "https://sozai.app/transcript/lazar-tape-government-bible-1991/",
-      "use": "At 40:50 the transcript puts the width at 40 ft and height at 16 ft. It also gives an approximate 60° door angle, sand texture, 20,000 lb crane and 41 marking. Machine transcription includes obvious errors. We do not use it to resolve names or unclear phrases."
+      "use": "At 40:50 the transcript puts the width at 40 ft and height at 16 ft. It also gives an approximate 60° door angle, sand texture, a striped badge at 46:53, a 20,000 lb crane and, at 47:38, a black 41 circled in white on equipment. Machine transcription includes obvious errors. We do not use it to resolve names or unclear phrases."
     },
     "B97": {
       "group": "Interviews",
       "title": "Coast to Coast AM · UFOs and Area 51",
       "by": "Art Bell with Bob Lazar · 26 September 1997",
-      "locator": "Transcript · 23:25 · 34:26 · 1:10:38–1:16:26 · 1:46:11 · 2:00:02 · 2:05:33–2:13:27",
+      "locator": "Transcript · 23:25 · 34:26 · 52:02 · 1:10:38–1:16:26 · 1:46:11 · 2:00:02 · 2:05:33–2:13:27",
       "url": "https://fight.fudgie.org/search/show/ab/episode/19970926_Fri",
-      "use": "Lazar describes the finish and arches at 2:05:33, the 52 × 16 ft envelope at 2:08:11, parallel seats at 2:08:45, the opening on the left at 2:09:36 and a notch at 2:10:36. He mentions a missing amplifier at 2:12:17 and three emitters at 2:12:41. Times include breaks."
+      "use": "At 52:02 he mentions a medical office and a nurse. Lazar places a flag sticker beside the open hatch at 1:12:26. He describes the finish and arches at 2:05:33, the 52 × 16 ft envelope at 2:08:11, parallel seats at 2:08:45, the opening on the left at 2:09:36 and a notch at 2:10:36. He mentions a missing amplifier at 2:12:17 and three emitters at 2:12:41. Times include breaks."
     },
     "TX": {
       "group": "Interviews",
@@ -1308,7 +1591,7 @@
       "by": "Bob Lazar · archived JFI transcript",
       "locator": "Side A, flight from McCarran · Side B, second trip and briefing sequence",
       "url": "https://boblazararchive.net/01.htm",
-      "use": "A comparison with a 727, a dark blue school bus, painted windows, an entrance around a corner, earth on the door, two shades of green and metal doors. Lazar corrects an interviewer’s count of the files to 121."
+      "use": "A comparison with a 727, a seat at the back of a navy school bus, painted windows, an entrance around a corner, earth on the door, two shades of green and metal doors. Lazar corrects an interviewer’s count of the files to 121."
     },
     "T2": {
       "group": "Interviews",
@@ -1366,13 +1649,69 @@
       "url": "https://podscripts.co/podcasts/the-joe-rogan-experience/1315-bob-lazar-jeremy-corbell",
       "use": "Travel, first encounter, lab, uncertainty over briefings, interior, the Andrews size estimate, hover, folding grid and hand reader. Podscripts is a searchable transcript. Names, speaker breaks and times can drift."
     },
+    "VR26": {
+      "group": "Interviews",
+      "title": "Lazar on seeing the S4 set",
+      "by": "Bob Lazar & Luigi Vendittelli · PowerfulJRE · 3 April 2026",
+      "locator": "Episode 2479 · 03:54 VR review · 05:37–06:25 reaction to the finished film",
+      "url": "https://www.youtube.com/watch?v=Lb_1d68vx-g&t=224s",
+      "use": "Lazar describes moving through a digital set in goggles, correcting color and placement on visits to Canada, and recognizing the finished scenes. This reports his reaction to the film. It gives no independent evidence for the facility. J26 indexes the same conversation."
+    },
     "J26": {
       "group": "Interviews",
       "title": "The Joe Rogan Experience #2479",
       "by": "Bob Lazar & Luigi Vendittelli · 3 April 2026",
-      "locator": "16:15–17:07 · 20:47 · 26:54–27:38 · 31:10–32:08 · 1:36:52–1:37:34 · 2:26:56–2:40:08 · 2:50:43",
+      "locator": "03:54–06:25 · 16:15–17:25 · 20:47 · 26:54–27:38 · 31:10–32:08 · 1:36:52–1:37:34 · 1:40:24–1:41:03 · 2:26:56–2:40:08 · 2:50:43",
       "url": "https://podscripts.co/podcasts/the-joe-rogan-experience/2479-bob-lazar-luigi-vendittelli",
-      "use": "Wall poster, seat function, the upper ring, bench demonstration, lamps, exposure, flag orientation and the limits of the adjoining-bay view. Some details come from the filmmaker recounting his discussions. His interpretation of imagery cannot establish a site."
+      "use": "Wall poster, amplifier cut out, seat function, the upper ring, bench demonstration, copper-colored plates inside a hollow cylinder, lamps, exposure, flag orientation and the limits of the adjoining-bay view. At 2:34:01–2:35:42 Vendittelli describes the flag sightline in VR. Some details come from the filmmaker recounting his discussions. His interpretation of imagery cannot establish a site."
+    },
+    "FC1": {
+      "group": "Interviews",
+      "title": "Lazar rates the film and describes the VR review",
+      "by": "Jim Clash with Bob Lazar · Forbes · 6 April 2026",
+      "locator": "Part 1 · first two exchanges, the flag and the bus",
+      "url": "https://www.forbes.com/sites/jimclash/2026/04/06/new-s4-film-explores-lazar-story-of-alien-spacecraft-at-area-51/",
+      "use": "Asked how S4 compares with other films, Lazar describes more than three years of back and forth with Vendittelli and rates the result 9.8 out of 10 for accuracy. He singles out walking in a headset. This is his appraisal of the film alone. The edited interview also recounts a flag, a navy bus and a separate day for paperwork."
+    },
+    "FC2": {
+      "group": "Interviews",
+      "title": "Lazar gives a diameter and describes the seats",
+      "by": "Jim Clash with Bob Lazar · Forbes · 7 April 2026",
+      "locator": "Part 2 · other craft and conditions inside the Sport Model",
+      "url": "https://www.forbes.com/sites/jimclash/2026/04/07/bob-lazar-it-became-frightening-to-go-to-work-at-area-51/",
+      "use": "Lazar gives 52.8 ft across and 16 ft high. The edited text says “We measured” without specifying who, when or how. In 2019 he described estimating the diameter with John Andrews. He recalls crawling in, standing near the center and one seat facing the central apparatus. The two Forbes articles come from the same conversation."
+    },
+    "D24": {
+      "group": "Interviews",
+      "title": "How the director checked the dimensions",
+      "by": "Chris Ramsay with Luigi Vendittelli · DEBRIEFED 09 · October 2024",
+      "locator": "11:02–11:48 · 27:17 · 30:11–32:21 · 39:52–43:05 · 1:11:47 · 1:13:36 · 1:19:34 · 1:22:44 · 1:26:32–1:29:17",
+      "url": "https://www.youtube.com/watch?v=-PMPEGUCirw&t=1637s",
+      "use": "In the preview at 11:02, Lazar recalls an empty turnout, a small door in the hillside and a camera pointing down from a white housing. Vendittelli recalls Lazar using a patio door to demonstrate the opening. He gives 16½ ft including the tip, a rim around 6 ft high and a reversed sticker about 7 by 3½–4 inches. He distinguishes the closed hangar in an early headset review from the daylight study with the door open. He describes a pair of lab entrances on the left and a short passage to the nurse on the right after the double doors. The figures describe the reconstruction process."
+    },
+    "CR26": {
+      "group": "Interviews",
+      "title": "DEBRIEFED #83 · Reviewing S4",
+      "by": "Chris Ramsay with Bob Lazar · 10 April 2026",
+      "locator": "05:52–06:20 · 09:05–10:35 · 23:46–25:32 · 28:40–30:49 · 33:10–34:39 · 37:54–41:29 · 59:58–1:02:10 · 1:04:35–1:06:11 · 1:11:29 · 1:14:34–1:15:43 · 1:21:47 · 1:23:35–1:24:01 · 1:37:41–1:38:38",
+      "url": "https://www.youtube.com/watch?v=fZyKcJQZrDA&t=352s",
+      "use": "Lazar recalls reviewing the graphics, the dark hull, portable lights, bus, entry, badge and checkup. Asked specifically about the film’s infirmary and hangars, he recognizes both. He distinguishes a view outside the bus from what he could see on the ride. At 1:04:35 he rates the craft against his memory, questions one detail on the insulating ring and says he only saw the test after the craft was outside. He describes the reversed flag, boarding, the lab door, cords and open bays. At 1:23:35 he qualifies his earlier description of the clear arch, comparing it to milky glass. At 40:59 he questions the order of the checkup and briefings. At 41:12 he describes a stack of blue folders."
+    },
+    "CR87": {
+      "group": "Interviews",
+      "title": "DEBRIEFED #87 · Before the test",
+      "by": "Chris Ramsay with Bob Lazar · 8 May 2026",
+      "locator": "20:38–21:12 · 21:14–22:22 · 28:09–28:56",
+      "url": "https://fight.fudgie.org/search/show/bf/episode/20260508_Fri_SSeJ2883nF4#line1311",
+      "use": "In a follow-up interview Lazar recalls looking toward the bus driver with the side windows covered. At 21:51 he says the call to watch the test came after the craft was outside. He gives no account of how it left the bay. The discussion at 28:09 distinguishes the interviewer’s description of the drink from Lazar’s own recollection. Times follow the video transcript."
+    },
+    "GSP26": {
+      "group": "Interviews",
+      "title": "GSP Podcast · “I Was Inside a UFO”",
+      "by": "Georges St-Pierre with Bob Lazar · 4 August 2026",
+      "locator": "03:19–04:23 · 07:40–09:00 · 14:21–15:14",
+      "url": "https://www.youtube.com/watch?v=PHoU0wxVF9Q&t=199s",
+      "use": "Lazar says the evolving model jogged a memory of a door. He recalls entering around the side, the slot that dispensed his badge, the nurse and briefings. Later he describes the lab door and a view into neighboring bays before a test, when he says the Sport Model was already outside. Times follow the Podcast Rex transcript and can vary with the recording."
     },
     "AA26": {
       "group": "Interviews",
@@ -1382,13 +1721,21 @@
       "url": "https://podcasttranscript.ai/library/i-spent-48-hours-with-bob-lazar-the-truth-is",
       "use": "The discussion contrasts two seats with clear sightlines and one facing a pipe. Lazar describes two other shapes, markings with depth on a translucent wall and a silent rise with a glow. The automatic transcript contains errors and merges speakers."
     },
+    "BC26": {
+      "group": "Interviews",
+      "title": "Beyond Contact 106 · UFOs & S4",
+      "by": "Captain Ron with Luigi Vendittelli · iHeart · 29 May 2026",
+      "locator": "05:27–06:14 · 19:55–20:39 · 24:12–25:25 · 34:07–34:52",
+      "url": "https://www.iheart.com/podcast/1119-beyond-contact-176825196/episode/episode-106-ufos-s4-with-335254928/",
+      "use": "Vendittelli dates a headset demonstration to November 2023 in Las Vegas. He says Lazar helped place and orient the doors and approved the base, hill and lake before artists finished the vegetation and rocks. This is a production history. The claimed location and interpretation of satellite images remain unverified. The automatic transcript misspells several names."
+    },
     "LV26": {
       "group": "Interviews",
       "title": "The Basement · Reconstructing S-4",
       "by": "AJ Gentile with Luigi Vendittelli · May 2026",
       "locator": "The Singju Post · Building the 3D Model · Emitters and Waveguides · lighting discussion",
       "url": "https://singjupost.com/the-basement-luigi-vendittelli-why-bob-lazar-skipped-congress-to-film-in-montreal-transcript/",
-      "use": "The filmmaker discusses interviewing Lazar, making revisions, the 2-inch arch, 3-inch tube and low lights. The transcript gives two different digital model widths. This is a production account, one step removed from the witness."
+      "use": "Vendittelli describes working with Lazar through successive versions of the set. Search for “cabinet” for the lab door, facing desks, panel and sink. Search “jagged” and “lips to the bottom” for the cut amplifier and the hatch. The smaller doors, X braces and lighting are also discussed. Search “off-white” for the lab finish and condition of the equipment. This is the filmmaker’s report of the review."
     },
     "LV2": {
       "group": "Context",
@@ -1436,7 +1783,7 @@
       "by": "John Andrews · interview dated 25 November 1990",
       "locator": "Archived reprint, pp. 2–4",
       "url": "https://www.stealthskater.com/Documents/Andrews_1.pdf#page=2",
-      "use": "The 13-inch kit at 1:48, a bright painted bay, stairs marked 41, humorous wall posters, upper level limits and hexagonal grid. This is a model designer’s account of his interviews. It includes later editorial additions."
+      "use": "The 13-inch kit at 1:48, a bright painted bay, a yellow work stand marked 41, humorous wall posters, upper level limits and hexagonal grid. This is a model designer’s account of his interviews. It includes later editorial additions."
     },
     "JFI": {
       "group": "Reconstructions",
@@ -1450,9 +1797,9 @@
       "group": "Reconstructions",
       "title": "S-4 base plan",
       "by": "JFI · archived project",
-      "locator": "Hangar, gantry, lab and briefing room",
+      "locator": "Nurse’s office, hangar, gantry, lab and briefing room",
       "url": "https://boblazararchive.net/baseplan.htm",
-      "use": "End bay, interconnecting sliding doors, a 20,000 lb overhead crane, a machine bearing an X-ray mark and a small reading room with roughly 120 blue folders. This page calls the bays identical. Compare the 2026 discussion of a wider first bay."
+      "use": "A visit to the nurse, end bay, interconnecting sliding doors, a 20,000 lb overhead crane, a machine bearing an X-ray mark and a small reading room with roughly 120 blue folders. This page calls the bays identical. Compare the 2026 discussion of a wider first bay."
     },
     "DR": {
       "group": "Reconstructions",
@@ -1655,12 +2002,36 @@
       "use": "Challenges the narrative and proposes alternatives. Treated as a critical perspective. The alternatives remain conjecture."
     },
     "FILM": {
-      "group": "Context",
+      "group": "Reconstructions",
       "title": "S4: The Bob Lazar Story",
       "by": "Luigi Vendittelli · Project Gravitaur",
-      "locator": "Film identification and public distribution information",
+      "locator": "Public project page · second silent loop · opening 0:05–0:07 · interior 0:08–0:15",
       "url": "https://projectgravitaur.com/",
-      "use": "A likely match for the film with detailed digital environments. The public page and the 2026 discussion inform identification. The paid feature was not accessed."
+      "use": "In the public preview, light escapes beneath a partly raised shutter. A large round 41, small ceiling lights, diagonally braced doors, a rolling stair and twin work lights appear inside. The footage illustrates the filmmakers’ choices. It offers no measured scale."
+    },
+    "S4TX": {
+      "group": "Context",
+      "title": "S4 dialogue · unofficial transcript",
+      "by": "Forever Dreaming · 2026",
+      "locator": "Search “a little more than a span”, “52 feet 9 inches”, “opaque blue” and “copper colored”",
+      "url": "https://www.transcripts.foreverdreaming.org/viewtopic.php?t=240721",
+      "use": "The public transcript describes the flag beside a hand, the crane rating, two green wall colors, a 16 ft height, a dark ring, black marks tilting on blue and copper-colored plates. It does not distinguish every speaker or date older material. Use the dialogue alongside the interviews and your own edition of the film."
+    },
+    "CUES": {
+      "group": "Context",
+      "title": "S4 topic index and film times",
+      "by": "Advanced Scientific Research Projects · public film commentary",
+      "locator": "Sections 5–6 · Sport Model and S-4, with approximate times in the 114-minute film",
+      "url": "https://github.com/AdvancedScientificResearchProjects/ASRP_UAP_Reverse_Engineering_Study/blob/main/bob-lazar-archive/analysis/topical/2026_s4_doc_topical.md",
+      "use": "A third-party topic index places the reader near 20:03, the flag at 42:45 and a 52 ft 9 in description near 47:04. It also indexes the seats, cutout, emitters and other bays. Use these times to find passages in your own edition. They are approximate, and were not checked against a purchased copy. The public transcript provides a separate check on the wording."
+    },
+    "VFX": {
+      "group": "Reconstructions",
+      "title": "We Recreated S4 with Bob Lazar!",
+      "by": "Project Gravitaur · The Making of Project Gravitaur VFX",
+      "locator": "Public production diary · project description",
+      "url": "https://www.youtube.com/watch?v=LNDDsdOEUY4",
+      "use": "The production team describes building the late-1980s setting with Lazar. The team’s statement and the director’s interviews concern the same reconstruction. They do not provide independent observations of the site."
     },
     "COR": {
       "group": "Context",
@@ -1668,7 +2039,7 @@
       "by": "Jeremy Corbell · Extraordinary Beliefs",
       "locator": "Earlier documentary, official project page",
       "url": "https://www.extraordinarybeliefs.com/lazar/",
-      "use": "Another possible title. The film page and the sketch listing provide context. No film frame, soundtrack or production model is embedded here."
+      "use": "The earlier Corbell film is associated with a published sketch. Its visual interpretation is distinct from the later reconstruction directed by Vendittelli."
     },
     "BOOK": {
       "group": "Context",

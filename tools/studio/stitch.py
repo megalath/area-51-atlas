@@ -13,16 +13,55 @@ from capture import FACE, HOME, RAW, OUTPUT, STOPS, basis, lens, pack_atlas
 from optics import read, rays, develop
 
 
+def scatter_view(image,z,wall):
+    """Transmit the hangar softly through the arch. Lazar compares this
+    surface to a shower door in DEBRIEFED (1:23:35). The spread, tint and
+    transmission are optical choices. Both cameras are at the same eye.
+    """
+    # Only rays that now reach beyond the wall pass through the panel.
+    # Keeping coverage with the radiance avoids bleeding the jamb, a light
+    # stand or blue surround into the view through the translucent part.
+    if wall.shape!=z.shape:
+        wall=cv2.resize(wall,z.shape[::-1],interpolation=cv2.INTER_NEAREST_EXACT)
+    mask=z>wall+.24
+    x,y,w,h=cv2.boundingRect(mask.astype(np.uint8))
+    if w*h==0:raise ValueError('No rays pass through this arch')
+    area=np.s_[y:y+h,x:x+w]
+    solid=mask[area]
+    pixels=image[area]
+    coverage=np.float32(solid)
+    def diffusion(spread):
+        sigma=max(.5,spread*len(z))
+        kernel=(0,0)
+        weight=cv2.GaussianBlur(coverage,kernel,sigma)
+        lit=cv2.GaussianBlur(pixels*coverage[:,:,None],kernel,sigma)
+        return lit/np.maximum(weight,.00001)[:,:,None]
+    # Forward scattering has a small central lobe plus a softer veil.
+    near=diffusion(.0023)
+    far=diffusion(.0064)
+    travel=np.clip(1.-wall[area]/np.maximum(z[area],.012),0.,1.)[:,:,None]
+    haze=np.float32([.031,.034,.037])
+    transmitted=near+(.18+.62*travel)*(far-near)
+    through=.075*pixels+.736*transmitted+haze
+    pixels[solid]=through[solid]
+
+
 def exposure(name, face, s):
     path=RAW/name/(face+'.exr')
     detailed=path.exists()
     if not detailed:
         path=path.with_name(face+'_draft.exr')
-    cache=path.with_name(path.stem+'_overscan.png')
-    if cache.exists() and cache.stat().st_mtime_ns>=path.stat().st_mtime_ns:
+    cloudy=name in ('clear','blue') and face=='f'
+    cache=path.with_name(path.stem+('_milky' if cloudy else '')+'_overscan.png')
+    modified=path.stat().st_mtime_ns
+    if cloudy:
+        wall=RAW/'cabin'/'f.exr'
+        modified=max(modified,wall.stat().st_mtime_ns,Path(__file__).stat().st_mtime_ns)
+    if cache.exists() and cache.stat().st_mtime_ns>=modified:
         rgb=np.asarray(Image.open(cache))
     else:
         image,z=read(path)
+        if cloudy:scatter_view(image,z,read(wall)[1])
         h,w=z.shape
         assert w==h
         n=next(a for a in range(round(h/1.048)-2,round(h/1.048)+3) if lens(a)[1]==h)
@@ -79,7 +118,7 @@ def save(pixels, path, q):
 
 # These actions change only a portion of the forward view. The side
 # cameras remain the same, including the bounce light on the arch jambs.
-ALTERNATES = {'arch':'cabin', 'fold':'reactor'}
+ALTERNATES = {'arch':'cabin', 'clear':'cabin', 'blue':'cabin', 'fold':'reactor'}
 
 
 def alternate(name, publish=True):
@@ -99,7 +138,7 @@ def alternate(name, publish=True):
     # Share the same developed and stitched perimeter in both states.
     # The apertures fit in the centre. Preserve their light in the cabin
     # while feathering differences from the independent denoising passes.
-    blend=.054 if name=='arch' else .102
+    blend=.054 if parent=='cabin' else .102
     margin=int(np.ceil((.04+blend)*n))
     axis=np.arange(n,dtype=np.float32)
     edge=np.minimum(axis,n-1-axis)/n

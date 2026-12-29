@@ -1,17 +1,19 @@
-import { $, animate, available, ease, has, miniature, path, reduced, saveData, toast } from './ui'
+import { $, animate, available, ease, formats, has, arrivalCard, path, reduced, saveData, source, toast } from './ui'
+import { studies,type Study,type Panel } from './filmRoute'
 import { opening } from './cube'
-import { Photos } from './photos'
+import { panoramaId } from './links'
+import { Photos,type Plate } from './photos'
 import { collapse } from './systems'
 import { type Raster, webgl } from './raster'
 import { panorama } from './panorama'
 import { acceleration,probe } from './acceleration'
-import { type Face, type Pose, type Vector, type View, clamp, delta, faces, ray, spherical, view, visible } from './space'
+import { type Face, type Pose, type Vector, type View, type Resolution, resolution, atlasWidth, clamp, delta, faces, ray, spherical, view, visible } from './space'
 import { type Stop, initial, stepIn } from './route'
 
 export const limit=(p:Pose):Pose=>({
   yaw:delta(p.yaw),pitch:clamp(p.pitch,-89.9,89.9),zoom:clamp(p.zoom,.73,3.7),
 })
-type Visit = { pose?:Pose, immediate?:boolean, remember?:boolean }
+type Visit = { pose?:Pose, immediate?:boolean, remember?:boolean, night?:boolean, study?:Study, front?:Panel }
 type Hooks = {
   place:(id:Stop,remember:boolean)=>void,
   prepareNearby:(id:Stop)=>void,
@@ -33,13 +35,19 @@ export class Tour {
   offset:Vector=[0,0,0]
   busy=false
   ready=false
-  arch=false
+  panel?:Panel
+  get arch(){return this.panel==='arch'}
+  night=false
+  study?:Study
+  get plate(){return this.study??source(this.id,this.night)}
   private beforeArch?:Pose
   private token=0
   private epoch=0
+  private baseReady?:Promise<void>
   private motion=0
   private frame=0
-  private visibleTiles=new Set<Face>()
+  private visibleTiles=new Map<Face,Resolution>()
+  private rejected=new Set<string>()
   private loading=new Set<Face>()
   private touched=new Set<string>()
   private warning=false
@@ -59,10 +67,14 @@ export class Tour {
   private inertia=0
   private snapshot?:Animation
 
-  constructor(private hooks:Hooks,first?:Stop){
+  constructor(private hooks:Hooks,first?:Stop|Study,night=false){
+    this.night=night
     // A 360° base can transfer and decode while the graphics driver starts.
     if(first&&!location.hash.startsWith('#research'))probe()
-    if(first)this.cache.request(first,path(first,'index.webp')).catch(()=>{})
+    if(first){
+      const file=panoramaId(first,night)
+      this.cache.request(file,path(file,'index.webp')).catch(()=>{})
+    }
     this.events()
     new ResizeObserver(()=>{
       const before=this.home(this.id,this.v.width,this.v.height)
@@ -73,7 +85,7 @@ export class Tour {
   }
 
   preview(id:Stop){
-    if(!this.ready)this.viewport.replaceChildren(opening(id,
+    if(!this.ready)this.viewport.replaceChildren(opening(source(id,this.night),
       view(this.home(id),this.viewport.clientWidth,this.viewport.clientHeight)))
   }
 
@@ -84,7 +96,7 @@ export class Tour {
       const renderer=webgl(()=>{
         this.raster=panorama()
         this.mount()
-        void this.go(this.id,{immediate:true,pose:this.pose,remember:false})
+        void this.go(this.id,{immediate:true,pose:this.pose,remember:false,study:this.study})
       })
       if(renderer)return renderer
     }catch(error){console.warn('Using canvas panorama renderer',error)}
@@ -101,11 +113,38 @@ export class Tour {
   suspendDetails(){
     if(this.ready&&!this.busy)this.cache.focus()
   }
-  preload(id:string,priority=false){
+  preload(stop:string,priority=false,night=this.night){
+    const id=source(stop,night)
     if(!has(id,'atlas')||saveData()||document.hidden)return
     const importance=priority?'high':'low'
     const base=this.cache.request(id,path(id,'index.webp'),importance).catch(()=>undefined)
     return base
+  }
+  private choose(name:string,face:Face,camera:View){
+    const level=resolution(camera,face,formats(name),devicePixelRatio||1)
+    // In the single-file edition, resolving a path also decodes the file.
+    if(level!=='full'&&(document.documentElement.hasAttribute('data-portable')||!this.cache.known(path(name,face+'.webp')))){
+      const url=path(name,level+'.webp')
+      if(!this.rejected.has(url))return {level,url}
+    }
+    return {level:'full' as const,url:path(name,face+'.webp')}
+  }
+  private install(name:string,face:Face,image:Plate,level:Resolution){
+    const crop=level==='detail'?formats(name)?.inset?.uv:undefined
+    this.raster.replace({face,image,crop})
+    if(face==='f')this.raster.element.dataset.front=level
+    this.visibleTiles.set(face,level)
+  }
+  /** A chapter may be about a small feature on a side wall. Warm that
+   * face after the base, only for an authored close-up. */
+  async preloadView(stop:Stop|Study,pose:Pose,night:boolean){
+    if(saveData()||document.hidden)return
+    const stamp=this.token,id=source(stop,night)
+    if(!await this.preload(stop,false,night)||stamp!==this.token||document.hidden||this.busy)return
+    const camera=view(pose,innerWidth,innerHeight)
+    const face=faces[visible(camera)[0]]
+    if((face!=='f'||pose.zoom>1.1)&&available(id,face))
+      await this.cache.request(id,this.choose(id,face,camera).url,'low','detail').catch(()=>{})
   }
   private refine(first=false,quickVisit=false){
     clearTimeout(this.centerTimer)
@@ -117,7 +156,7 @@ export class Tour {
     }
     // The forward view has more pixels in the first download, so the
     // visitor can change places without starting another large request.
-    const quick=visible(this.v)[0]===0
+    const quick=visible(this.v)[0]===0&&this.v.zoom<=1.1
     if(first&&!quick)center()
     else this.centerTimer=window.setTimeout(center,quickVisit?(quick?720:160):quick?280:58)
     this.edgesTimer=window.setTimeout(()=>{
@@ -126,28 +165,31 @@ export class Tour {
     },quickVisit?1050:620)
   }
   private detail(){
-    const source=this.id
+    const source=this.plate
     const epoch=this.epoch
     if(!this.ready||!this.detailLevel||this.busy||document.hidden||!this.hooks.active())return
     const sides=visible(this.v)
     if(this.detailLevel===1)sides.length=1
     for(const side of sides){
       const face=faces[side]
-      if(this.loading.size>1||this.loading.has(face)||this.visibleTiles.has(face))continue
-      const name=this.arch&&face==='f'?'arch':source
+      if(this.loading.size>1||this.loading.has(face)||this.visibleTiles.get(face)==='full')continue
+      const name=this.panel&&face==='f'?this.panel:source
       if(!available(name,face))continue
-      if(face==='f'&&!this.arch&&this.v.zoom<=1.08&&
+      if(face==='f'&&!this.panel&&this.v.zoom<=1.08&&
         (saveData()||this.v.width*Math.min(devicePixelRatio,2)/this.v.tanX<880))continue
+      const {level,url}=this.choose(name,face,this.v)
+      if(level===this.visibleTiles.get(face))continue
       this.loading.add(face)
-      this.cache.request(name,path(name,face+'.webp'),side===sides[0]?'high':'low','detail').then(image=>{
+      this.cache.request(name,url,side===sides[0]?'high':'low','detail').then(image=>{
         if(this.epoch!==epoch||this.busy||!this.hooks.active())return
-        this.raster.replace({face,image})
-        this.visibleTiles.add(face)
+        this.install(name,face,image,level)
         this.request()
       }).catch(error=>{
         if(this.epoch!==epoch||error?.name==='AbortError')return
+        // A missing optional crop can fall back to its original face.
+        if(level!=='full'){this.rejected.add(url);return}
         console.warn("Unavailable detail",name,face,String(error),error?.stack)
-        this.visibleTiles.add(face)
+        this.visibleTiles.set(face,'full')
         if(!this.warning){
           this.warning=true
           toast('Detail unavailable. Showing the lighter panorama.')
@@ -232,8 +274,12 @@ export class Tour {
     this.enter?.cancel()
     clearTimeout(this.refresh)
     const first=!this.ready
+    const night=options.night??this.night
+    const study=options.study&&studies[options.study]===id&&has(options.study,'atlas')?options.study:undefined
+    const file=study??source(id,night)
+    const relight=!first&&this.id===id&&file!==this.plate
     const quickVisit=!first&&performance.now()-this.displayed<1150
-    const slide=!first&&!this.raster.cpu&&!options.immediate&&!reduced()&&!document.hidden
+    const slide=!relight&&!first&&!this.raster.cpu&&!options.immediate&&!reduced()&&!document.hidden
     let preview=false
     this.busy=true
     this.indicate(true)
@@ -243,21 +289,30 @@ export class Tour {
         {duration:240,fill:'forwards',easing:'ease-out'})
     }
     try{
-      if(!has(id,'atlas'))throw new Error('Missing panorama')
-      this.cache.focus(id)
+      if(!has(file,'atlas'))throw new Error('Missing panorama')
+      this.cache.focus(file)
       const pose=limit(options.pose||this.home(id))
-      const centered=Math.abs(pose.yaw)<48&&Math.abs(pose.pitch)<45
-      const url=path(id,'index.webp')
-      const mini=!first&&!this.cache.ready(url)?miniature(id):undefined
-      const base=this.cache.request(id,url)
-      const front=centered&&available(id,'f')?this.cache.ready(path(id,'f.webp')):undefined
-      const image=mini??await base
+      const camera=view(pose,innerWidth,innerHeight)
+      const aim=faces[visible(camera)[0]]
+      const url=path(file,'index.webp')
+      const card=!first&&!this.cache.ready(url)?arrivalCard(file,!this.cache.known(url)):undefined
+      const base=this.cache.request(file,url)
+      const {url:aimedURL,level}=this.choose(file,aim,camera)
+      const front=options.front&&id===(options.front==='fold'?'reactor':'cabin')&&available(options.front,'f')?options.front:undefined
+      if(front)void this.cache.request(front,path(front,'f.webp'),'high','detail').catch(()=>{})
+      const image=await (card?Promise.race([base,card.catch(()=>base)]):base)
       if(stamp!==this.token)return
+      // Nothing large competes with the first interactive view. Fetch the
+      // subject while the browser is presenting the winning panorama.
+      if(!(front&&aim==='f')&&(aim!=='f'||pose.zoom>1.1)&&available(file,aim)&&!saveData()&&!document.hidden)
+        void this.cache.request(file,aimedURL,'high','detail').catch(error=>{
+          if(error?.name!=='AbortError'&&level!=='full')this.rejected.add(aimedURL)
+        })
       if(!this.raster){
         this.hooks.prepareNearby(id)
         if(CSS.supports('transform-style','preserve-3d')&&!document.hidden){
           const look=view(pose,this.viewport.clientWidth,this.viewport.clientHeight)
-          this.viewport.replaceChildren(opening(id,look))
+          this.viewport.replaceChildren(opening(file,look))
           // A background tab may stop issuing frames between these callbacks.
           await new Promise<void>(resolve=>{
             const timeout=window.setTimeout(resolve,100)
@@ -270,30 +325,43 @@ export class Tour {
         this.raster=raster
         this.mount()
       }
+      if(relight&&!reduced())this.capture()
       this.raster.start(image)
+      delete this.raster.element.dataset.front
+      this.night=night
+      this.study=study
       this.epoch++
       this.id=id
-      this.arch=false
+      this.panel=undefined
       this.beforeArch=undefined
       this.pose=pose
       this.visibleTiles.clear()
       this.loading.clear()
-      if(front){
-        this.raster.replace({face:'f',image:front})
-        this.visibleTiles.add('f')
+      const showDetail=()=>{
+        const tile=this.cache.ready(aimedURL)
+        if(tile){
+          this.install(file,aim,tile,level)
+        }else this.visibleTiles.delete(aim)
       }
-      if(mini){
+      showDetail()
+      this.baseReady=undefined
+      if(image.naturalWidth<atlasWidth){
         // A thumbnail from the location strip is an entire panoramic
         // view. It has the same rays and can be panned while downloading.
         preview=true
         clearTimeout(this.centerTimer)
         clearTimeout(this.edgesTimer)
         this.detailLevel=0
-        const current=()=>stamp===this.token&&id===this.id
-        void base.then(image=>{
+        // A change of arch can start while the cabin base is loading.
+        // Finish promoting the preview before applying any alternate.
+        const epoch=this.epoch
+        const current=()=>epoch===this.epoch&&id===this.id
+        this.baseReady=base.then(image=>{
           if(!current())return
           this.raster.start(image)
-          if(front)this.raster.replace({face:'f',image:front})
+          delete this.raster.element.dataset.front
+          this.visibleTiles.clear()
+          showDetail()
           this.request()
         }).catch(error=>{
           if(current()&&error?.name!=='AbortError')toast('Using the preview while detail loads.')
@@ -307,6 +375,7 @@ export class Tour {
       // Render once and release input. The compositor animates the canvas
       // without GPU readback or a delay before the next click or pan.
       this.draw()
+      if(relight&&!reduced())this.dissolve(320,false)
     }catch(e){
       if(stamp===this.token){
         toast('Couldn’t load that view. Please try again.',4000)
@@ -322,12 +391,12 @@ export class Tour {
           if(slide&&this.id===id)this.enter=this.raster.element.animate([
             {opacity:.78,transform:'scale(1.035)'},{opacity:1,transform:'none'}
           ],{duration:155,easing:'ease-out'})
-          if(!preview)this.refine(first,quickVisit)
+          if(!preview)this.refine(first&&!options.front,quickVisit)
         }
       }
     }
   }
-  prepareView(kind:'arch'|'fold'){
+  prepareView(kind:Panel){
     if(available(kind,'f')&&!saveData()&&!document.hidden)
       this.cache.request(kind,path(kind,'f.webp'),'low','detail').catch(()=>{})
   }
@@ -335,14 +404,14 @@ export class Tour {
     this.motion++
     this.inertia++
   }
-  async variant(kind:'arch'|'fold',hold=false,focus=false){
+  async variant(kind:Panel,hold=false,focus=false){
     if(this.busy)return
     const id=this.id, epoch=this.epoch,stamp=++this.token
     this.cancelMotion()
-    const name=kind==='arch'&&this.arch?id:kind
+    const name=kind===this.panel?id:kind
     if(!available(name,'f')){
       if(kind==='fold'&&!hold)await this.go('lower')
-      else toast('The arch view is unavailable.')
+      else toast('This view is unavailable.')
       return
     }
     this.busy=true
@@ -363,6 +432,7 @@ export class Tour {
       const [image]=await Promise.all([
         this.cache.request(name,path(name,'f.webp'),'high','detail'),
         target&&this.look(target,kind==='fold'?285:402),
+        this.baseReady,
       ])
       if(this.epoch!==epoch||stamp!==this.token)return
       // Avoid forcing a blocking GPU readback when WebGL itself runs on
@@ -371,16 +441,17 @@ export class Tour {
       if(dissolve)this.capture()
       this.epoch++
       this.loading.clear()
-      this.arch=name==='arch'
+      this.panel=name===kind?kind:undefined
       if(!this.arch)this.beforeArch=undefined
-      this.raster.replace({face:'f',image})
-      this.visibleTiles.add('f')
+      this.install(name,'f',image,'full')
       this.draw()
+      await this.raster.presented?.()
+      if(stamp!==this.token)return
       this.indicate(false)
       if(!reduced()){
-        if(kind==='fold'){
+        if(kind==='fold'&&name===kind){
           await Promise.all([dissolve&&this.dissolve(176,false),collapse(()=>this.v,()=>stamp===this.token)])
-        }else if(dissolve)await this.dissolve(660,false)
+        }else if(dissolve)await this.dissolve(hold?172:660,false)
       }
       if(this.id!==id||stamp!==this.token)return
       this.hooks.place(id,false)
@@ -410,7 +481,11 @@ export class Tour {
         pitch:start.pitch+(goal.pitch-start.pitch)*k,
         zoom:start.zoom+(goal.zoom-start.zoom)*k,
       }
-      this.request(t<1)
+      // Already in the animation tick. Avoid queuing the previous bearing
+      // for another frame when two chapter views share the same camera.
+      cancelAnimationFrame(this.frame)
+      this.frame=0
+      this.draw(t<1)
     })
   }
   zoom(factor:number){

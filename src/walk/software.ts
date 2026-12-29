@@ -1,5 +1,5 @@
 import { walkAsset } from '../preload'
-import { backdrop,hasCharts,type Area } from './sets'
+import { backdrop,hasCharts,lightingSet,type Area } from './sets'
 import { refinement } from './refinement'
 import { MotionBudget } from './resolution'
 import { areas,samePose,type CameraState,type District } from './world'
@@ -91,8 +91,31 @@ export async function prepare(canvas:HTMLCanvasElement,module:WebAssembly.Module
       loss()
     }
   }
-  function build(cmd:Extract<Command,{action:'open'|'upgrade'}>,lifetime:AbortSignal){
+  async function build(cmd:Extract<Command,{action:'open'|'upgrade'}>,lifetime:AbortSignal){
     lifetime.throwIfAborted()
+    const buffers:Transferable[]=[]
+    // On pre-OffscreenCanvas browsers prepare only the texture pixels on
+    // the page. Decode one at a time and transfer ownership immediately.
+    // Rasterisation and mesh decompression still run on the worker.
+    if(typeof OffscreenCanvas!=='function'){
+      const surface=document.createElement('canvas')
+      const ctx=surface.getContext('2d',{willReadFrequently:true})!
+      for(const name of Object.keys(cmd.maps) as (keyof Maps)[]){
+        const blob=cmd.maps[name]
+        if(!(blob instanceof Blob))continue
+        const image=await createImageBitmap(blob,{colorSpaceConversion:'none'})
+        try{
+          lifetime.throwIfAborted()
+          const {width,height}=image
+          surface.width=width;surface.height=height
+          ctx.drawImage(image,0,0)
+          const {data}=ctx.getImageData(0,0,width,height)
+          buffers.push(data.buffer)
+          cmd.maps[name]={data,width,height}
+        }finally{image.close()}
+      }
+      surface.width=surface.height=1
+    }
     const {token}=cmd
     let rejectBuild:(reason:unknown)=>void
     const stop=()=>{builds.delete(token);rejectBuild(lifetime.reason)}
@@ -100,13 +123,13 @@ export async function prepare(canvas:HTMLCanvasElement,module:WebAssembly.Module
       rejectBuild=fail
       builds.set(token,{finish,fail})
       lifetime.addEventListener('abort',stop,{once:true})
-      send(cmd)
+      worker.postMessage(cmd,buffers)
     })
     return result.finally(()=>{builds.delete(token);lifetime.removeEventListener('abort',stop)})
   }
   const shared=await common(signal)
   signal.throwIfAborted()
-  async function open(area:Area,lifetime:AbortSignal):Promise<Room>{
+  async function open(area:Area,lifetime:AbortSignal,night:boolean):Promise<Room>{
     const id=++counter
     lifetime.addEventListener('abort',()=>{
       if(current?.id===id)current=undefined
@@ -114,22 +137,23 @@ export async function prepare(canvas:HTMLCanvasElement,module:WebAssembly.Module
       if(shown?.id===id)shown=undefined
       if(!signal.aborted)send({action:'drop',id})
     },{once:true})
-    const exterior=backdrop(area)
+    const file=lightingSet(area,night)
+    const exterior=backdrop(area,night)
     const texture=(name:string)=>bytes(name+'.webp',lifetime)
     const [mesh,light,map,props,contact,sky]=await Promise.all([
-      bytes(area+'-quick.bin',lifetime),texture(area+'-light-quick'),texture(area+'-irradiance-quick'),
-      texture(area+'-props-quick'),hasCharts(area)?texture(area+'-contacts'):undefined,
+      bytes(file+'-quick.bin',lifetime),texture(file+'-light-quick'),texture(file+'-irradiance-quick'),
+      texture(area+'-props-quick'),hasCharts(area)?texture(file+'-contacts'):undefined,
       exterior?texture(exterior+'-quick'):undefined,
     ])
     await build({action:'open',token:++counter,area,id,bytes:mesh,module,film:shared.film,
       maps:{...shared.initial,light,map,props,contact,sky}},lifetime)
     let detailed=false
     let making:Promise<void>|undefined
-    const geometry=refinement(lifetime,s=>bytes(area+'.bin',s,true))
+    const geometry=refinement(lifetime,s=>bytes(file+'.bin',s,true))
     const detailedMap=(name:string)=>refinement(lifetime,s=>bytes(name+'.webp',s,true))
     const atlas=detailedMap(area+'-props')
-    const lighting=detailedMap(area+'-light')
-    const irradianceMap=detailedMap(area+'-irradiance')
+    const lighting=detailedMap(file+'-light')
+    const irradianceMap=detailedMap(file+'-irradiance')
     const skyMap=exterior?detailedMap(exterior):undefined
     return {
       id,area,get detailed(){return detailed},

@@ -5,7 +5,7 @@ import {back,deckLayout,entryAngle} from '../deck.ts'
 import {treatment} from './paint.ts'
 import {scenes,type Area} from './sets.ts'
 import type {MeshData,Layout,Section} from './codec.ts'
-import {bayVisibility,exposure,type CameraState} from './world.ts'
+import {archInk,bayVisibility,exposure,type CameraState} from './world.ts'
 import {tangent} from './lens.ts'
 
 type Raster=WebAssembly.Exports&{
@@ -30,8 +30,10 @@ function parameters(area:Area,meta:Layout){
   const [x,y]=deckLayout.hatch,c=Math.cos(entryAngle),s=Math.sin(entryAngle)
   const mark=deckLayout.symbols
   colors.set([scenes[area],...meta.bounds,...meta.atlas,...back,mark.x,mark.y,mark.z,mark.width,mark.height,
-    c*x-s*y,s*x+c*y,c,s,deckLayout.radius])
+    c*x-s*y,s*x+c*y,c,s,deckLayout.radius,Number(!!meta.evening)])
   colors.set(meta.probes.flat(),20)
+  const field=deckLayout.field
+  colors.set([field.x,field.y,field.z,field.width,field.height],41)
   colors.set(energy,48)
   colors.set(sky,304)
   colors.set(gamma,560)
@@ -49,11 +51,13 @@ export class CameraMesh{
   private count=0
   private views:{w:number,h:number,pointer:number,buffer:ArrayBuffer,pixels:Uint8ClampedArray<ArrayBuffer>}|undefined
   private readonly area:Area
+  private readonly evening:boolean
   constructor(module:WebAssembly.Module,area:Area,meta:Layout,film:Uint8Array){
     if(film.length!==98304||meta.materials.length>256||meta.probes.length>7||meta.atlas.some(n=>n<1))
       throw new Error('Invalid lighting data')
     this.api=new WebAssembly.Instance(module).exports as Raster
     this.area=area
+    this.evening=!!meta.evening
     this.cursor=Number(this.api.__heap_base.value)
     this.pose=this.reserve(24*4)
     this.api.stage(this.copy(parameters(area,meta)),this.copy(film))
@@ -124,15 +128,15 @@ export class CameraMesh{
     const start=still&&this.count>this.first?this.first:0
     const yaw=state.yaw*rad,pitch=state.pitch*rad
     const a=Math.sin(yaw),b=Math.cos(yaw),c=Math.cos(pitch),s=Math.sin(pitch)
-    const floor=(this.area==='bay'||this.area==='work'||this.area==='oxcart')&&
+    const floor=(this.area==='bay'||this.area==='bays'||this.area==='work'||this.area==='oxcart')&&
       state.pos[2]>.16&&state.inside<.48&&pitch<.46&&state.pos[0]>-37
     const count=w*h
     this.ensure(this.cursor+count*(still?40:20)+4096)
     const buffer=this.api.memory.buffer
     const values=new Float32Array(buffer,this.pose,24)
     values.set([...state.pos,a*c,b*c,s,b,-a,0,-a*s,-b*s,c,tangent(w/h)/state.zoom,
-      state.inside,state.torch,state.screen,state.grid,state.fade,exposure(this.area,state),
-      this.area==='work'?1:this.area==='coach'?.87:state.inside,+floor])
+      state.inside,state.torch,state.screen,state.grid,state.fade,exposure(this.area,state,this.evening),
+      this.area==='work'?1:this.area==='coach'?.87:state.inside,+floor,archInk(state)])
     const result=this.api.draw(this.cursor,w,h,start,this.first,+still,visible,this.pose)
     if(!result)throw new Error('Incomplete frame')
     if(result<0)while(this.api.step())yield

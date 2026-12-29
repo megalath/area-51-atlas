@@ -106,7 +106,7 @@ export class Ruler{
   }
 
   private async read(link:string){
-    const texture=await load(path(this.tour.id,'z.png'),'high')
+    const texture=await load(path(this.tour.plate,'z.png'),'high')
     if(this.life.signal.aborted)return
     if(texture.naturalWidth!==columns||texture.naturalHeight!==rows)throw Error('Depth dimensions')
     const canvas=document.createElement('canvas')
@@ -195,7 +195,7 @@ export class Ruler{
       history.replaceState(null,'',this.link())
   }
   link(){
-    return rulerLink(this.tour.id,this.tour.pose,this.tour.arch,this.marks)
+    return rulerLink(this.tour.id,this.tour.pose,this.tour.arch,this.marks,this.tour.night)
   }
   dispose(){
     this.life.abort()

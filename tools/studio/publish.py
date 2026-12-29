@@ -114,6 +114,7 @@ def assemble(flight):
         # The same curves supply the SVG section for the print edition and no-GPU mode.
         profile={k:[[round(float(r),4),round(float(h),4)] for r,h in points] for k,points in [('top',sport.TOP),('belly',sport.BELLY)]}
         (HOME/'src'/'profile.json').write_text(json.dumps(profile,indent=None)+'\n')
+        (HOME/'src'/'walk'/'rim.json').write_text(json.dumps(sport.sightline(),separators=(',',':'))+'\n')
         sport.tunnel(cords=False)
         cabin.construct(lights=False,lod=0)
     Export().make(OUTPUT/('flight.glb' if flight else 'sport.glb'))

@@ -109,6 +109,7 @@ INLINE void camera(int w,int h,float tangent,int mirror,const float *pose,Sample
 INLINE vec3 ray(int x,int y){
     return view.forward+(view.right*(x-view.cx)+view.up*(view.cy-y))/view.focal;
 }
+#include "translucency.h"
 INLINE float falloff(int x,int y){
     return 1.f-.38f*(sq((x-view.cx)/view.width)+sq((y-view.cy)/view.height));
 }
@@ -204,6 +205,7 @@ API(step) int step(void){
             blur(bloom,bloom+bw*bh,bw,bh,2);
             blur(bloom,bloom+bw*bh,bw,bh,1);
             frame.cursor=0;
+            if(cloudy())coverage((u8*)frame.output,w,h);
             frame.part=COMPOSITE;
         }
         return 1;
@@ -212,7 +214,11 @@ API(step) int step(void){
         // Visibility is no longer needed. Reuse its storage instead of
         // allocating a second framebuffer on small devices.
         transfer(w,h,first,end,(u32*)frame.samples,frame.hdr);
-        if(end==h){frame.part=ANTIALIAS;frame.cursor=0;}
+        if(end==h){
+            u32 *pixels=(u32*)frame.samples;
+            if(cloudy())scatter(pixels,pixels+w*h,(const u8*)frame.output,w,h);
+            frame.part=ANTIALIAS;frame.cursor=0;
+        }
         return 1;
     }
     if(frame.part==ANTIALIAS){
@@ -298,6 +304,7 @@ API(draw) int draw(u8 *scratch,int w,int h,int start,int count,int full,u32 grou
     set.inside=pose[13];set.torch=pose[14];set.screen=pose[15];set.open=pose[16];set.fade=pose[17];
     set.exposure=pose[18];
     set.room=pose[19];
+    set.ink=pose[21];
     set.balance=mix(V(.916f,1.f,1.061f),V(.991f,1.017f,1.015f),set.room)*set.exposure;
     frame.output=(u32*)scratch;
     frame.samples=(Sample*)(frame.output+((w*h+3)&~3));
@@ -318,5 +325,10 @@ API(draw) int draw(u8 *scratch,int w,int h,int start,int count,int full,u32 grou
     camera(w,h,pose[12],0,pose,frame.samples);
     visibility(start,count);
     motion(w,h);
+    if(cloudy()){
+        u8 *mask=(u8*)frame.samples;
+        coverage(mask,w,h);
+        scatter(frame.output,(u32*)frame.samples+w*h,mask,w,h);
+    }
     return w*h;
 }

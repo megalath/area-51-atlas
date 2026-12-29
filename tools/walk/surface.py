@@ -17,6 +17,13 @@ def refine(name,vertices,tri,materials):
         target=np.where(center[:,2]>3.223,.37,target)
         # Hide the sides of the flooring slab from the lighting solver.
         target=np.where(center[:,2]<-.023,3.6,target)
+    elif name=='entry':
+        x,y,z=center.T
+        # Short triangles at the reveal keep the moving camera shadow sharp.
+        target=np.where((abs(y)<2.55)&(abs(x)<2.88)&(z<3.26),.021,.22)
+        target[(abs(x)>12)|(abs(y)>15)|(z>7.)]=2.26
+        target[(abs(x)>34)|(abs(y)>34)]=45.
+        target[(z<-.042)|(area>100)]=2700.
     elif name in ('coach','angel','oxcart','groom'):
         # Tall trees, distant hills and the flats are read as part of the sky.
         # Surface detail comes from a separate contact map at the apron.
@@ -31,7 +38,7 @@ def refine(name,vertices,tri,materials):
             target[(abs(x)>80)|(abs(y)>75)]=180.
         target[(area>1500)|(z<-.1)]=1800.
         for k,m in enumerate(materials):
-            if m['name'] in ('Alkali flat','Runway','Ramp slabs','Worn epoxy','Blacktop','Flatland'):
+            if m['name'] in ('Alkali flat','Runway','Ramp slabs','Worn epoxy','Workshop slab','Blacktop','Flatland'):
                 target[vertices[tri[:,0],8]==k]=2650.
     else:
         target=np.full(len(tri),.54)

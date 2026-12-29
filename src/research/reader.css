@@ -274,3 +274,10 @@ p.intro{font-size:16px;line-height:1.66;color:#d1d9dd;letter-spacing:-.01em;marg
   .ref-meta{gap:6px;font-size:12px}
   .ref-meta .reading-link{padding-inline:1px;font-size:11.5px}
 }
+a.visit.field-view,a.visit.film-link{
+  color:var(--accent2);font-weight:535;text-decoration:none;gap:6px;
+  margin-top:8px;min-height:36px;line-height:1.4;letter-spacing:-.012em
+}
+a.visit.field-view:hover,a.visit.film-link:hover{color:#ffdbbd;text-decoration:underline;text-underline-offset:4px}
+a.visit.film-link{padding:6px 0}
+a.visit.film-link svg{flex:none}

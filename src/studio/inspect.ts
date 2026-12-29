@@ -4,12 +4,14 @@ import {
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { finish } from './finish'
+import { cutEdge } from './cutEdge'
+import { emitterSection } from './emitter'
 import { Stage } from './engine'
 import { $, $$, ease, animate, reduced } from '../ui'
 import { diameter, length, baseline, ratio } from '../diameters'
 import { rad } from '../space'
 import type { Inspection, Mode } from './index'
-import type { Orbit } from './links'
+import type { Cylinder,Orbit } from './links'
 
 const radius=7.9248
 const deck=1.82
@@ -136,7 +138,14 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
   frame.position.copy(center)
   frame.rotation.y=Math.atan2(-center.z,center.x)
   frame.visible=false
-  scene.add(frame)
+  const edge=cutEdge()
+  edge.position.copy(center)
+  edge.rotation.y=frame.rotation.y
+  const blockToggle=$('[data-view="block-toggle"]',root)
+  const cylinder=emitterSection()
+  scene.add(frame,edge,cylinder.assembly)
+  let specimen:Cylinder|undefined
+  let closeUp=false
   let removed=0,revision=0
   const finishes:MeshStandardMaterial[]=[]
   block.child.traverse(obj=>{if(obj instanceof Mesh)finishes.push(obj.material)})
@@ -160,6 +169,27 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
   function showMarkers(){
     for(const p of pins)p.hidden=true
     const w=stage.width,h=stage.height
+    if(specimen){
+      // Measure the modeled tube in projection, hiding the guide when
+      // the uncut back of the shell covers it or it leaves the screen.
+      const metric=root.classList.contains('metric')
+      const top=cylinder.assembly.position.y
+      const a=project(new Vector3(0,top,0)),b=project(new Vector3(0,top-cylinder.projection,0))
+      const edge=project(new Vector3(0,top,0).addScaledVector(right,.31))
+      const x=Math.min(w-56,Math.max(edge.x+46,w*.5+79))
+      const hidden=specimen!=='bore'||front.z<.59||b.y-a.y<29||a.y<(w<=735?168:105)||b.y>h-136||x<a.x+43
+      svg.toggleAttribute('hidden',hidden)
+      elevation.hidden=true
+      width.hidden=hidden
+      if(!hidden){
+        svg.innerHTML=`<path stroke-opacity=".74" stroke-dasharray="2 4" d="M${a.x+9} ${a.y}H${x}M${b.x+9} ${b.y}H${x}"/>
+          <path d="M${x} ${a.y}V${b.y}M${x-6} ${a.y}h12M${x-6} ${b.y}h12"/>`
+        width.textContent=metric?'≈ 305 mm':'≈ 12 in'
+        width.style.left=x+'px'
+        width.style.top=(a.y+b.y)*.5+'px'
+      }
+      return
+    }
     const thin=h<520
     const onPhone=w<705
     const extra=mode==='Exterior'?0:thin?32:onPhone?47:0
@@ -244,7 +274,11 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
     const margin=narrow?.87:.775
     const wide=radius*2/(margin-.111*Number(measure))*(h/w)
     const high=measure?Math.max(13.8,4.88*h/Math.max(120,h*.50-95)):11.9+spread*11
-    camera.fov=2*Math.atan(Math.max(wide,high)*.5/distance)/rad
+    // Keep the section at the same scale through all three states and
+    // leave room for the orbit tools above and below it on a phone.
+    const safeHeight=w>735||h<=550?1:Math.max(1,.59*h/(h-340))
+    camera.fov=specimen?2*Math.atan(Math.max(safeHeight,.51*h/w)*.27)/rad:
+      2*Math.atan(Math.max(wide,high)*.5/distance)/rad
     camera.updateProjectionMatrix()
     front.copy(camera.position).sub(iso.target)
     front.y=0
@@ -252,7 +286,7 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
     right.crossVectors(pole,front)
     separation.value=spread
     const access=Math.max(spread,cut)
-    stage.renderer.toneMappingExposure=.851+access*.128
+    stage.renderer.toneMappingExposure=specimen?1.13:.851+access*.128
     tungsten.intensity=access*6.67
     work.intensity=access*6.1
     underside.intensity=access*4.42
@@ -260,12 +294,17 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
     work.position.set(-1.74,3.1+spread,1.43)
     underside.position.set(.43,1.19-spread,1.01)
     plane.normal.copy(front).negate()
-    plane.constant=9.3-cut*9.25
+    // In close inspection the orbit turns about the selected block.
+    // Cut the hull at that point so it cannot hide the subject.
+    plane.constant=9.3-cut*9.25+iso.target.dot(front)*cut
     for(const layer of layers)layer.child.position.y=layer.base+layer.dy*spread
     const blockFade=mode==='Exterior'?0:removed
     block.child.position.y+=.174*blockFade
     block.child.visible=blockFade<.999
-    frame.visible=blockFade>.3
+    edge.visible=!specimen&&blockFade>.27
+    edge.position.y=deck-.03*spread+.001
+    edge.scale.y=Math.min(1,Math.max(0,(blockFade-.27)*1.69))
+    frame.visible=!specimen&&blockFade>.3&&!closeUp
     frame.position.y=deck+.012+spread*.66
     for(const m of finishes){
       m.opacity=1-blockFade
@@ -291,7 +330,18 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
     iso.update()
     iso.enableDamping=damping
   }
-  function arrange(newMode:Mode,instant=false,orbit?:Orbit){
+  function arrange(newMode:Mode,instant=false,orbit?:Orbit,blockView=false,sectionView?:Cylinder){
+    const next=newMode==='Exterior'?undefined:sectionView
+    if(!!specimen!==!!next)instant=true
+    specimen=next
+    model.visible=!specimen
+    cylinder.show(specimen)
+    closeUp=!specimen&&blockView&&newMode!=='Exterior'
+    root.toggleAttribute('data-block',closeUp)
+    blockToggle.ariaPressed=String(closeUp)
+    blockToggle.dataset.tooltip=closeUp?'Show whole model':'Inspect block up close'
+    if(specimen&&!orbit)orbit=[-32,-26,5.4]
+    if(closeUp&&!orbit)orbit=[-24,32,2.53]
     mode=newMode
     root.dataset.layer=mode
     if(mode!=='Exterior')root.classList.add('orbiting')
@@ -304,9 +354,16 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
     const aspect=stage.width/Math.max(stage.height,1)
     const narrow=Math.min(1,Math.max(0,(1.05-aspect)*1.9))
     const distance=orbit?.[2]??(section?26-10*narrow:up?28-8*narrow:28)
-    const dest=new Vector3(0,2.24+up*1.38,0)
-    const toward=new Vector3().setFromSphericalCoords(distance,Math.PI*.5-tilt,alpha).add(dest)
+    const dest=specimen?new Vector3(0,2.02,0):closeUp?new Vector3(center.x,deck+.115+up*.236,center.z):new Vector3(0,2.24+up*1.38,0)
     stopDrag()
+    const offset=start.pos.clone().sub(start.pivot)
+    const az=Math.atan2(offset.x,offset.z)
+    const elevation=Math.atan2(offset.y,Math.hypot(offset.x,offset.z))
+    const turn=Math.atan2(Math.sin(alpha-az),Math.cos(alpha-az))
+    // Allow the camera to pass through both ranges during a focus change.
+    iso.maxPolarAngle=Math.PI-.045
+    iso.minDistance=1.24
+    iso.maxDistance=72
     canvas.style.pointerEvents='none'
     void animate(instant?0:660,t=>{
       if(n!==version||signal.aborted)return false
@@ -314,10 +371,14 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
       spread=start.spread+(up-start.spread)*k
       cut=start.cut+(section-start.cut)*k
       focus.lerpVectors(start.pivot,dest,k)
-      // Rotate about the target, retaining a nonzero radius through the transition.
-      aim.lerpVectors(start.pos,toward,k).sub(focus)
-      if(aim.length()<10)aim.y+=13*Math.sin(k*Math.PI)
-      aim.setLength(start.pos.distanceTo(start.pivot)*(1-k)+distance*k)
+      const radius=offset.length()*(1-k)+distance*k
+      const pitch=elevation+(tilt-elevation)*k
+      aim.setFromSphericalCoords(radius,Math.PI*.5-pitch,az+turn*k)
+      if(t===1){
+        iso.maxPolarAngle=closeUp?82*rad:Math.PI-.045
+        iso.minDistance=specimen?1.55:closeUp?1.24:10
+        iso.maxDistance=specimen?11:closeUp?6.4:72
+      }
       camera.position.copy(aim).add(focus)
       iso.target.copy(focus)
       iso.update()
@@ -334,7 +395,7 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
         selected=saved.measure??baseline
         model.scale.x=model.scale.z=ratio(selected)
       }
-      arrange(next,!!saved,saved?.orbit)
+      arrange(next,!!saved,saved?.orbit,saved?.block,saved?.cylinder)
     },
     blocks(value,instant=false){
       const v=++revision,from=removed
@@ -349,11 +410,17 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
         stage.schedule()
       })
     },
-    focusBlocks(){arrange(mode,false,[-22,mode==='Exploded'?17:13,mode==='Exploded'?10.1:12.3])},
+    focusBlocks(show){arrange(mode,false,undefined,show)},
+    emitter(next){
+      if(!specimen||!next){arrange(mode,true,undefined,false,next);return}
+      specimen=next
+      cylinder.show(specimen)
+      stage.schedule()
+    },
     orbit(){
       return [iso.getAzimuthalAngle()/rad,90-iso.getPolarAngle()/rad,iso.getDistance()]
     },
-    reset(){arrange(mode)},
+    reset(){arrange(mode,false,undefined,false,specimen)},
     spin(x,y){iso.rotateLeft(-x*.144);iso.rotateUp(-y*.092);iso.update();stage.schedule()},
     zoom(scale){iso.dollyIn(1/scale);iso.update();stage.schedule()},
     measure(on,index){

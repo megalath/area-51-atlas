@@ -4,6 +4,7 @@ import { checked, evidence, keys, groups } from '../src/evidence.ts'
 import { meanings, specs, conflicts } from '../src/research/specs.ts'
 import { reading, scope } from '../src/research/method.ts'
 import { sites, order } from '../src/route.ts'
+import {reviews,reviewTarget,reviewLink} from '../src/review.ts'
 import {tourURL,chapterView} from './tour-url.mjs'
 
 const doc=new URL('../docs/',import.meta.url)
@@ -27,7 +28,7 @@ for(const s of specs){
   for(const t of s.topics){
     paragraphs.push('## '+t.name,t.lead,'['+(t.id==='flight'?'Watch the test flight':'Visit '+sites[t.stop].title)+']('+tourURL(chapterView(t))+')',
       ['| Feature | Value | Basis | Detail | References |','|---|---|---|---|---|',
-        ...t.fields.map(f=>'| '+[f.feature,f.value,f.origin,f.detail,cite(f.refs)].map(safe).join(' | ')+' |')].join('\n'))
+        ...t.fields.map(f=>'| '+[f.view?'['+f.feature+']('+tourURL(f.view)+')':f.feature,f.value,f.origin,f.detail,cite(f.refs)].map(safe).join(' | ')+' |')].join('\n'))
   }
   paragraphs.push('## Scope',scope,'The [source audit](sources.md) gives links, dates, locators, limitations and other versions of disputed details.')
   await writeFile(new URL(s.slug+'.md',doc),paragraphs.join('\n\n')+'\n')
@@ -35,6 +36,13 @@ for(const s of specs){
 const registry=['# Source audit','**Area 51 Atlas · '+keys.length+' entries** · Reviewed '+checked,scope,guideLinks,
   '## Method and limits',...reading.flatMap(a=>['### '+a.name,a.copy+' '+cite(a.refs,true)]),
   '## Disagreements',...conflicts.flatMap(a=>['### '+a.title,a.body+' '+cite(a.refs,true)]),
+  '## Reconstructing S4',
+  '[Compare the interviews in the tour]('+tourURL(reviewLink.slice(1))+'). Select a view to explore the corresponding detail. Times below are offsets into the linked interviews. The two accounts describe the same production and do not independently establish the existence of the site.',
+  ['| View | Detail | Bob Lazar | Luigi Vendittelli |','|---|---|---|---|',
+    ...reviews.map(item=>'| '+[
+      '['+item.title+']('+tourURL(reviewTarget(item).slice(1))+')',item.detail,
+      ...[item.lazar,item.director].map(q=>'['+q.ref+' · '+q.at+'](<'+q.href+'>)')
+    ].map(safe).join(' | ')+' |')].join('\n'),
   '## Tour index',
   ['| No. | Stop | Period | Basis | References |','|---:|---|---|---|---|',
     ...order.map((name,i)=>{const s=sites[name];return '| '+[i+1,'['+s.title+']('+tourURL(name)+')',s.era,s.source,cite(s.refs,true)].join(' | ')+' |'})].join('\n')]

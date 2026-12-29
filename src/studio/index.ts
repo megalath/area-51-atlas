@@ -1,13 +1,13 @@
 import {
   ArrowUpRight, Box, Cuboid, Layers3, Orbit, PlaneTakeoff, Split,
   Ruler, X, Plus, Minus, RotateCcw, Tags, BookOpen, Move3d, Hand,
-  Footprints, Volume2, VolumeX, ChevronRight, Info, Play, SkipBack, Video, Link2,
+  Focus, Footprints, Volume2, VolumeX, ChevronRight, Info, Play, SkipBack, Video, Link2,
 } from 'lucide'
 import { $, $$, icon, tool } from '../ui'
 import type { Sound } from '../sound'
 import { baseline, widths, diameter, length } from '../diameters'
 import { fallback } from './plate'
-import { modes, readModel, modelLink, readFlight, type Mode, type Orbit as CameraOrbit, type ModelView } from './links'
+import { modes, readModel, modelLink, readFlight, type Mode, type Orbit as CameraOrbit, type ModelView, type Cylinder } from './links'
 import { shareControl } from './share'
 import { accounts } from './flightPath'
 import './studio.css'
@@ -17,7 +17,8 @@ export type Inspection = {
   set:(mode:Mode,saved?:ModelView)=>void, spin:(x:number,y:number)=>void,
   orbit?:()=>CameraOrbit,
   blocks?:(removed:boolean,instant?:boolean)=>void,
-  focusBlocks?:()=>void,
+  focusBlocks?:(show:boolean)=>void,
+  emitter?:(state?:Cylinder)=>void,
   zoom:(scale:number)=>void, reset:()=>void, measure:(on:boolean,index:number)=>void,
 }
 const glyphs=[Cuboid,Split,Layers3]
@@ -39,7 +40,9 @@ const topics=[
   {label:'Seats',title:'Small, low-backed seats',action:'seat',next:'Try the view from a seat',
     body:'All three face the same arch. From two seats you can see past the tube. From the third it blocks the view. Try them in Walk. Lazar later questioned whether the forms were seats at all.'},
   {label:'1997 inspection',title:'One block removed?',action:'craft-guide',next:'Read the craft specification',
-    body:'In 1997 Lazar said one amplifier had been removed. Seconds later he described all three emitters below. Switch between the two layouts. The dashed mark shows our choice of block. He didn’t specify which one.'},
+    body:'Lazar recalled one missing amplifier and three emitters below. Vendittelli describes a jagged cut. We chose the block and imagined the edge. Compare both states up close.'},
+  {label:'Emitter section',title:'What was inside?',action:'lower',next:'See all three',
+    body:'In 1997 Lazar recalled dark plates outside. In 2026 he described copper-colored plates inside a hollow shell. The director says he first drew a solid cylinder. The plate layout here is our own.'},
 ] as const
 
 const brand=(flight:boolean,soundOn:boolean,below=false)=>`<div class="studio-heading">
@@ -66,7 +69,7 @@ function study(){
   </div>
   <aside class="model-info glass" hidden></aside>
   <nav class="compares glass" aria-label="Compare reported diameters at a fixed height" hidden>
-    ${widths.map(({source},i)=>`<button data-width="${i}" aria-pressed="${i===baseline}"><b>${diameter(i,false)}</b><span>${source}</span></button>`).join('')}
+    ${widths.map(({source,short},i)=>`<button data-width="${i}" aria-pressed="${i===baseline}"><b>${diameter(i,false)}</b><span>${source}</span><small aria-hidden="true">${short}</small></button>`).join('')}
   </nav>
   <div class="model-tools">
     <button data-view="labels" aria-label="Show labels" data-tooltip="Labels" aria-pressed="true" class="round glass">${icon(Tags,18)}</button>
@@ -76,7 +79,15 @@ function study(){
   <div class="block-options glass" role="group" aria-label="Compare the 1997 inspection">
     <button data-blocks="3" aria-pressed="true">Three blocks</button>
     <button data-blocks="2" aria-pressed="false">One removed</button>
+    <button data-view="block-toggle" aria-label="Inspect block up close" aria-pressed="false" data-tooltip="Inspect block up close">${icon(Focus,16)}</button>
     <button data-detail="8" aria-label="About the 1997 inspection" aria-expanded="false" data-tooltip="1997 account">${icon(Info,16)}</button>
+  </div>
+  <div class="emitter-options block-options glass" role="group" aria-label="Compare emitter sections">
+    <button data-cylinder="shell">Shell</button>
+    <button data-cylinder="solid">First draft</button>
+    <button data-cylinder="bore">Hollow</button>
+    <button data-view="whole" aria-label="Show whole model" data-tooltip="Show whole model">${icon(Focus,16)}</button>
+    <button data-detail="9" aria-label="About the emitter section" aria-expanded="false" data-tooltip="Sources">${icon(Info,16)}</button>
   </div>
   <div class="study-bottom">
     <div class="readouts">
@@ -109,9 +120,11 @@ function explain(root:HTMLElement,v:string|undefined) {
   if(!v)return
   const {title,action,body,next}=topics[+v]
   detail.innerHTML=`<button class="round" aria-label="Dismiss annotation" data-view="dismiss">${icon(X,18)}</button>
-    <div class="mono">${v==='8'?'1997 interview · 2:12:17':'Reconstruction note'}</div>
+    <div class="mono">${v==='8'?'1997 interview · 2:12:17':v==='9'?'1997 interview · 1:46:11':'Reconstruction note'}</div>
     <h3>${title}</h3><p>${body}</p>
-    ${v==='8'?'<div class="block-study"><button class="quiet-link" data-view="focus-blocks">Inspect block '+icon(Move3d,16)+'</button><a class="quiet-link" href="#research/sources/B97">Source '+icon(BookOpen,15)+'</a></div>':
+    ${v==='4'?'<div class="block-study"><button class="quiet-link" data-view="bore">Inspect a cylinder '+icon(Move3d,16)+'</button><button class="quiet-link" data-act="lower">See below '+icon(ArrowUpRight,16)+'</button></div>':
+      v==='9'?'<div class="block-study"><a class="quiet-link" href="#research/sources/B97">1997 '+icon(BookOpen,15)+'</a><a class="quiet-link" href="#research/sources/J26">2026 '+icon(BookOpen,15)+'</a><a class="quiet-link" href="#research/sources/LV26">Director '+icon(BookOpen,15)+'</a></div>':
+      v==='8'?'<div class="block-study"><button class="quiet-link" data-view="focus-blocks">Inspect block '+icon(Move3d,16)+'</button><a class="quiet-link" href="#research/sources/B97">Lazar '+icon(BookOpen,15)+'</a><a class="quiet-link" href="#research/sources/LV26">Director '+icon(BookOpen,15)+'</a></div>':
       '<button class="quiet-link" data-act="'+action+'">'+next+icon(ArrowUpRight,16)+'</button>'}`
 }
 
@@ -120,6 +133,16 @@ function controls(el:HTMLElement,viewer:Inspection,signal:AbortSignal,opening:Mo
   const ruler=$('[data-view="ruler"]',el)
   let active:Mode='Exterior'
   let removed=false
+  let cylinder:Cylinder|undefined
+  function section(next?:Cylinder){
+    cylinder=next
+    if(next)el.dataset.emitter=next
+    else delete el.dataset.emitter
+    $('#panel-title',el).textContent=next?'Emitter':'Sport Model'
+    for(const b of $$('[data-cylinder]',el))b.ariaPressed=String(next===b.dataset.cylinder)
+    const height=$('#height',el)
+    height.previousElementSibling!.textContent=next?'Length':'Crown height'
+  }
   function compareBlocks(value:boolean,instant=false){
     removed=value
     for(const btn of $$('[data-blocks]',el))btn.ariaPressed=String(value===(btn.dataset.blocks==='2'))
@@ -136,10 +159,11 @@ function controls(el:HTMLElement,viewer:Inspection,signal:AbortSignal,opening:Mo
     el.classList.toggle('measuring',measuring)
     for(const [i,opt] of options.entries()){
       opt.ariaPressed=String(i===selection)
+      opt.ariaLabel=widths[i].source+', '+diameter(i,metric)
       $('b',opt).textContent=diameter(i,metric)
     }
-    $('#diameter',el).textContent=diameter(selection,metric)
-    $('#height',el).textContent=length(16,metric)
+    $('#diameter',el).textContent=cylinder?length(2,metric):diameter(selection,metric)
+    $('#height',el).textContent=length(cylinder?4:16,metric)
     viewer.measure(measuring,selection)
   }
   function toggle(mode:'labels'|'ruler',force?:boolean){
@@ -149,6 +173,7 @@ function controls(el:HTMLElement,viewer:Inspection,signal:AbortSignal,opening:Mo
     el.classList.toggle('unmarked',labels.ariaPressed!=='true')
     if(ruler.ariaPressed==='true'){
       active='Exterior'
+      if(cylinder)section()
       compareBlocks(false,true)
       for(const m of $$('[data-mode]',el))m.ariaPressed=String(m.dataset.mode===active)
     }
@@ -159,13 +184,18 @@ function controls(el:HTMLElement,viewer:Inspection,signal:AbortSignal,opening:Mo
     if(action==='units'){
       el.classList.toggle('metric')
       readout()
+    }else if(action==='bore'||action==='solid'||action==='shell'||action==='whole'){
+      section(action==='whole'?undefined:action)
+      viewer.emitter?.(cylinder)
+      readout()
     }else if(action==='in')viewer.zoom(1.22)
     else if(action==='out')viewer.zoom(1/1.22)
     else if(action==='reset')viewer.reset()
-    else if(action==='focus-blocks')viewer.focusBlocks?.()
+    else if(action==='focus-blocks'||action==='block-toggle')viewer.focusBlocks?.(action==='focus-blocks'||!el.hasAttribute('data-block'))
     else if(action==='ruler'||action==='labels')toggle(action)
     else if(modes.includes(action as Mode)){
       active=action as Mode
+      if(cylinder){section();readout()}
       if(active==='Exterior')compareBlocks(false,true)
       for(const m of $$('[data-mode]',el))m.ariaPressed=String(m.dataset.mode===active)
       if(ruler.ariaPressed==='true')toggle('labels',true)
@@ -180,6 +210,7 @@ function controls(el:HTMLElement,viewer:Inspection,signal:AbortSignal,opening:Mo
     el.classList.toggle('unmarked',!saved.labels)
     ruler.ariaPressed=String(saved.measure!==undefined)
     for(const m of $$('[data-mode]',el))m.ariaPressed=String(m.dataset.mode===active)
+    if(saved.cylinder)section(saved.cylinder)
     viewer.set(active,saved)
     compareBlocks(!!saved.removed,true)
     readout()
@@ -191,6 +222,7 @@ function controls(el:HTMLElement,viewer:Inspection,signal:AbortSignal,opening:Mo
     return modelLink({
       mode:active,metric:el.classList.contains('metric'),labels:labels.ariaPressed==='true',
       measure:ruler.ariaPressed==='true'?selection:undefined,orbit:viewer.orbit?.(),
+      block:el.hasAttribute('data-block')||undefined,cylinder,
       note:point===undefined?undefined:Number(point),removed:removed||undefined,
     })
   })
@@ -198,6 +230,7 @@ function controls(el:HTMLElement,viewer:Inspection,signal:AbortSignal,opening:Mo
     const btn=(e.target as Element).closest<HTMLElement>('button')
     if(!btn)return
     const {mode,detail,view:action,width,blocks}=btn.dataset
+    if(btn.dataset.cylinder)view(btn.dataset.cylinder)
     if(blocks)compareBlocks(blocks==='2')
     if(width!==undefined){
       selection=Number(width)
@@ -230,6 +263,7 @@ function controls(el:HTMLElement,viewer:Inspection,signal:AbortSignal,opening:Mo
 export function layout(flight:boolean,sound:Sound,below=false){
   return `<section class="studio ${flight?'simulation':'inspection'}${below?' under':''}" aria-labelledby="panel-title">
     <canvas class="stage" tabindex="0" aria-label="${below?'View from the apron. Use W and S to walk underneath or step back.':flight?'Illustrated test flight':'Sport Model. Drag or use arrows to orbit. One, two or three changes layers.'}"></canvas>
+    ${flight?'':'<div class="edge-contrast" aria-hidden="true"></div>'}
     <div class="load3d mono" role="status">${icon(Move3d,22)}Loading ${flight?'scene':'model'}</div>
     ${brand(flight,sound.enabled,below)}
     ${below?'':flight?player():study()}

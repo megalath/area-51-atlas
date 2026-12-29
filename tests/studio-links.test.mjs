@@ -15,6 +15,20 @@ test('An illustrated missing block is only available when the interior is visibl
   assert.equal(readModel('#model/52ft~1997').removed,undefined)
 })
 
+test('Close examination remembers the block, camera and cut independently',()=>{
+  for(const mode of ['Cutaway','Exploded']){
+    for(const orbit of [[-24,32,2.53],[179,8,1.24],[-171,88,6.4]]){
+      const state={mode,metric:false,labels:true,block:true,orbit}
+      assert.deepEqual(readModel(modelLink(state)),state)
+      assert.deepEqual(readModel(modelLink({...state,removed:true})),{...state,removed:true})
+    }
+  }
+  assert.equal(readModel('#model/exterior@4,19,3~block').block,undefined)
+  assert.equal(readModel('#model/52ft~block').block,undefined)
+  assert.equal(readModel('#model/cutaway@1,27,3').orbit,undefined)
+  assert.equal(readModel('#model/cutaway@1,-3,1.35~block').orbit,undefined)
+  assert.equal(readModel('#model/cutaway@1,20,9~block').orbit,undefined)
+})
 test('All three model layers preserve viewpoint, units, labels and a selected note',()=>{
   for(const mode of modes)for(const metric of [true,false])for(const labels of [true,false]){
     const original={mode,metric,labels,orbit:[-173.23,62.484,33.9],...(labels?{note:3}:{})}
@@ -87,9 +101,22 @@ test('A fixed hover, eye height and lens allow like-for-like comparison from the
     }
   }
 })
-test('Skip the launch image only for links directly into the full screen studio',()=>{
-  for(const link of ['#flight','#model','#model/exploded','#flight/below@0,hull','#flight/witness@1989,5'])
+test('Skip the launch image only for direct links into full screen 3D views',()=>{
+  for(const link of ['#walk/stairs@flag,1.78,1.8','#flight','#model','#model/exploded','#flight/below@0,hull','#flight/witness@1989,5'])
     assert.equal(studioLink(link),true)
   for(const link of ['#walk/hangar','#guide','#research','#measure/seat','#flightline','#hangar',''])
     assert.equal(studioLink(link),false)
+})
+test('The isolated emitter keeps its section and camera at the illustrated scale',()=>{
+  for(const cylinder of ['solid','shell','bore']){
+    for(const orbit of [[-21,-11,4.9],[170,87,1.55],[-130,-87,11]]){
+      const view={mode:'Exploded',metric:true,labels:false,cylinder,orbit,note:9}
+      assert.deepEqual(readModel(modelLink(view)),view)
+    }
+  }
+  assert.equal(readModel('#model/exterior~bore').cylinder,undefined)
+  assert.equal(readModel('#model/52ft~shell').cylinder,undefined)
+  assert.equal(readModel('#model/cutaway@13,5,25~solid').orbit,undefined)
+  assert.equal(readModel('#model/exploded@13,5,1.2~bore').orbit,undefined)
+  assert.equal(readModel('#model/exploded~block~bore').block,undefined)
 })

@@ -28,6 +28,9 @@ static int seeThrough(int type,int x,int y,float depth){
     vec3 p=view.eye+d/depth;
     float mask=dot2(p.xy,set.entry);
     if(type==ARCH&&absf(dot2(p.xy,set.side))<1.39f*set.screen){
+        // Match the clear interval of the WebGL shader before blue appears.
+        if(set.screen<.998f)return 1;
+        if(set.ink>-1.f)return dot2(p.xy,set.side)<0.f;
         vec2 q=symbolAt(p,-d,mask);
         return q.x<0.f||q.y<0.f||q.x>1.f||q.y>1.f;
     }

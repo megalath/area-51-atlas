@@ -1,15 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import lean from '../tools/studio/lean.json' with {type:'json'}
+import {scenes as filmShots} from '../src/filmRoute.ts'
 import cameras from '../tools/studio/stops.json' with {type:'json'}
 import { back,across,deckLayout,heading,inGrid } from '../src/deck.ts'
 import { Plan,range,world,footing,eye,loadPlan,gravityHatch,local } from '../src/walk/navigation.ts'
 import { Walker,input } from '../src/walk/walker.ts'
-import { order,places,exitDoors,labDoor,nearby,landing,stools } from '../src/walk/places.ts'
+import {sightCamera,baseline,limits,readSight,sightLink,trace,walkFromSight,adjust,flagLine,nearEdge,farEdge,radius} from '../src/walk/sightline.ts'
+import { order,places,exitDoors,labEntries,labDoor,staffDoor,workStation,nearby,landing,stools } from '../src/walk/places.ts'
 import { delta,view } from '../src/space.ts'
 import { tangent } from '../src/walk/lens.ts'
 import { order as tour,bearing } from '../src/route.ts'
-import { arrivalSet,setFor,scenes } from '../src/walk/sets.ts'
+import { archInk,areas as cacheAreas } from '../src/walk/world.ts'
+import { arrivalSet,lightingSet,setFor,scenes } from '../src/walk/sets.ts'
 import { decode } from '../src/walk/codec.ts'
 const file=name=>{
   const bytes=readFileSync(new URL('../public/walk/'+name,import.meta.url))
@@ -19,8 +23,8 @@ const areas=Object.keys(scenes)
 const plans=Object.fromEntries([...areas,'lower'].map(level=>[level,new Plan(file(level+'-nav.bin'))]))
 plans.gallery=await loadPlan('gallery',new AbortController().signal)
 
-test('All six walking sets render independently before refinement and retain the same frame and materials',async()=>{
-  for(const area of areas){
+test('Day and evening walking sets render independently before refinement with consistent materials',async()=>{
+  for(const area of [...areas,'evening']){
     const quick=file(area+'-quick.bin'),upgrade=file(area+'.bin')
     const base=await decode(quick)
     const fine=await decode(upgrade,undefined,base)
@@ -36,6 +40,8 @@ test('All six walking sets render independently before refinement and retain the
     },0)
     const coarse=count(base),triangles=count(fine)
     const {meta:layout}=fine
+    assert.equal(Boolean(layout.evening),area==='evening'||area==='bays')
+    assert.equal(Boolean(base.meta.evening),area==='evening'||area==='bays')
     assert.deepEqual(base.meta.materials,layout.materials)
     assert.deepEqual(base.meta.probes,layout.probes)
     assert.deepEqual(base.meta.bounds,layout.bounds)
@@ -52,6 +58,21 @@ test('All six walking sets render independently before refinement and retain the
     assert.ok(layout.materials.length<256)
     assert.ok(triangles>(area==='coach'?100000:230000))
     assert.ok(coarse>17000&&coarse<triangles*.45)
+  }
+})
+
+test('Changing the hangar light preserves navigation and props and prevents mixed geometry upgrades',async()=>{
+  const day=await decode(file('bay-quick.bin'))
+  const night=await decode(file('evening-quick.bin'))
+  assert.notEqual(day.meta.baseID,night.meta.baseID)
+  assert.deepEqual(day.meta.atlas,night.meta.atlas)
+  assert.deepEqual(day.meta.bounds,night.meta.bounds)
+  assert.ok(night.meta.probes.length>1)
+  await assert.rejects(decode(file('bay.bin'),undefined,night),/Incompatible/)
+  await assert.rejects(decode(file('evening.bin'),undefined,day),/Incompatible/)
+  for(const area of areas){
+    assert.equal(lightingSet(area,false),area)
+    assert.equal(lightingSet(area,true),area==='bay'?'evening':area)
   }
 })
 
@@ -123,7 +144,7 @@ test('All three cabin seats face one direction and can be left safely after movi
   }
   w.rise()
   assert.ok(w.plan.free(w.point.x,w.point.y))
-  for(const id of ['driver','briefing']){
+  for(const id of ['rider','driver','briefing']){
     const x=new Walker(id,plans[places[id].level])
     assert.ok(!x.actions.some(v=>v.do==='next-seat'))
     assert.equal(x.nextSeat(),undefined)
@@ -152,9 +173,10 @@ test('Forward from the inspection riser and through the low hatch is continuous 
 test('A walk between successive landmarks stays inside the footprint, including tight chair corners',()=>{
   for(const route of [
     ['hangar','stairs','cabin','reactor','stairs','rim','court','threshold','annex','fluted','thin','hangar','hatch','seat','stairs'],
-    ['corridor','lab','cylinder','briefing','corridor','passage'],
+    ['corridor','medical','lab','cylinder','briefing','medical','briefing','corridor','passage'],
+    ['bays','lines','bays'],
     ['groom','ramp','groom'],
-    ['coach','driver','coach'],
+    ['coach','rider','driver','coach'],
     ['papoose','court','threshold','hangar'],
   ]){
     const id=route[0]
@@ -174,12 +196,12 @@ test('The workroom has a direct hangar exit reachable from either bench and in r
   for(const id of ['lab','cylinder']){
     const walker=new Walker(id,plans.work)
     assert.ok(walker.actions.some(a=>a.do==='find-lab-door'))
-    assert.ok(walker.route(labDoor.work,{yaw:-90,pitch:-8}))
+    assert.ok(walker.route(labDoor.work,{yaw:0,pitch:-8}))
     for(let i=0;i<580&&walker.autopilot;i++)walker.tick(input(),.034)
     assert.equal(walker.autopilot,false)
     assert.ok(range(walker.point,labDoor.work)<.11)
     assert.equal(walker.actions[0]?.do,'lab-door')
-    assert.ok(Math.abs(delta(walker.yaw+90))<1)
+    assert.ok(Math.abs(delta(walker.yaw))<1)
   }
   assert.ok(plans.bay.path(places.hangar.find,labDoor.bay).length)
   assert.equal(nearby('bay',labDoor.bay,false)[0].label,'Enter lab')
@@ -187,6 +209,39 @@ test('The workroom has a direct hangar exit reachable from either bench and in r
   assert.ok(!nearby('work',{x:19.5,y:labDoor.work.y},false).some(a=>a.do==='lab-door'))
 })
 
+test('Before the test, the lab door faces the red lines across the empty floor',()=>{
+  assert.ok(nearby('work',labDoor.work,false).some(a=>a.do==='goto-bays'))
+  const plan=plans.bays,start=places.bays.find
+  const walker=new Walker('bays',plan)
+  assert.equal(walker.place,'Lab doorway')
+  assert.equal(walker.actions[0].do,'to-lines')
+  assert.equal(walker.actions[1].do,'lab-door')
+  assert.equal(footing('bays',{x:0,y:0}).floor,0)
+  assert.equal(footing('bays',{x:0,y:0}).inside,0)
+  assert.ok(plan.free(0,0))
+  assert.ok(!plan.free(3.84,-30.7))
+  assert.ok(!plan.free(0,-73))
+  assert.ok(!plan.free(-21,0))
+  for(const id of ['lines','fluted','thin','lines','bays']){
+    const {find,yaw,pitch}=places[id]
+    assert.ok(walker.route(find,{yaw,pitch}),id)
+    for(let i=0;i<1300&&walker.autopilot;i++){
+      walker.tick(input(),.0317)
+      assert.ok(plan.free(walker.point.x,walker.point.y))
+      assert.equal(walker.camera.inside,0)
+      assert.equal(walker.context,'hangar')
+    }
+    assert.ok(!walker.autopilot)
+    assert.ok(range(walker.point,find)<.11)
+    const link=walker.bookmark('lines')
+    assert.ok(link.startsWith('#walk/bays@'))
+    const restored=new Walker('bays',plan)
+    assert.ok(restored.restore('bays',link.split('@')[1]))
+    assert.ok(range(restored.point,walker.point)<.012)
+    if(id==='lines')assert.equal(restored.actions[0].do,'boundary')
+  }
+  assert.ok(range(walker.point,start)<.11)
+})
 test('All lab door connections can be approached from both sets',()=>{
   for(const level of ['work','bay'])for(const y of exitDoors){
     const p={x:level==='work'?18.31:14.83,y}
@@ -368,4 +423,177 @@ test('Unfold, look down, share the open grid and pass through its actual opening
   w.aim(4,1)
   assert.ok(!w.crossing)
   assert.ok(w.plan.free(w.point.x,w.point.y))
+})
+test('The sightline follows the fitted upper shell, including the rounded lip',()=>{
+  assert.ok(Math.abs(radius*2/.3048-52)<.00001)
+  assert.ok(Math.abs(nearEdge-flagLine[0][0])<.00001)
+  assert.ok(Math.abs(farEdge-flagLine.at(-1)[0])<.00001)
+  assert.equal(trace(baseline).blocked,false)
+  assert.equal(trace({height:1.05,gap:.5}).blocked,true)
+  for(let n=35;n<=252;n++){
+    const gap=n/100
+    let started=false
+    for(let i=90;i<=212;i+=2){
+      const height=i/100,{blocked,h,x,target,centre}=trace({height,gap})
+      assert.ok(x>=0&&x<=centre)
+      assert.ok(Math.abs(h-height-(target-height)*(gap+x)/(centre+gap))<1e-7)
+      if(started)assert.equal(blocked,false)
+      if(!blocked)started=true
+    }
+    assert.equal(started,true)
+  }
+})
+
+test('The whole flag track hands off to a safe standing or crouching position in Walk',()=>{
+  const walker=new Walker('stairs',plans.bay)
+  for(let i=35;i<=252;i++)for(const height of [1.05,1.66,1.78]){
+    const example={gap:i/100,height}
+    const {pos:[x,y],zoom,pitch,yaw}=sightCamera(example,1.79)
+    const raw=walkFromSight(example).split('@')[1]
+    assert.ok(walker.restore('stairs',raw))
+    assert.ok(Math.hypot(walker.point.x-x,walker.point.y-y)<.01)
+    assert.ok(Math.abs(yaw-walker.yaw)<.001&&pitch>0&&zoom>=.82&&zoom<=2.73)
+    assert.equal(walker.low,height===1.05)
+    for(const light of [true,false])assert.deepEqual(readSight(sightLink(example,light)),example)
+  }
+  assert.deepEqual(readSight('#walk/stairs@flag,2.01,2.12,night'),{height:2.01,gap:2.12})
+  for(const variant of ['NaN,0.5','0,Infinity','2','2,2,4','1.8,1.2,day','1.8,1.2,night@','-2,1.2'])
+    assert.deepEqual(readSight('#walk/stairs@flag,'+variant),baseline)
+  assert.deepEqual(adjust(-5,6),{height:limits.height[0],gap:limits.gap[1]})
+})
+test('The day and evening meshes can coexist without sharing lighting or evicting the active scene on cancel',async()=>{
+  const controller=new AbortController()
+  const calls=[]
+  const cache=cacheAreas(controller.signal,async(area,signal,night)=>{
+    calls.push(lightingSet(area,night))
+    return {area,night,signal,upgrade:async()=>{}}
+  })
+  const day=await cache.load('bay')
+  const adjacent=await cache.load('work',true,true)
+  assert.equal(adjacent.night,false)
+  assert.equal(await cache.load('work'),adjacent)
+  const preview=await cache.preview('bay',true)
+  assert.equal(await cache.preview('bay',true),preview)
+  cache.cancelPreview()
+  assert.equal(preview.signal.aborted,true)
+  assert.equal(day.signal.aborted,false)
+  assert.equal(adjacent.signal.aborted,false)
+  assert.equal(await cache.load('bay'),day)
+  const night=await cache.preview('bay',true)
+  assert.equal(await cache.load('bay',true,true),night)
+  assert.equal(night.night,true)
+  assert.equal(adjacent.signal.aborted,true)
+  assert.equal(day.signal.aborted,false)
+  assert.equal(await cache.load('bay'),day)
+  assert.deepEqual(calls,['bay','work','evening','evening'])
+  cache.rest()
+  assert.equal(night.signal.aborted,true)
+  assert.equal(day.signal.aborted,false)
+  controller.abort()
+  assert.equal(day.signal.aborted,true)
+})
+test('A magnified sightline shares the same eye and ray with both day and evening views',()=>{
+  for(const gap of [.35,.84,1.8,2.52]){
+    const p={...baseline,gap}
+    for(const aspect of [.53,1,1.78]){
+      const view=sightCamera(p,aspect),close=sightCamera(p,aspect,true)
+      assert.deepEqual({...close,zoom:view.zoom},view)
+      assert.ok(close.zoom>=view.zoom&&close.zoom<=9)
+      if(gap===1.8)assert.ok(close.zoom>view.zoom*2)
+    }
+    for(const night of [false,true]){
+      const link=sightLink(p,night,true)
+      assert.deepEqual(readSight(link),p)
+      assert.ok(link.endsWith(night?',detail,night':',detail'))
+    }
+  }
+})
+test('The two S4 arch comparisons and folding cover transfer to Walk and its bookmarks',()=>{
+  for(const display of ['blue','clear',undefined]){
+    const w=new Walker('cabin',plans.bay),visitor=new Walker('cabin',plans.bay)
+    assert.ok(w.arrive('cabin',{arch:true,display},960,520))
+    assert.equal(w.camera.screen,display==='clear'?.982:1)
+    assert.equal(w.camera.cloudy,!!display)
+    const a=w.camera.ink
+    assert.ok(visitor.restore('cabin',w.bookmark('cabin').split('@')[1]))
+    assert.equal(visitor.camera.ink,a)
+    assert.equal(archInk(visitor.camera),a??(display==='clear'?-1.5:-2))
+    assert.equal(visitor.camera.screen,w.camera.screen)
+    for(let i=0;i<95;i++)w.tick(input(),1/30)
+    if(display==='blue')assert.ok(a<0&&w.camera.ink>0)
+    else assert.equal(w.camera.ink,undefined)
+    for(let i=0;i<140;i++)w.tick(input(),1/30)
+    assert.equal(w.tick(input(),1/30),false)
+  }
+  const deck=new Walker('reactor',plans.bay)
+  assert.ok(deck.arrive('reactor',{fold:true},960,520))
+  assert.equal(deck.camera.grid,1)
+  assert.equal(deck.folded,true)
+})
+test('A level route connects the staff bus, small door, guard desk and reader',()=>{
+  const walker=new Walker('coach',plans.coach)
+  assert.ok(walker.actions.some(a=>a.do==='goto-entry'))
+  walker.jump('entry',plans.entry)
+  assert.equal(walker.place,'Staff entrance')
+  assert.equal(walker.context,'playa')
+  const arrive=(target,action)=>{
+    assert.ok(walker.route(target))
+    for(let i=0;i<480&&walker.autopilot;i++){
+      walker.tick(input(),.024)
+      assert.ok(walker.plan.free(walker.point.x,walker.point.y))
+    }
+    assert.ok(range(target,walker.point)<.085)
+    assert.equal(walker.actions[0]?.do,action)
+  }
+  assert.equal(walker.actions[0].do,'approach-entry')
+  assert.ok(!walker.plan.free(-7.59,-3.5),'solid bus')
+  assert.ok(!walker.plan.free(-.07,0),'solid door')
+  arrive(staffDoor.outside,'staff-door')
+  walker.jump('corridor',plans.work,staffDoor.inside,-29)
+  assert.equal(walker.place,'Guard desk')
+  assert.equal(walker.actions[0].do,'walk-reader')
+  assert.equal(walker.actions[1].do,'staff-door')
+  arrive(places.corridor.find,'reader')
+  arrive(staffDoor.inside,'walk-reader')
+  walker.jump('entry',plans.entry,staffDoor.outside,-92)
+  arrive(places.entry.find,'approach-entry')
+})
+
+test('Check-in leads through two lab entrances on the left and a medical side hall on the right',()=>{
+  const work=plans.work
+  assert.equal(labEntries.length,2)
+  assert.ok(labEntries[1]-labEntries[0]>4)
+  assert.ok(labEntries[1]<exitDoors[0])
+  for(const y of labEntries){
+    for(let x=16.24;x<17.66;x+=.03)assert.ok(work.free(x,y),'left opening '+y+', '+x)
+    assert.ok(work.path(places.lab.find,{x:16.3,y}).length)
+  }
+  assert.equal(work.free(16.94,-5.6),false,'wall between the two entrances')
+  for(let x=19;x<23.58;x+=.03)assert.ok(work.free(x,-6.85),'right opening '+x)
+  assert.ok(places.medical.find.x>places.passage.find.x+4)
+  assert.ok(places.briefing.find.y>places.medical.find.y)
+  for(const id of ['medical','lab','passage','briefing','corridor','cylinder'])assert.equal(workStation(places[id].find),id)
+  for(const y of [-9,-1,3.8,11,23])assert.equal(workStation({x:20,y}),'passage')
+  assert.equal(workStation(labDoor.work),'lab')
+  assert.deepEqual(labDoor.bay,places.bays.find)
+})
+test('Previously shared workroom links keep the room and relative view after the layout correction',()=>{
+  for(const [id,coords] of [['lab','24.534,-6.964,1.35'],['cylinder','25.717,-7.942,159.7'],['medical','21.849,9.296,81']]){
+    const walker=new Walker(id,plans.work)
+    assert.ok(walker.restore(id,coords+',-11,1.1,0,0'))
+    assert.ok(range(walker.point,places[id].find)<.005)
+    assert.ok(Math.abs(delta(walker.yaw-places[id].yaw))<.01)
+  }
+})
+test('The clear view of the flag is a standing position on the same walkway',()=>{
+  assert.equal(lean.bearing,bearing('hatch'))
+  for(const [w,h] of [[1440,900],[390,844]]){
+    const viewer=new Walker('hatch',plans.bay)
+    const point=[...lean.pos.slice(0,2),lean.bearing,lean.pitch,1,0,0].join(',')
+    const pose=filmShots.flag.pose
+    assert.ok(viewer.arrive('hatch',{point,pose},w,h))
+    assert.ok(viewer.camera.pos.every((n,i)=>Math.abs(n-lean.pos[i])<.001))
+    assert.equal(viewer.pitch,pose.pitch)
+    assert.ok(Math.abs(delta(viewer.yaw-lean.bearing-pose.yaw))<1e-6)
+  }
 })

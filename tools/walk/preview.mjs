@@ -11,9 +11,10 @@ const shared=[['floor',384],['grain',256],['tuff',320]]
 export async function maps(areas){
   const tasks=[...shared]
   for(const area of areas){
-    if(!Object.hasOwn(scenes,area))throw new Error('Unknown set')
-    const sky=backdrop(area)
-    tasks.push([area+'-props',1024],[area+'-light',384,92],[area+'-irradiance',424,88])
+    if(!Object.hasOwn(scenes,area)&&area!=='evening')throw new Error('Unknown set')
+    const sky=area==='evening'?'evening-sky':backdrop(area)
+    if(area!=='evening')tasks.push([area+'-props',1024])
+    tasks.push([area+'-light',384,92],[area+'-irradiance',424,88])
     if(sky)tasks.push([sky,1536,83])
   }
   for(const [file,width,quality=77] of tasks){
@@ -23,4 +24,4 @@ export async function maps(areas){
   }
 }
 
-if(process.argv[1]===fileURLToPath(import.meta.url))await maps(Object.keys(scenes))
+if(process.argv[1]===fileURLToPath(import.meta.url))await maps([...Object.keys(scenes),'evening'])

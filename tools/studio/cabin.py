@@ -5,6 +5,7 @@ from sport import inside, honey, shaft, window, ENTRY, DECK, MOUTH, passage
 
 HEIGHT=1.996
 layout=json.loads(Path(__file__).with_name('deck.json').read_text())
+emitter=json.loads(Path(__file__).with_name('emitter.json').read_text())
 HATCH=layout['hatch']
 HOLE=layout['radius']
 WALL_R=3.61
@@ -18,6 +19,7 @@ anodized=paint('Darkened pewter','525d61',.69,.393)
 film=paint('Polished pewter','929a9d',.83,.30)
 graphite=paint('Emitter plates','26292b',.54,.291)
 liner=paint('Emitter liner','171a1d',.29,.41)
+tiles=paint('Copper-colored insets','bb734a',.73,.33)
 ink=paint('Imagined symbols','beefff',.1,.22,2.51)
 scan=paint('Arch edge','3babe9',.24,.23,2.1)
 screen=paint('Blue strip','123595',.55,.46,.96)
@@ -54,20 +56,25 @@ def cylinder_unit():
     # Lazar, Art Bell (1997), 1:46:11 and 2:12:41. The 2 × 4 ft emitter
     # has a dark plated exterior and a hollow bore. The plate count, reveal
     # widths, retaining lips, tilt and exact section are exhibit choices.
-    profile=[(.006,-.033),(.232,-.033),(.261,-.043),(.276,-.061),(.280,-.091),
-             (.28,-1.188),(.277,-1.209),(.279,-1.217),(.285,-1.2192),
-             (.292,-1.2192),(.298,-1.214),(.301,-1.206),(.301,-1.183),
-             (.297,-1.176),(.297,-.077),(.302,-.066),(.302,-.043),(.294,-.029),
-             (.261,-.011),(.123,-.004),(.093,0),(.006,0)]
-    lathe(profile,liner,96,caps=True)
+    lathe(emitter['liner'],liner,96,caps=True)
     for z in (-1.186,-.051):
         ring((0,0,z),.301,.002,anodized,n=72)
-    for i in range(12):
-        a=i*tau/12
-        lathe([(.298,-1.177),(.302,-1.175),(.3048,-1.17),(.3048,-.078),
-               (.303,-.075),(.298,-.071)],graphite,11,span=(a+.004,a+tau/12-.004))
+    count,gap=emitter['plates'],emitter['gap']
+    for i in range(count):
+        a=i*tau/count
+        lathe(emitter['plate'],graphite,11,span=(a+gap,a+tau/count-gap))
+        # Lazar describes copper-colored plates on the inside in JRE #2479,
+        # 1:40:24. No arrangement or material was specified. Eight short
+        # inward-facing panels per sector leave the hollow center open.
+        inset=emitter['insets']
+        r0,r1=inset['radii']
+        for j in range(inset['rows']):
+            top=inset['top']-j*inset['pitch']
+            end=top-inset['height']
+            lathe([(r0,top),(r1,top-.004),(r1,end+.004),(r0,end)],
+                  tiles,5,span=(a+inset['gap'],a+tau/count-inset['gap']))
     # In the filmmaker's account, the support projects into the shell.
-    cyl((0,0,-.154),.037,.302,anodized,48,bevel=.005)
+    cyl((0,0,-.154),emitter['pipeRadius'],-.003-emitter['pipeEnd'],anodized,48,bevel=.005)
 
 def seat():
     # One continuous skin, rolling from the flared root of the pedestal
@@ -184,7 +191,7 @@ def arch_graphic():
     # The traveling highlight is projected at runtime by src/systems.ts.
     lamp((x+.036,y0,.85),1.21,'47bfff',.47,(-1.14,1.3,.6),.14)
 
-def vault(clear=False,lod=1):
+def vault(clear=False,lod=1,marks=True,blue=False):
     # A single, tangent-continuous ceiling across six vaulted recesses.
     n=48
     module=2*A
@@ -218,7 +225,9 @@ def vault(clear=False,lod=1):
             u=i*levels+j
             b=((i+1)%(n*CHAMBERS))*levels+j
             if k==APERTURE and 7<=t<41 and j<13:
-                if clear:continue
+                # The later description makes one half opaque blue. Keep
+                # that half of the actual curved arch to receive the light.
+                if clear and not (blue and t<24):continue
                 feature.append(len(faces))
             faces.append((u,u+1,b+1,b))
     # Weld the cutout to the same elliptical section used for the passage.
@@ -237,12 +246,16 @@ def vault(clear=False,lod=1):
             faces.append((loop[j],layer[j],layer[j+1],loop[j+1]))
         loop=layer
     ob=mesh(verts,faces,inside,True)
-    ob.data.materials.append(window)
+    ob.data.materials.append(paint('Opaque blue','1656ba',.18,.405,.576) if blue else window)
     for f in feature:ob.data.polygons[f].material_index=1
-    if clear:
+    if blue:
+        # The independently drawn dark symbols tilt in this opening at runtime.
+        with group(rot=(0,0,VIEW-pi)):
+            lamp((-3.18,.61,.75),1.82,'367de9',.78,(-1.21,.4,.83),.76)
+    elif clear and marks:
         with group(rot=(0,0,VIEW-pi)):arch_graphic()
 
-def utility_lights(lod):
+def utility_lights(lod,fill_light=True):
     from equipment import lampstand
     # Two low portable stands behind the central assembly and to the
     # left of the offset one. Power leads run back down the entry passage.
@@ -255,6 +268,9 @@ def utility_lights(lod):
            (2.13,1.42,.014),(1.68,2.064,.013),(.797,2.398,.013),(-.217,2.448,.012),
            (-1.044,2.314,.012),(-1.796,1.947,.013),(-2.307,1.23,.014),(-2.601,.84,.014),
            (-2.709,.285,.014),(-2.548,-.383,.012),(-2.528,-.767,.013),(-2.435,-.987,.026)],.011,cadmium)
+    # Keep the practical lights, reflector geometry, cables, spill through the
+    # hatch and material response identical in the two cabin exposures.
+    if not fill_light:return
     # Simulated diffuse bounce. Keep the softboxes out of metal reflections.
     def fill(*args):
         lamp(*args,specular=0)
@@ -275,14 +291,14 @@ def utility_lights(lod):
     lamp((.43,-3.39,-.956),6,'72b3ec',1.74,(-.11,1.27,-.83),.155)
     lamp((2.76,0,-.91),7,'adc8e3',.87,(0,0,-.66),.67)
 
-def construct(clear=False,opened=False,lights=True,lod=1):
+def construct(clear=False,opened=False,lights=True,lod=1,fill_light=True,marks=True,blue=False):
     with group((0,0,DECK),(0,0,ENTRY)):
         with group(name='Middle deck'):deck()
-        with group(name='Inner arches'):vault(clear,lod)
+        with group(name='Inner arches'):vault(clear,lod,marks,blue)
         with group(name='Hatch'):honeycomb(opened)
         furnishings()
         if lights:
-            with group(name='Portable lights'):utility_lights(lod)
+            with group(name='Portable lights'):utility_lights(lod,fill_light)
     if clear:
         for ob in scene.objects:
             if ob.get('section') in ['Upper hull','Belly']:ob.visible_camera=False

@@ -17,7 +17,8 @@ export const gravityHatch=world(deckLayout.hatch[0],deckLayout.hatch[1])
 export function footing(level:Level,p:Point){
   const {x,y}=p
   if(level==='gallery')return {floor:4.564,height:1.626,inside:0}
-  if(level==='work')return {floor:0,height:1.604,inside:0}
+  if(level==='work'||level==='bays')return {floor:0,height:1.604,inside:0}
+  if(level==='entry')return {floor:0,height:1.603,inside:0}
   if(level==='coach')return {floor:.983,height:1.515,inside:0}
   if(level==='oxcart'||level==='angel')return {floor:0,height:1.64,inside:0}
   if(level==='groom'){

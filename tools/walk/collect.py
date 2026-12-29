@@ -44,9 +44,9 @@ sport.exterior=lambda *a,**kw:full_skin(detail=.255)
 full_cabin=cabin.construct
 def craft():
     full_cabin(lod=0)
-def stage_hall():
-    hall.construct()
-    craft()
+def stage_hall(evening=False):
+    hall.construct(twilight=evening,study=evening)
+    if not evening:craft()
     # The far plain is represented by a separate environment, beyond the apron.
     random.seed(3761)
     # Preserve the relief and slope of the apron. Only the nearest doorway
@@ -61,7 +61,7 @@ def stage_hall():
         for i in range(9):
             with stage.group((-16.8,-36*i,0),(0,0,-stage.pi/2)):
                 apron.portal(i==0,i+1)
-    apron.field()
+    apron.field(twilight=evening)
     stage.box((-20.93,0,-.15),(8.22,23,.284),apron.pavement)
     # Low broken shoulders, clear of the adjoining bays.
     for side in [-1,1]:
@@ -75,6 +75,14 @@ def stage_hall():
         y=-14.601+.251*i
         stage.box((0,y,.34-.104*i),(2.403,.253,.813-.208*i),hall.iron,.007)
         stage.box((0,y+.087,.746-.209*i),(2.39,.051,.013),hall.ochre)
+
+    if evening:
+        # Match the shutter, downlights and switch settings of the evening
+        # panoramas. Interior work lights stay on both day and night.
+        import night
+        night.shutter()
+        night.relight()
+        craft()
 
 def simplify(inside):
     # Blender's decimator is shared by repeated instances. UVs remain attached
@@ -103,7 +111,10 @@ def simplify(inside):
                 tris=len(ob.data.loops)-2*len(ob.data.polygons)
                 if tris>92:
                     reduce=ob.modifiers.new('Shared detail','DECIMATE')
-                    reduce.ratio=min(1,max(80/tris,ratio.get(originals[ob.data],.114)))
+                    name=originals[ob.data]
+                    # The same scanned boulders as the static view. Limit
+                    # the cost of repeated instances, preserving close parallax.
+                    reduce.ratio=min(1,1050/tris if name.startswith('namaqualand_boulder') else max(80/tris,ratio.get(name,.114)))
             else:
                 bevel=next((m for m in ob.modifiers if m.type=='BEVEL'),None)
                 if not bevel:continue
@@ -134,8 +145,11 @@ def mat_info(m,prop):
                 info['rough']=.58
     # Tone and grain are matched to the baked sets in the web shader.
     if m.name=='Worn epoxy':info['color']=[.121,.147,.153]
+    if m.name=='Workshop slab':info['color']=[.222,.201,.173]
     if m.name=='Formwork':info['color']=[.166,.186,.176]
     if m.name=='Apron':info['color']=[.264,.263,.256]
+    if m.name=='Verge gravel':info['color']=[.37,.265,.174]
+    if m.name in ('Shuttered concrete','Worn doorstep'):info['color']=[.265,.245,.212]
     if m.name=='Hardpan':info['color']=[.38,.31,.21]
     if m.name in ('Tuff outcrop','Stonework','Shadowed outcrop'):info['color']=[.217,.153,.089]
     return info
@@ -187,7 +201,14 @@ def collect(name):
     print('Assembling',name,flush=True)
     studio=name in ('work','coach')
     if name=='work':lab.construct()
-    elif name=='bay':stage_hall()
+    elif name=='bays':
+        import bays
+        bays.construct()
+    elif name in ('bay','evening'):stage_hall(name=='evening')
+    elif name=='entry':
+        import entry
+        entry.prop=original_prop
+        entry.construct(live=True)
     elif name=='coach':
         import coach
         coach.real_time=True
@@ -261,5 +282,5 @@ def collect(name):
     print('Collection finished in',round(time.time()-start,1),'seconds',flush=True)
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('scene',choices=['bay','work','coach','groom','angel','oxcart'])
+    parser.add_argument('scene',choices=['bay','evening','bays','work','coach','groom','angel','oxcart','entry'])
     collect(parser.parse_args().scene)

@@ -36,6 +36,11 @@ export function panorama():Raster{
   const settled=new Map<number,number>()
   let backup:Raster|undefined
   let disposed=false
+  const waiting=new Set<()=>void>()
+  function release(){
+    for(const resolve of waiting)resolve()
+    waiting.clear()
+  }
 
   const send=(job:Job)=>worker.postMessage(job,job.type==='load'?[job.photo]:[])
   function closeStage(){
@@ -49,15 +54,20 @@ export function panorama():Raster{
     canvas.removeAttribute('data-toned')
     backup=software(canvas)
     canvas.dataset.sampler='js'
+    canvas.removeAttribute('data-projecting')
     if(base){
       backup.start(base)
       for(const tile of tiles.values())backup.replace(tile)
       if(camera)backup.draw(camera,moving)
     }
     closeStage()
+    release()
   }
   function view(){
     if(!dirty||busy||!ready||!camera)return
+    // A newly requested front is being transferred. A still using the
+    // old face would cost a full projection and mislabel a comparison.
+    if(settled.has(0)&&(!shown||!moving))return
     const limit=moving?460_000:compact?2_500_000:4_600_000
     const ratio=Math.min(2,devicePixelRatio,Math.sqrt(limit/(camera.width*camera.height)))
     const width=Math.max(1,Math.round(camera.width*ratio))
@@ -66,14 +76,15 @@ export function panorama():Raster{
     busy=true
     send({id,type:'draw',width,height,view:camera,token:version,shade:strength})
   }
-  async function transfer(index:number,image:Tile['image']){
+  async function transfer(index:number,image:Tile['image'],crop?:Tile['crop']){
     const serial=id
     const marker=++token
     settled.set(index,marker)
+    canvas.toggleAttribute('data-projecting',true)
     try{
       const photo=await createImageBitmap(image)
       if(disposed||backup||serial!==id||settled.get(index)!==marker){photo.close();return}
-      send({id,type:'load',photo,index,max,token:marker})
+      send({id,type:'load',photo,index,max,token:marker,crop})
     }catch{
       if(serial===id&&settled.get(index)===marker)fallback()
     }
@@ -86,20 +97,25 @@ export function panorama():Raster{
     if(m.type==='ready'){
       if(m.index<0){
         ready=true
-        for(const [side,tile] of tiles)void transfer(side,tile.image)
+        for(const [side,tile] of tiles)void transfer(side,tile.image,tile.crop)
       }
       if(m.token===settled.get(m.index))settled.delete(m.index)
       dirty=true
       version++
     }else{
       busy=false
-      if(shown||(!settled.has(0)&&m.token===version)){
+      const current=!settled.has(0)&&!dirty&&m.token===version
+      if(current||shown&&!waiting.size){
         if(m.width!==canvas.width)canvas.width=m.width
         if(m.height!==canvas.height)canvas.height=m.height
         ctx.putImageData(new ImageData(m.data,m.width,m.height),0,0)
         if(!shown)canvas.setAttribute('data-toned','')
         shown=true
         closeStage()
+        if(current){
+          if(!settled.size&&!moving)canvas.removeAttribute('data-projecting')
+          release()
+        }
       }
     }
     view()
@@ -108,6 +124,7 @@ export function panorama():Raster{
     kind:'canvas2d',element:canvas,cpu:true,bitmaps:true,
     start(image){
       if(backup)return backup.start(image)
+      release()
       id++
       canvas.removeAttribute('data-toned')
       base=image
@@ -124,8 +141,8 @@ export function panorama():Raster{
       if(backup)return backup.replace(tile)
       const index=faces.indexOf(tile.face)
       tiles.set(index,tile)
-      if(!shown&&'src'in tile.image)preview?.tile(index,tile.image.src)
-      if(ready)void transfer(index,tile.image)
+      if(!shown&&!tile.crop&&'src'in tile.image)preview?.tile(index,tile.image.src)
+      if(ready)void transfer(index,tile.image,tile.crop)
     },
     depth(){},
     draw(v,active){
@@ -133,18 +150,24 @@ export function panorama():Raster{
       if(!base)return
       camera=v
       moving=active
+      if(!active)canvas.toggleAttribute('data-projecting',true)
       if(!shown){
         if(!preview){
           preview=stage(v,base.src)
-          for(const [side,tile] of tiles)if('src'in tile.image)preview.tile(side,tile.image.src)
+          for(const [side,tile] of tiles)if(!tile.crop&&'src'in tile.image)preview.tile(side,tile.image.src)
           canvas.after(preview.element)
         }else preview.aim(v)
       }
       dirty=true
       view()
     },
+    presented(){
+      if(backup||disposed||!camera||shown&&!busy&&!dirty&&!settled.has(0))return Promise.resolve()
+      return new Promise(resolve=>waiting.add(resolve))
+    },
     dispose(){
       disposed=true
+      release()
       settings.disconnect()
       closeStage()
       worker.terminate()

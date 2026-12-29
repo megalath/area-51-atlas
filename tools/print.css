@@ -56,9 +56,9 @@ figure.atlas img{width:300%}
 .facts strong{font-weight:520;font-size:32px;letter-spacing:-.04em;line-height:1.18}
 .facts .mono{margin-bottom:6px;color:#a6b9bf;font-size:11.5px}
 .standfirst{font-size:16.5px;color:#32474e;line-height:1.45;letter-spacing:-.017em;margin-top:12px;max-width:659px}
-.split{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;margin-top:42px}
+.split{display:grid;grid-template-columns:1.1fr 1fr;gap:42px;margin-top:28px}
 .rule{font-size:11.7px;border-bottom:1px solid var(--ink);padding-bottom:11px;color:var(--ink)}
-.contents{display:flex;justify-content:space-between;align-items:center;font-size:15.2px;letter-spacing:-.018em;min-height:39px;border-bottom:1px solid var(--rule)}
+.contents{display:flex;justify-content:space-between;align-items:center;font-size:15.2px;letter-spacing:-.018em;min-height:34px;border-bottom:1px solid var(--rule)}
 .contents strong{font-weight:556}
 .contents em{color:var(--accent)}
 .meaning{margin-top:15px}
@@ -69,13 +69,13 @@ figure.atlas img{width:300%}
 .origin.Account{color:#97421c}
 .origin.Archive{color:#46528b}
 .origin.Design{color:#465761}
-.read-key{display:grid;grid-template-columns:1.1fr 1fr;gap:44px;margin-top:38px;border-top:1px solid var(--ink);padding-top:22px}
+.read-key{display:grid;grid-template-columns:1.1fr 1fr;gap:42px;margin-top:26px;border-top:1px solid var(--ink);padding-top:18px}
 .read-key h3{font-size:20px;margin-bottom:13px}
 .read-key p{font-size:14.2px;line-height:1.53;color:#34474e}
-.instruction{display:flex;gap:18px;padding:20px;background:#e3eaeb;align-items:center;margin-top:auto;margin-bottom:6px}
+.instruction{display:flex;gap:18px;padding:16px;background:#e3eaeb;align-items:center;margin-top:auto;margin-bottom:6px}
 .instruction .mono{min-width:132px;color:var(--blue)}
 .instruction p{line-height:1.45;font-size:13.5px}
-.map{display:grid;grid-template-columns:2.22fr 1fr;align-items:start;gap:29px;margin:34px 0 30px}
+.map{display:grid;grid-template-columns:2.22fr 1fr;align-items:start;gap:29px;margin:26px 0 23px}
 .plate{background:#e9eeee;aspect-ratio:1.12;display:flex;align-items:center}
 .plate svg{width:100%}
 .poi{padding-top:1px}
@@ -95,6 +95,10 @@ figure.atlas img{width:300%}
 .chapter.count7 main{--copy:13.55px;--line:1.342}
 .chapter.count7 .wide{height:154px}
 .chapter.count5 .wide{height:222px}
+.chapter.count8 main{--copy:13.35px;--line:1.32}
+.chapter.count8 .wide{height:154px;margin-top:15px}
+.count8 .table-head{margin-top:16px}
+.count8 .spec-row{padding:4.5px 0}
 .table-head{margin-top:22px;border-bottom:1.3px solid var(--ink);padding-bottom:9px}
 .table-head,.spec-row{display:grid;grid-template-columns:155px 1fr 74px;column-gap:18px}
 .table-head .mono{color:#25363c;font-size:10.6px}
@@ -136,5 +140,5 @@ figure.atlas img{width:300%}
 .entry address{font-size:12.3px;color:var(--muted);margin-top:3px;font-style:normal}
 .entry p{font-size:13.6px;line-height:1.4;margin:7px 0}
 .entry aside{font-size:11.9px;line-height:1.38;color:#496472;font-weight:544}
-.n4 .entry p{font-size:14.6px;line-height:1.5}
-.n4 .entry a{font-size:18px}
+.n4 .entry p,.n3 .entry p{font-size:14.6px;line-height:1.5}
+.n4 .entry a,.n3 .entry a{font-size:18px}

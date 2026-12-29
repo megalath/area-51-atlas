@@ -18,13 +18,16 @@ def take(args):
     scene.view_layers[0].use_pass_z=True
     output=HOME/'public'/'model'
     output.mkdir(parents=True,exist_ok=True)
-    for name,loc,scale in [('bay',(0,0,2.7),.56),('outdoors',(-41,0,5.7),.432)]:
+    jobs=[('evening',(0,0,2.7),1.)] if args.scene=='night' else [('bay',(0,0,2.7),.56),('outdoors',(-41,0,5.7),.432)]
+    for name,loc,scale in jobs:
         cam.location=loc
         file=OUT/(name+'.exr')
         scene.render.filepath=str(file)
         scene.cycles.samples=7
         print('Capturing lighting',name,flush=True)
         if os.getenv('DEVELOP')!='1':bpy.ops.render.render(write_still=True)
+        # The evening Walk uses the linear EXR directly via reflect.py.
+        if name=='evening':continue
         img,z=read(file)
         # Three.js equirectangular environments point along +X at u=.5.
         img=np.roll(img,-width//4,axis=1)

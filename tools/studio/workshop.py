@@ -196,14 +196,16 @@ def socket(x,z,col=black):
     cyl((x,-.015,z),.006,.005,chrome,20,FRONT)
     cyl((x,-.018,z),.0035,.002,black,16,FRONT)
 
+case_panel=paint('Instrument enamel','c9c7ba',.237,.311,coat=.11)
+case_teal=paint('Meter casing','598090',.349,.34,coat=.08)
 def scope(active=True):
     """Two traces on a curved, crosshatched phosphor screen."""
     w=.509;h=.244;d=.453
-    col=powder if active else panel
+    col=powder if active else case_panel
     for x in [-.178,.178]:
         for y in [-.16,.16]:
             cyl((x,y,.015),.022,.03,black,16,bevel=.003)
-    box((0,0,h/2+.029),(w,d,h),mint,.012)
+    box((0,0,h/2+.029),(w,d,h),case_teal,.012)
     for a in [-1,1]:
         with group((a*w/2,0,.15),(0,0,a*pi/2)):
             vent((0,0,.012),.322,.16,14,mint)
@@ -213,7 +215,7 @@ def scope(active=True):
     box((0,.216,.154),(.546,.035,.041),black,.009)
     box((0,-d/2,.151),(w+.005,.029,h+.006),col,.009)
     with group((0,-d/2-.016,.15)):
-        box((0,0,0),(.492,.01,.227),panel,.004)
+        box((0,0,0),(.492,.01,.227),case_panel,.004)
         box((0,-.006,.087),(.482,.005,.034),cool,.003)
         sign('WAVEFORM MONITOR    /    204 A',(-.099,-.009,.087),.0107,flat,width=.87)
         box((-.124,-.013,-.004),(.223,.021,.155),carbon,.008)
@@ -254,7 +256,7 @@ def scope(active=True):
                 (.396+k*.083,-.348,.016),(.37+k*.157,-.241,.014),(.31+k*.174,-.191,.016)],.0033,[cadmium,wiremat][k])
             cyl((x,-.276,.059),.006,.042,chrome,16,FRONT)
 
-def meter(color=panel,dial=True):
+def meter(color=case_panel,dial=True):
     box((0,0,.071),(.422,.352,.135),enamel,.008)
     box((0,-.176,.071),(.428,.018,.139),color,.006)
     with group((0,-.186,.068)):

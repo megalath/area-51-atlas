@@ -16,8 +16,8 @@ GLASS=paint('Smoked wired glass','0d161e',.48,.23,coat=.18)
 STRIP=paint('Fluorescent lamps','cce7ff',.02,.26,52)
 hot=paint('Tungsten filament','ffd2a1',.1,.3,88)
 
-def concrete(tint=None):
-    m=paint('Worn epoxy' if not tint else 'Scuffed stripe',tint or '5b6061',.065,.31)
+def concrete(tint=None,study=False):
+    m=paint('Workshop slab','807a71',.048,.488) if study else paint('Worn epoxy' if not tint else 'Scuffed stripe',tint or '5b6061',.065,.31)
     p=tex_co(m)
     coarse=texture(m,p,'garage_floor',scale=12.5,proj='FLAT')
     fine=texture(m,p,'concrete_floor_worn_001',scale=4.1,proj='FLAT')
@@ -27,7 +27,7 @@ def concrete(tint=None):
     cement=product(m,coarse,sh)
     cement=product(m,cement,ramp(m,fine,.53,1.43,.07,.45),.74)
     cement=product(m,cement,ramp(m,scratches,.41,1.43,.05,.46),.64)
-    cement=product(m,cement,(.45,.55,.66))
+    cement=product(m,cement,(.91,.823,.725) if study else (.45,.55,.66))
     if tint:
         wear=ramp(m,mathop(m,'ADD',mathop(m,'MULTIPLY',fine,2.2),scratches),.04,.99,.158,.212)
         pigment=product(m,tint,ramp(m,scratches,.43,1.13,.012,.052))
@@ -35,7 +35,9 @@ def concrete(tint=None):
     wire(m,cement,bsdf(m).inputs['Base Color'])
     grain=texture(m,p,'concrete_floor_worn_001','Rough',scale=4.1,proj='FLAT')
     gloss=mathop(m,'ADD',grain,mathop(m,'MULTIPLY',stains,.78))
-    wire(m,ramp(m,gloss,.115,.377,.7,1.15),bsdf(m).inputs['Roughness'])
+    # A less polished slab under the low work lights in the evening study.
+    finish=ramp(m,gloss,.312,.535,.7,1.15) if study else ramp(m,gloss,.115,.377,.7,1.15)
+    wire(m,finish,bsdf(m).inputs['Roughness'])
     grit=texture(m,p,'hangar_concrete_floor','Displacement',scale=8.34,proj='FLAT')
     bump(m,mathop(m,'ADD',grit,mathop(m,'MULTIPLY',fine,.31)),.007,.57)
     return m
@@ -44,21 +46,22 @@ ground=concrete()
 road_yellow=concrete('ffb321')
 road_white=concrete('e5dec6')
 
-def floor():
+def floor(study=False):
     box((0,0,-.14),(33.6,36,.275),ground)
     for x in range(-15,16,5):
         box((x,0,-.002),( .014,36,.0016),carbon)
     for y in range(-15,16,5):
         box((0,y,-.002),(33.6,.014,.0016),carbon)
     for side in [-1,1]:
-        # Painted safety box, a central towing lane and broken marks.
-        box((side*9,0,.0001),(.115,19.1,.002),road_yellow)
-        box((0,side*9.5,.0001),(18,.115,.002),road_yellow)
-        box((side*1.62,side*13.75,.001),(.109,8.5,.002),road_yellow)
-        box((-12.84,side*8.2,.001),(7.61,.15,.002),road_yellow)
-        box((side*12.85,0,.0002),(.084,36,.002),road_white)
-        for i in range(18):
-            box((side*9.33,-8.5+i,.001),(.07,.52,.002),road_white)
+        if not study:
+            # Painted safety box, a central towing lane and broken marks.
+            box((side*9,0,.0001),(.115,19.1,.002),road_yellow)
+            box((0,side*9.5,.0001),(18,.115,.002),road_yellow)
+            box((side*1.62,side*13.75,.001),(.109,8.5,.002),road_yellow)
+            box((-12.84,side*8.2,.001),(7.61,.15,.002),road_yellow)
+            box((side*12.85,0,.0002),(.084,36,.002),road_white)
+            for i in range(18):
+                box((side*9.33,-8.5+i,.001),(.07,.52,.002),road_white)
         for i in range(-3,4):
             for v in [-1,1]:
                 x=side*7.48
@@ -69,8 +72,10 @@ def floor():
                 ring((x,y,.001),.091,.005,steel,n=24)
                 ring((x,y,.001),.055,.012,iron,n=24)
                 box((x,y,.009),(.026,.125,.015),steel,.003)
+        if study:continue
         for y in range(11,18,2):
             box((0,y*side,.0002),(.11,.63,.001),road_white)
+    if study:return
     for sign_y in [-1,1]:
         for k in range(-8,9):
             if abs(k)>2:
@@ -170,7 +175,7 @@ def wicket(x,y,number):
         box((0,-.101,.031),(w+.13,.198,.047),iron,.004)
         sign(number,(0,-.082,1.64),.19,stencil,width=.84)
 
-def baywall(back=False):
+def baywall(back=False,study=False):
     # Partition between bays, recessed sliding door, service walkway
     box((0,.19,ROOF/2),(34,.33,ROOF),PANEL)
     box((0,-.018,2.36),(34,.069,4.72),WALL)
@@ -196,13 +201,21 @@ def baywall(back=False):
         for x1 in [9.77,16.22]:column(side*x1,-.04)
         personnel(12.57*side,-.093,0,'14' if back else '12')
         catwalk(10.14 if side>0 else -15.81,15.81 if side>0 else -10.14,-.11,4.43)
-        box((side*12.9,-.088,6.68),(5.57,.1,3.9),BAND)
-        label=('01' if side<0 else 'S-4') if not back else ('S-4' if side<0 else '04')
-        sign(label,(side*12.91,-.145,6.95),1.94,stencil,width=.87)
-        sign('RESTRICTED',(side*12.9,-.147,5.68),.196,stencil,spacing=1.35)
+        if study and side==1:
+            # The number on the wall comes from the public FILM preview.
+            # Its position and size are choices for this interpretation.
+            mark=aged('Aged limewash','c8c5ba',.088,.668,.51)
+            box((12.9,-.088,6.68),(5.57,.1,3.92),WALL)
+            ring((11.415,-.153,7.14),1.256,.051,mark,(pi/2,0,0),84)
+            sign('41',(11.415,-.155,7.139),1.646,carbon,width=.906)
+        elif not study:
+            box((side*12.9,-.088,6.68),(5.57,.1,3.9),BAND)
+            label=('01' if side<0 else 'S-4') if not back else ('S-4' if side<0 else '04')
+            sign(label,(side*12.91,-.145,6.95),1.94,stencil,width=.87)
+            sign('RESTRICTED',(side*12.9,-.147,5.68),.196,stencil,spacing=1.35)
         wall_light(side*12.84,-.32,8.73,True,1.9)
         for i in range(5):
-            x=side*(10.47+i*.121)
+            x=side*((15.27 if study and side==1 else 10.47)+i*.121)
             tube((x,-.17,4.4),(x,-.17,12.3),.048,steel)
         for i in range(2):
             x=side*(4.71+i*3.51)
@@ -259,8 +272,8 @@ def labwall():
         tube((-17,-.84,z),(17,-.84,z),.38,steel)
         for x in np.arange(-16,17,1.1):ring((x,-.84,z),.382,.029,iron,(0,pi/2,0),24)
 
-def build_shell():
-    with group((0,END,0)):baywall()
+def build_shell(study=False):
+    with group((0,END,0)):baywall(study=study)
     import annex
     annex.build()
     with group((-SIDE,0,0),(0,0,pi/2)):outerwall()
@@ -322,14 +335,21 @@ def roof():
     for x in np.arange(-13,7.8,1.5):
         cable([(x,y-.98,8.74),(x+.75,y-.97,8.13),(x+1.5,y-.98,8.74)],.025,black)
 
-def construct(props=True,empty=False,twilight=False):
+def construct(props=True,empty=False,twilight=False,study=False,preflight=False):
+    # Blender builds only one stage per process. The same materials are
+    # read by the adjoining bays, the Walk export and the reflection pass.
+    global WALL,BAND,ground
+    if study:
+        WALL=aged('Matte shop wall','aaa79e',.143,.632,.725)
+        BAND=aged('Shop wainscot','757674',.214,.57,.519)
+        ground=concrete(study=True)
     if props:
         for item in 'vintage_video_camera combination_wrench oil_tin small_oil_can_01 portable_welding_cart tool_cart barrel_03 wooden_military_crate industrial_storage_cart propane_tank metal_toolbox cardboard_box_01 vintage_radio_transceiver old_military_crate utility_box_02 power_box_01 security_camera_01'.split():
             prop(item,None)
     if twilight:
         # Tape 2 places the flight at twilight. Direct sun is already below the ridge.
         environment.sky('qwantani_dusk_2_puresky',159,.191)
-        environment.terrain(blue=True)
+        if not preflight:environment.terrain(blue=True)
         lamp((-14,1,5),583,'9db9ec',16,(1,-2,3),5,2.5)
     else:
         environment.sky('wasteland_clouds_puresky',141,.45)
@@ -344,18 +364,18 @@ def construct(props=True,empty=False,twilight=False):
     if not empty:
         sport.exterior()
         sport.tunnel()
-    floor()
-    build_shell()
+    floor(study)
+    build_shell(study)
     roof()
-    infrastructure()
+    infrastructure(study,preflight)
     if props:
         import equipment
-        equipment.dress()
+        equipment.dress(study,preflight)
         equipment.threshold()
         equipment.inspection_unit((10.46,-7.45,0),-.85)
 
 
-def infrastructure():
+def infrastructure(study=False,preflight=False):
     # An inspection gallery, retro lamps and secondary services.
     for signx in [-1,1]:
         with group((0,END*signx,0),(0,0,0 if signx==1 else pi)):
@@ -368,9 +388,10 @@ def infrastructure():
             for j in [-1,1]:
                 if signx<0:continue
                 for h in [3.42,7.14]:
-                    box((10.83*j,-.26,h),(.71,.48,.64),iron,.027)
-                    box((10.83*j,-.517,h),(.46,.108,.41),ochre,.02)
-                    for x in [-1,1]:cyl((10.83*j+.12*x,-.6,h),.048,.062,pilot if x==1 else carbon,12,(pi/2,0,0))
+                    xx=14.49 if study and j==1 and h>5 else 10.83*j
+                    box((xx,-.26,h),(.71,.48,.64),iron,.027)
+                    box((xx,-.517,h),(.46,.108,.41),ochre,.02)
+                    for x in [-1,1]:cyl((xx+.12*x,-.6,h),.048,.062,pilot if x==1 else carbon,12,(pi/2,0,0))
                 for x in [6.68,8.39]:
                     box((j*x,-.53,5.02),(.87,.18,2.78),BAND,.024)
                     for k in range(11):
@@ -406,6 +427,18 @@ def infrastructure():
                     v=sqrt(.446**2-k**2)
                     tube((k,-v,-.041),(k,v,-.041),.008,carbon,8)
                 lamp((0,0,-.079),195 if abs(x)>8 else 31,'ffd6ab',.83,(0,0,-8),spread=1.85,shape='DISK')
+    if not preflight:inspection_riser()
+    # Hose and power drops breaking up the clear span.
+    # Hose and power drops breaking up the clear span.
+    for x,y in [(-11.6,7.8),(-9.49,-12.72),(13.62,1.35),(9.65,14.42)]:
+        with group((x,y,0)):
+            box((0,0,8.6),(.39,.39,.73),yellow,.028)
+            for i in [0,.112]:
+                tube((i,0,10.25),(i,0,4.576),.026,wiremat)
+            cable([(0,0,4.6),(-.111,.103,3.89),(-.06,-.044,3.23),(.147,.016,2.76),(.181,.05,3.37),(.032,.063,3.66),(-.03,0,3.21),(.091,-.007,2.05)],.027,wiremat)
+            box((.091,0,2.03),(.127,.155,.32),ochre,.027)
+
+def inspection_riser():
     # A small inspection riser supports the elevated starting view.
     box((0,-15.63,.417),(2.5,1.76,.823),GIRDER,.019)
     box((0,-15.63,.843),(2.56,1.82,.059),carbon,.014)
@@ -416,11 +449,3 @@ def infrastructure():
         box((1.226*j,-15.63,.878),(.063,1.79,.012),ochre)
     for i in range(-5,6):
         box((i*.207,-15.63,.877),(.13,1.78,.009),black)
-    # Hose and power drops breaking up the clear span.
-    for x,y in [(-11.6,7.8),(-9.49,-12.72),(13.62,1.35),(9.65,14.42)]:
-        with group((x,y,0)):
-            box((0,0,8.6),(.39,.39,.73),yellow,.028)
-            for i in [0,.112]:
-                tube((i,0,10.25),(i,0,4.576),.026,wiremat)
-            cable([(0,0,4.6),(-.111,.103,3.89),(-.06,-.044,3.23),(.147,.016,2.76),(.181,.05,3.37),(.032,.063,3.66),(-.03,0,3.21),(.091,-.007,2.05)],.027,wiremat)
-            box((.091,0,2.03),(.127,.155,.32),ochre,.027)

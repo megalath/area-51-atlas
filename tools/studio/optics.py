@@ -34,6 +34,26 @@ def rays(w,h,forward=(0,1,0),up=(0,0,1),fov=90):
     return unit(f[None,None,:]+right[None,None,:]*x[None,:,None]+up[None,None,:]*y[:,None,None])
 
 def air(pixels,depth,pos,direction,kind):
+    if kind=='night':
+        thickness=np.minimum(depth,140)[:,:,None]
+        fog=np.exp(-thickness*.0055)
+        pixels*=fog
+        pixels+=(1-fog)*np.float32([.022,.034,.047])
+        # A few fixed stars on the open sky. Project on a continuous plane
+        # tangent to the pole so all six views have exactly the same points.
+        keep=(depth>1800)&(direction[:,:,2]>.023)
+        if np.any(keep):
+            ray=direction[keep].astype(np.float64)
+            p=ray[:,:2]/(1+ray[:,2:3])*102
+            ij=np.floor(p)
+            seed=ij[:,0]*13.713+ij[:,1]*67.461
+            fx=np.mod(np.sin(seed*.631+35.)*1887.13,1.)
+            fy=np.mod(np.sin(seed*.419+4.23)*3787.13,1.)
+            flux=np.mod(np.sin(seed*.717+19.66)*1786.41,1.)
+            d2=(p[:,0]-ij[:,0]-.15-.7*fx)**2+(p[:,1]-ij[:,1]-.15-.7*fy)**2
+            strength=np.minimum(1,ray[:,2]*2.1)*np.maximum(0,(flux-.951)*20)**3
+            pixels[keep]+=(strength*np.exp(-d2/.0025))[:,None]*np.float32([.57,.67,.88])
+        return
     if kind=='cabin' or kind=='lower':
         fog=np.minimum(9,depth)[:,:,None]*.0018
         pixels+=fog*np.float32([.19,.25,.32])

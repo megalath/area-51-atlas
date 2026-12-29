@@ -2,8 +2,9 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import sharp from 'sharp'
-import {region,atlasWidth,atlasHeight,front,side,guard,view,ray} from '../src/space.ts'
+import {region,atlasWidth,atlasHeight,front,side,guard,view,ray,resolution,spherical} from '../src/space.ts'
 import {faceFor} from '../src/measure/geometry.ts'
+import {scenes,ring,entryAngles} from '../src/filmRoute.ts'
 import {CameraMesh} from '../src/walk/cpuMesh.ts'
 import {decode} from '../src/walk/codec.ts'
 import {Walker} from '../src/walk/walker.ts'
@@ -53,6 +54,49 @@ test('The panorama sampler agrees with measurement rays on all six faces and on 
       }
     }
     assert.equal(visited.size,6)
+  }
+})
+
+test('A close-up follows the same bearings as its parent face and yields to the full plate during a pan',()=>{
+  const api=new WebAssembly.Instance(moduleAt('tools/panorama/sampler.wasm')).exports
+  const {memory}=api
+  const camera=Number(api.__heap_base.value),data=camera+64
+  const n=64,block=data+atlasWidth*atlasHeight*4,output=block+n*n*4
+  memory.grow(Math.ceil((output+64)/65536))
+  const base=new Uint32Array(memory.buffer,data,atlasWidth*atlasHeight)
+  base.fill(0xff20bb88)
+  api.start(data,front,side,guard)
+  const tile=new Uint32Array(memory.buffer,block,n*n)
+  for(let i=0;i<n*n;i++)tile[i]=0xff000000|((i%n)*4+2)|(((i>>6)*4+2)<<8)
+  const sample=(u,v)=>{
+    const look=view({...spherical([u*2-1,1-v*2,1]),zoom:3},1,1)
+    new Float32Array(memory.buffer,camera,9).set([...look.forward,...look.right,...look.up])
+    api.draw(output,1,1,camera,1,1,0,0)
+    return [...new Uint8Array(memory.buffer,output,4)]
+  }
+  api.tile(0,block,n,0,.25,.125,.5)
+  assert.deepEqual(sample(.375,.5),[64,192,0,255])
+  assert.deepEqual(sample(.18,.5),[136,187,32,255])
+  const seam=sample(.258,.5)
+  assert.ok(seam[0]>10&&seam[0]<125)
+  api.tile(0,block,n,0,0,0,1)
+  assert.deepEqual(sample(.375,.5),[96,128,0,255])
+})
+
+test('A display-sized face is used only at sufficient density and a crop must cover the whole viewport',()=>{
+  const formats={fit:1800,inset:{face:'f',uv:[.224,.078,.552]}}
+  const standard=view(scenes.hangar.pose,1440,810)
+  assert.equal(resolution(standard,'f',formats,1),'fit')
+  assert.equal(resolution(standard,'f',formats,2),'full')
+  assert.equal(resolution(standard,'r',formats,1),'full')
+  const catalog=JSON.parse(file('public/tour/catalog.json'))
+  for(const [name,pose] of [['hangar',scenes.crane.pose],['hatch',ring.pose],['entry',entryAngles.housing]]){
+    if(!catalog[name].inset&&name==='entry'&&!process.env.ATLAS_RELEASE)continue
+    for(const [w,h] of [[1360,816],[1920,1080],[390,844],[320,568]]){
+      const camera=view(pose,w,h)
+      assert.equal(resolution(camera,'f',catalog[name],2),'detail',name+' '+w)
+      assert.equal(resolution(view({...pose,yaw:34},w,h),'f',catalog[name],2),'full')
+    }
   }
 })
 

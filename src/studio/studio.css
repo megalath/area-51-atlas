@@ -290,15 +290,16 @@
   padding:8px 13px;border-radius:15px;white-space:nowrap;color:#d6dde0
 }
 .compares b{font:550 16px/1.22 Inter,sans-serif;letter-spacing:-.03em}
-.compares span{font-size:11px;color:#acb7bd}
+.compares span,.compares small{font-size:11px;color:#acb7bd}
+.compares small{display:none}
 .compares button:hover{background:#ffffff12}
 .compares [aria-pressed=true]{background:#ffffff17;color:var(--accent2)}
-.compares [aria-pressed=true] span{color:#e5ebef}
+.compares [aria-pressed=true] :is(span,small){color:#e5ebef}
 .studio.measuring .orbit-hint{opacity:0}
 .studio.static .model-tools{display:flex}
 .static .model-tools button:not([data-view="ruler"]){display:none}
 @media(max-width:735px) and (min-height:551px){
-  .compares{top:calc(var(--head) + 126px);width:min(95%,337px)}
+  .compares{top:calc(var(--head) + 126px);width:min(95%,418px)}
   .compares button{padding:9px 1px;min-width:0}
   .compares b{font-size:14px}
   .compares span{font-size:10px}
@@ -322,6 +323,16 @@
   .compares{left:var(--left);transform:none;max-width:calc(100% - var(--left) - var(--right) - 100px);width:287px}
   .compares button{min-width:0;padding-inline:4px}
   .compares span{font-size:9px}
+}
+@media(max-width:400px),(max-height:550px) and (max-width:508px){
+  .compares span{display:none}
+  .compares small{display:block;font-size:10.5px}
+  .compares b{font-size:clamp(12.5px,3.5vw,14px)}
+}
+@media(max-height:550px) and (max-width:435px){
+  .measuring .compares{top:calc(var(--head) + 48px);width:calc(100% - var(--left) - var(--right));max-width:100%}
+  .measuring .compares button{padding:3px 0}
+  .measuring .compares small{font-size:9px}
 }
 .studio-share{margin-right:-7px}
 .studio-share:after{left:auto;right:0;transform:translateY(0)!important}
@@ -394,7 +405,8 @@
   display:none;position:absolute;left:50%;transform:translateX(-50%);
   bottom:calc(var(--foot) + 71px)
 }
-.inspection:not(.static)[data-layer]:not([data-layer=Exterior]) .block-options{
+.inspection:not(.static)[data-layer]:not([data-layer=Exterior]):not([data-emitter]) .block-options:not(.emitter-options),
+.inspection:not(.static)[data-emitter] .emitter-options{
   display:flex;align-items:center;gap:3px;border-radius:28px;padding:4px;background:#11181ed9
 }
 .inspection[data-layer]:not([data-layer=Exterior]) .orbit-hint{display:none}
@@ -404,10 +416,25 @@
 }
 .block-options [aria-pressed=true]{background:#ffffff21;color:white}
 .block-options [data-blocks="2"][aria-pressed=true]{color:#ffbf92}
-.block-options [data-detail]{padding:0;width:32px}
+.block-options :is([data-detail],[data-view]){padding:0;width:32px}
+.block-options [data-view][aria-pressed=true]{background:#ff7938;color:#151718}
+.inspection[data-block] .model-guides,.inspection.unmarked[data-emitter] .model-guides{visibility:hidden}
+.inspection[data-emitter] .model-guides .dim{font-size:11.5px}
+@media(max-width:735px) and (min-height:551px){
+  .inspection[data-emitter] .model-tools{flex-direction:column;bottom:calc(var(--foot) + 142px)}
+}
+@media(max-width:500px){.inspection[data-emitter] .model-guides .dim{font-size:10.5px;padding:4px 6px}}
+.emitter-options [data-cylinder=solid][aria-pressed=true]{color:#ffbc8d}
+.emitter-options [data-cylinder=bore][aria-pressed=true]{color:#b7e9ff}
+.emitter-options [data-view=whole]{color:#ffab72}
+@media(max-width:394px){.block-options.emitter-options [data-cylinder]{padding:0 10px}}
+@media(max-width:345px){.block-options.emitter-options [data-cylinder]{padding:0 7px;font-size:11.5px}}
+.inspection[data-block] .edge-contrast{inset:0;position:absolute;pointer-events:none;
+  background:linear-gradient(#071117a8,transparent 26%,transparent 66%,#071117a8),
+             radial-gradient(ellipse 44% 34% at left bottom,#071117b8,transparent)}
 .block-options [data-detail] svg{display:block}
 .block-options [data-detail][aria-expanded=true]{color:var(--accent2)}
-.block-study{display:flex;justify-content:space-between}
+.block-study{display:flex;flex-wrap:wrap;gap:7px 13px;justify-content:space-between}
 .block-study .quiet-link{font-size:12px;gap:5px;text-decoration:none}
 @media(max-width:735px) and (min-height:551px){
   .block-options{bottom:auto;top:calc(var(--head) + 126px)}
@@ -416,5 +443,5 @@
 @media(max-height:550px){
   .block-options{bottom:auto;top:calc(var(--head) + 46px)}
   .block-options button{padding:0 10px;height:26px;font-size:11px}
-  .block-options [data-detail]{width:26px}
+  .block-options :is([data-detail],[data-view]){width:26px}
 }

@@ -8,7 +8,7 @@ import {
 import { decode, type MeshData, type Layout, type Section, type Paint, type Chunk } from './codec'
 import { vertex, fragment } from './shaders'
 
-import { scenes,backdrop,hasCharts,type Area } from './sets'
+import { scenes,backdrop,hasCharts,lightingSet,type Area } from './sets'
 
 import { treatment } from './paint'
 
@@ -106,19 +106,20 @@ function shade(info:Layout,area:Area,shared:Awaited<ReturnType<typeof common>>,l
     uMirror:uniform<Texture>(light),
     uViewport:uniform(new Vector2()),
     uBounds:uniform(new Vector4(...info.bounds)),
-    uShop:uniform(area==='work'),uSite:uniform(scenes[area]),
+    uShop:uniform(area==='work'),uSite:uniform(scenes[area]),uEvening:uniform(!!info.evening),
     uAtlas:uniform(new Vector2(...info.atlas)),
     uProbe:uniform(probes),
     uEye:uniform(new Vector3()),uAim:uniform(new Vector3()),
     uReflecting:uniform(false),
     uUseMirror:uniform(false),
-    uTorch:uniform(0),uScreen:uniform(0),uGrid:uniform(0),uInDeck:uniform(0),
+    uTorch:uniform(0),uScreen:uniform(0),uInk:uniform(-2),uGrid:uniform(0),uInDeck:uniform(0),
   }
   const compile=(mask:boolean,fast=false)=>surfaceProgram(rgbe,mask,fast,uniforms)
   return {material:compile(false),clipped:compile(true),motion:compile(false,true),uniforms,paint}
 }
 
-export async function zone(area:Area,shared:Awaited<ReturnType<typeof common>>,rgbe:boolean,signal:AbortSignal){
+export async function zone(area:Area,shared:Awaited<ReturnType<typeof common>>,rgbe:boolean,signal:AbortSignal,night=false){
+  const file=lightingSet(area,night)
   const objects=new Map<Section,Mesh[]>()
   type Surface={key:Section,g:BufferGeometry}
   let active:Surface[]=[]
@@ -126,15 +127,15 @@ export async function zone(area:Area,shared:Awaited<ReturnType<typeof common>>,r
   const items:Mesh[]=[]
   const scene=new Scene()
   async function collect(base?:MeshData,life=signal){
-    const response=await read(area+(base?'':'-quick')+'.bin',life,!!base)
+    const response=await read(file+(base?'':'-quick')+'.bin',life,!!base)
     const data=await decode(await response.arrayBuffer(),life,base)
     const meshes=data.chunks.map(block=>({key:block.key,g:surface(block)}))
     return {...data,meshes}
   }
-  const background=backdrop(area)
+  const background=backdrop(area,night)
   const [first,light,ground,props,contacts,sky]=await Promise.all([
-    collect(),texture(area+'-light-quick',signal,false),texture(area+'-irradiance-quick',signal,true),
-    texture(area+'-props-quick',signal,true),hasCharts(area)?texture(area+'-contacts',signal,true):null,
+    collect(),texture(file+'-light-quick',signal,false),texture(file+'-irradiance-quick',signal,true),
+    texture(area+'-props-quick',signal,true),hasCharts(area)?texture(file+'-contacts',signal,true):null,
     background?texture(background+'-quick',signal,true):null,
   ])
   signal.throwIfAborted()
@@ -166,17 +167,34 @@ export async function zone(area:Area,shared:Awaited<ReturnType<typeof common>>,r
   const show=(parts:Section[],visible:boolean)=>{
     for(const part of parts)for(const obj of objects.get(part)??[])obj.visible=visible
   }
-  const detail=(low:boolean)=>{
-    const next=low||!full?first.meshes:full
+  // In stereo the seats and centre column are often within arm’s reach.
+  // Use the full interior here without also drawing a high-detail mountain,
+  // roof or workshop behind it. Both meshes share the same material table.
+  const near=(key:Section)=>key==='inside'||key==='arch'||key==='below'||key==='passage'
+  let cabin:Surface[]|undefined
+  const detail=(low:boolean,close=false)=>{
+    if(low&&close&&full&&!cabin)cabin=full.map((part,i)=>near(part.key)?part:first.meshes[i])
+    const next=!low&&full?full:close&&cabin?cabin:first.meshes
     if(active===next)return
     for(let i=0;i<items.length;i++)items[i].geometry=next[i].g
     active=next
   }
+  function stereo(opaque?:RawShaderMaterial,opening?:RawShaderMaterial){
+    // Only the outer hull and the arch can be transparent. Allow early
+    // depth rejection everywhere else, including the equipment behind it.
+    for(const [key,meshes] of objects){
+      const use=opening&&(key==='arch'||key==='shell')?opening:opaque??material
+      for(const mesh of meshes){
+        mesh.material=use
+        mesh.renderOrder=opaque&&(near(key)||key==='grid')?-1:0
+      }
+    }
+  }
   const fine=refinement(signal,s=>collect(first,s))
   const detailedMap=(name:string,mipmap=true)=>refinement(signal,s=>texture(name,s,mipmap,true))
   const atlas=detailedMap(area+'-props')
-  const lighting=detailedMap(area+'-light',false)
-  const irradianceMap=detailedMap(area+'-irradiance')
+  const lighting=detailedMap(file+'-light',false)
+  const irradianceMap=detailedMap(file+'-irradiance')
   const skyMap=background?detailedMap(background):undefined
   let detailed=false
   function pause(){
@@ -204,5 +222,5 @@ export async function zone(area:Area,shared:Awaited<ReturnType<typeof common>>,r
     uniforms.uRock.value=maps.tuff
     detailed=true
   }
-  return {area,scene,get sky(){return outdoor},uniforms,show,clipped,motion,detail,upgrade,pause,get detailed(){return detailed}}
+  return {area,scene,evening:first.meta.evening,get sky(){return outdoor},uniforms,show,clipped,motion,detail,stereo,upgrade,pause,get detailed(){return detailed}}
 }

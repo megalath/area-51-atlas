@@ -1,5 +1,5 @@
 import Probe from './probe?worker&inline'
-import { graphics,known,remember } from './graphics'
+import { graphics,known,remember,unreported } from './graphics'
 
 let attempt:Promise<void>|undefined
 export function probe(){
@@ -36,5 +36,12 @@ export async function acceleration(wait=45){
 }
 
 export async function walkDriver(){
-  return (await acceleration(340))??graphics()
+  // Direct links on older platforms cannot test WebGL in a worker.
+  // Start the software view without creating a blocking throwaway context.
+  if(!known()&&typeof OffscreenCanvas!=='function'&&typeof Worker==='function'&&
+    typeof WebAssembly==='object'&&typeof createImageBitmap==='function')return 'software'
+  const driver=(await acceleration(340))??graphics()
+  // A masked driver without an off-thread canvas may take seconds per
+  // PBR frame. Prefer the worker when the platform cannot identify a GPU.
+  return unreported()&&typeof OffscreenCanvas!=='function'&&typeof Worker==='function'?'software':driver
 }

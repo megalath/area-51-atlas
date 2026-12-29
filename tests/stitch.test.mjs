@@ -9,6 +9,7 @@ import {neighbours} from '../src/raster.ts'
 import {faces,atlasWidth,region} from '../src/space.ts'
 import {faceFor} from '../src/measure/geometry.ts'
 import {order} from '../src/route.ts'
+import {deckRay,deckLayout} from '../src/deck.ts'
 import catalog from '../public/tour/catalog.json' with {type:'json'}
 
 const path=(id,face)=>fileURLToPath(new URL('../public/tour/'+id+'/'+face+'.webp',import.meta.url))
@@ -71,7 +72,7 @@ function examine(id,tiles){
 
 test('All twelve edges of every panorama line up, including the arch and open floor',async()=>{
   const checks=[]
-  for(const id of order){
+  for(const id of [...order,...Object.keys(catalog).filter(k=>k.startsWith('night-')||k==='tripods'||k==='cabinet'||k==='lean')]){
     const atlas=await sharp(path(id,'index')).raw().toBuffer()
     const base=faces.map((_,f)=>{
       const {x,y,n}=region(f)
@@ -88,8 +89,8 @@ test('All twelve edges of every panorama line up, including the arch and open fl
     for(const [i,key] of faces.entries())
       images.push(catalog[id].faces.includes(key)?await full(id,key):base[i])
     checks.push(...examine(id+' detail',images))
-    const state={reactor:'fold',cabin:'arch'}[id]
-    if(state){
+    const states={reactor:['fold'],cabin:['arch','clear','blue'].filter(state=>catalog[state])}[id]||[]
+    for(const state of states){
       images[0]=await full(state,'f')
       checks.push(...examine(state,images).filter(row=>row.key.startsWith(state+' f')))
     }
@@ -103,5 +104,23 @@ test('All twelve edges of every panorama line up, including the arch and open fl
     // packed base the two edge colors should match to within codec noise.
     assert.ok(row.mean<(row.key.includes(' base ')?6:12),JSON.stringify(row))
     assert.ok(row.patch<33,JSON.stringify(row))
+  }
+})
+test('Moving symbols stay on the opaque blue part of the curved arch at both tilt limits',async()=>{
+  const {data,info:{width,height}}=await sharp(path('blue','f')).removeAlpha().raw().toBuffer({resolveWithObject:true})
+  const field=deckLayout.field
+  // All strokes fit in ±.3 of a cell. Include clearance for their width
+  // and project both slants through the same lens as the still camera.
+  for(const tilt of [-.29,.29]){
+    for(let col=0;col<3;col++)for(let row=0;row<8;row++){
+      for(const i of [-.31,0,.31])for(const j of [-.31,0,.31]){
+        const u=(col+.5+i+j*tilt)/3-.5,v=(row+.5+j)/8-.5
+        const [a,b,c]=deckRay('cabin',field.x,field.y+u*field.width,field.z+v*field.height)
+        const x=Math.floor(width*(1+a/c)/2),y=Math.floor(height*(1-b/c)/2)
+        const offset=(y*width+x)*3
+        assert.ok(data[offset+2]>data[offset]+125&&data[offset+2]>data[offset+1]+55,
+          `Off the blue panel at (${x}, ${y}) in row ${row+1}, column ${col+1}`)
+      }
+    }
   }
 })

@@ -57,6 +57,38 @@ export function region(i:number){
 export const faces = ['f','r','b','l','u','d'] as const
 export type Face = typeof faces[number]
 export const axes: Vector[] = [[0,0,1],[1,0,0],[0,0,-1],[-1,0,0],[0,1,0],[0,-1,0]]
+/** Texture coordinates in [-1,1], shared by the depth picker and detail
+ * selection. Keep the axes paired with tools/studio/capture.py. */
+export function faceFor(d:Vector){
+  const [x,y,z]=d,ax=Math.abs(x),ay=Math.abs(y),az=Math.abs(z)
+  if(az>=ay&&az>=ax)return z>0?[0,x/z,-y/z]:[2,x/z,y/z]
+  if(ax>=ay)return x>0?[1,-z/x,-y/x]:[3,-z/x,y/x]
+  return y>0?[4,x/y,z/y]:[5,-x/y,z/y]
+}
+export type Crop=readonly [left:number,top:number,span:number]
+export type Formats={fit?:number,inset?:{face:Face,uv:Crop}}
+export type Resolution='full'|'fit'|'detail'
+export function resolution(camera:View,face:Face,formats:Formats|undefined,density:number):Resolution{
+  if(!formats)return 'full'
+  if(camera.zoom>1.3&&formats.inset?.face===face){
+    // A perspective rectangle maps to a convex quadrilateral on one
+    // cube face. Keep all four corners inside the feathered border.
+    const [x,y,span]=formats.inset.uv
+    const margin=.036*span
+    let covered=true
+    for(let k=0;k<4&&covered;k++){
+      const [i,s,t]=faceFor(ray(camera,k&1?camera.width:0,k&2?camera.height:0))
+      const u=(1+s)*.5-x,v=(1+t)*.5-y
+      covered=faces[i]===face&&Math.min(u,v,span-u,span-v)>margin
+    }
+    if(covered)return 'detail'
+  }
+  if(face==='f'&&formats.fit){
+    const scale=Math.min(density,2,Math.sqrt(5_000_000/(camera.width*camera.height)))
+    if(camera.width*scale/camera.tanX<=formats.fit*.97)return 'fit'
+  }
+  return 'full'
+}
 export function visible(camera: View) {
   // The front face of the frustum can span several adjacent cube faces.
   const ids = new Set<number>()

@@ -1,24 +1,9 @@
 import { $, animate, ease } from './ui'
-import { rad, project, type View, type Vector } from './space'
-import { deckLayout, entryAngle, inGrid, panelAngle } from './deck'
-import cameras from '../tools/studio/stops.json' with {type:'json'}
-
-// These measurements mirror the local transforms in sport.py and cabin.py.
-// The active surfaces remain attached to the scene through any pan or zoom.
-const deck=1.82
-
-function local(room:'cabin'|'reactor',x:number,y:number,z:number):Vector{
-  const {pos,bearing}=cameras[room]
-  const a=bearing*rad
-  const angle=room==='cabin'?panelAngle:entryAngle
-  const c=Math.cos(angle),s=Math.sin(angle)
-  const u=x*c-y*s-pos[0],v=x*s+y*c-pos[1]
-  return [u*Math.cos(a)-v*Math.sin(a),z+deck-pos[2],u*Math.sin(a)+v*Math.cos(a)]
-}
-
+import { project, type View } from './space'
+import { deckLayout, deckRay, inGrid } from './deck'
 const sym=deckLayout.symbols
 const sides=[-1,1].map(s=>sym.y+s*sym.width*.448)
-const scan=[-1,1].flatMap(t=>sides.map(y=>local('cabin',sym.x+.018,y,sym.z+t*sym.height*.464)))
+const scan=[-1,1].flatMap(t=>sides.map(y=>deckRay('cabin',sym.x+.018,y,sym.z+t*sym.height*.464)))
 export function sweep(v:View,panel:HTMLElement){
   const [a,b,c,d]=scan.map(pt=>project(v,pt))
   if(!a||!b||!c||!d||a.x<-200||a.x>v.width+200||a.y<0||c.y>v.height){panel.hidden=true;return}
@@ -58,7 +43,7 @@ export async function collapse(view:()=>View,active:()=>boolean){
     await animate(814,t=>{
       if(!active())return false
       const v=view()
-      const point=(x:number,y:number,z:number)=>project(v,local('reactor',hatch[0]+x,hatch[1]+y,z))
+      const point=(x:number,y:number,z:number)=>project(v,deckRay('reactor',hatch[0]+x,hatch[1]+y,z))
       const ring=Array.from({length:64},(_,i)=>point(radius*Math.cos(i*Math.PI/32),radius*Math.sin(i*Math.PI/32),-.007))
       if(ring.some(a=>!a)){layer.hidden=true;return}
       const xx=ring.map(a=>a!.x),yy=ring.map(a=>a!.y)

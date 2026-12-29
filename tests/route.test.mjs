@@ -94,3 +94,19 @@ test('An active arch is shareable only on the middle deck',()=>{
   assert.deepEqual(current(bookmark('lower',pose,true)),{id:'lower',pose})
   assert.deepEqual(current('#hatch@0,0,1,arch'),{id:'hatch'})
 })
+test('Lighting links reproduce the same pose, and only bay views accept the time of day',()=>{
+  const pose={yaw:-135.17,pitch:16.23,zoom:1.16}
+  for(const id of order){
+    const exterior=['papoose','court','threshold','hangar','gallery','rim','stairs','annex','hatch'].includes(id)
+    const link=bookmark(id,pose,false,true)
+    const target=current(link)
+    assert.equal(!!target.night,exterior,id)
+    assert.equal(link.endsWith(',night'),exterior,id)
+    assert.equal(target.id,id)
+    assert.ok(Math.abs(delta(target.pose.yaw-pose.yaw))<1e-5)
+    assert.equal(target.pose.pitch,pose.pitch)
+  }
+  for(const fragment of ['#cabin@1,4,1,night','#hangar@1,4,1,arch,night','#lab@1,4,1,night']){
+    assert.ok(!current(fragment).night,fragment)
+  }
+})

@@ -1,9 +1,11 @@
 import { $, $$, icon, tool, reduced } from './ui'
 import { asset } from './assets'
+import lean from '../tools/studio/lean.json' with {type:'json'}
+import { checkInPath,isSight } from './links'
 import { X, EyeOff, Link2, Ruler, Compass, Keyboard, Headphones, CircleHelp, ImageOff, Volume2, Move, ChevronRight, ArrowUpRight } from 'lucide'
 import type { Sound } from './sound'
 import type { Tour } from './tour'
-import type { Stop } from './route'
+import {isStop,type Stop} from './route'
 import type { Arrival,Inspection } from './walk/lens'
 import { preloadStudio, preloadWalk } from './preload'
 import './panels.css'
@@ -25,7 +27,7 @@ function help(){
     <div class="read-scroller">
       <div class="book-pad">
         <h2 id="panel-title">Tour controls</h2>
-        <p>Drag or swipe for a full 360° view. Use the white arrows to move. Select a plus sign to inspect a detail, or an orange arrow to try an interaction.</p>
+        <p>Drag or swipe for a full 360° view. Use the white arrows to move. Select a plus sign to inspect a detail, or an orange arrow to try an interaction. Choose After dark by the location number to change the lighting in and around the hangar.</p>
         <ul class="help-list">
           <li>${icon(Move)} <span>Select Walk to explore any location on foot. Use the keyboard or tap the floor to move. Choose Places to visit another era.</span></li>
           <li>${icon(Move)} <span>Pinch or scroll to zoom. Double-click to look closer at a point.</span></li>
@@ -107,7 +109,7 @@ export class Panels{
     const {signal}=this.controller=new AbortController()
     return {root:this.el,signal}
   }
-  async show(key:string,link?:string){
+  async show(key:string,link?:string,fromFilm=false){
     const nested=this.open&&['flight-notes','craft-guide','facility-guide','more'].includes(key)
     const {root,signal}=nested?this.secondary():this.primary()
     if(!nested)this.tour.suspendDetails()
@@ -115,27 +117,63 @@ export class Panels{
       if(!nested)this.displayed=this.controller
       root.className=(nested?'overlay ':'')+(key==='compare'?'model':key)
       root.setAttribute('aria-labelledby',nested?'sub-title':'panel-title')
+      if(fromFilm){
+        const close=root.querySelector<HTMLElement>('[data-act=close]')
+        if(close)close.ariaLabel=close.dataset.tooltip='Return to S4 film notes'
+      }
       if(!root.open)root.showModal()
       else root.querySelector<HTMLElement>('button, canvas')?.focus({preventScroll:true})
     }
     try{
       if(key==='walk'){
+        const night=link?link.endsWith(',night'):this.tour.night
+        // A film note can open an exhibit at a different station,
+        // including a badge or sightline from the time index.
+        const destination=link?.match(/^#walk\/([^@/]+)/)?.[1]
+        const id=destination&&isStop(destination)?destination:this.tour.id
+        preloadWalk(id,signal,night)
+        if(link&&isSight(link)){
+          const {layout,start}=await import('./walk/sight')
+          if(signal.aborted)return
+          root.innerHTML=layout(night)
+          if(fromFilm){
+            // Keep the exact slide and camera. Let modified clicks open
+            // the same destinations as ordinary deep links in a new tab.
+            $('.ray-back',root).addEventListener('click',e=>{
+              if(e.shiftKey||e.metaKey||e.altKey||e.ctrlKey||e.button!==0)return
+              e.preventDefault()
+              this.close()
+            },{signal})
+            const roam=$<HTMLAnchorElement>('.ray-roam',root)
+            roam.addEventListener('click',e=>{
+              if(e.shiftKey||e.metaKey||e.altKey||e.ctrlKey||e.button!==0)return
+              e.preventDefault()
+              void this.show('walk',roam.hash,true)
+            },{signal})
+          }
+          open()
+          await start(root,signal,link,night)
+          return
+        }
         const module=import('./walk')
-        preloadWalk(this.tour.id,signal)
         const {layout,start}=await module
         if(signal.aborted)return
         root.innerHTML=layout(this.sound)
         open()
-        const {id,pose,arch}=this.tour
+        const {pose}=this.tour
         const home=this.tour.home()
-        const arrival:Arrival={point:link?.split('@')[1]}
+        const arrival:Arrival=link===checkInPath?{checkIn:true}:{point:link?.split('@')[1]?.replace(/,night$/,''),night}
         if(!link&&this.tour.ready){
           // Keep authored starting angles at the stairs and the workbenches
           // until the visitor turns, zooms, or explicitly switches cameras.
-          if(this.inspection?.id===id)arrival.point=this.inspection.point
+          if(this.tour.study==='lean')arrival.point=[...lean.pos.slice(0,2),lean.bearing,lean.pitch,1,0,0].join(',')
+          else if(this.inspection?.id===id)arrival.point=this.inspection.point
           if(arrival.point||Math.abs(pose.yaw-home.yaw)+Math.abs(pose.pitch-home.pitch)+Math.abs(pose.zoom-home.zoom)>.0001)
             arrival.pose={...pose}
-          arrival.arch=arch
+          const panel=this.tour.panel
+          arrival.arch=!!panel&&panel!=='fold'
+          arrival.display=panel==='blue'||panel==='clear'?panel:undefined
+          arrival.fold=panel==='fold'
         }
         await start(root,id,this.sound,signal,(station,inspect)=>{
           this.close()

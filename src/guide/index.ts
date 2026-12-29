@@ -271,12 +271,12 @@ export class Guide{
     this.free=!!view
     const alternate=variantAt(i,this.at-starts[i])
     const previous=this.shown??(this.tour.arch?'arch':undefined)
-    const same=this.tour.ready&&!this.tour.busy&&this.tour.id===id&&(!previous||previous===alternate)
+    const same=this.tour.ready&&!this.tour.busy&&!this.tour.night&&this.tour.id===id&&(!previous||previous===alternate)
     this.shown=same?previous:undefined
     // Seeking through a chapter or opening a shared link can reuse the
     // displayed panorama and its sharp tiles. Only the camera has changed.
     if(same)await this.tour.look(view??pose,0)
-    else await this.tour.go(id,{pose:view??pose,remember:false,immediate:true})
+    else await this.tour.go(id,{pose:view??pose,remember:false,immediate:true,night:false})
     if(stamp!==this.serial)return
     if(this.tour.id!==id){
       this.changing=false

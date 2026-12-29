@@ -1,6 +1,6 @@
 import { asset } from './assets'
 import type { Stop } from './route'
-import {arrivalSet,backdrop,hasCharts} from './walk/sets'
+import {arrivalSet,backdrop,hasCharts,lightingSet} from './walk/sets'
 import { saveData } from './ui'
 import { discardWalk,waitingWalk } from './walk/standby'
 
@@ -39,13 +39,14 @@ export function walkAsset(name:string,signal:AbortSignal,background=false) {
   return fetch(asset('./walk/'+name),{signal,priority:background?'low':'auto'})
 }
 
-export function preloadWalk(id:Stop,signal:AbortSignal){
-  if(waitingWalk()||saveData()||document.hidden||document.documentElement.hasAttribute('data-portable'))return
-  const set=arrivalSet(id)
-  const sky=backdrop(set)
-  const maps=['grain-quick','floor-quick','tuff-quick',set+'-light-quick',set+'-props-quick',set+'-irradiance-quick']
+export function preloadWalk(id:Stop,signal:AbortSignal,night=false){
+  if(waitingWalk(night)||saveData()||document.hidden||document.documentElement.hasAttribute('data-portable'))return
+  const area=arrivalSet(id)
+  const set=lightingSet(area,night)
+  const sky=backdrop(area,night)
+  const maps=['grain-quick','floor-quick','tuff-quick',set+'-light-quick',area+'-props-quick',set+'-irradiance-quick']
   if(sky)maps.push(sky+'-quick')
-  if(hasCharts(set))maps.push(set+'-contacts')
+  if(hasCharts(area))maps.push(set+'-contacts')
   for(const f of [set+'-quick.bin','film.bin',...maps.map(k=>k+'.webp')]){
     // Let the controls and camera module reach the browser first.
     const task=fetch(asset('./walk/'+f),{signal,priority:'low'})

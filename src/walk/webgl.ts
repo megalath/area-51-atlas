@@ -6,9 +6,10 @@ import {clamp,rad} from '../space'
 import {tangent as lens} from './lens'
 import {common,surfaceProgram,zone} from './surfaces'
 import type {Texture} from 'three'
+import type {HeadsetHost} from './renderer'
 import {display,flat,sky} from './shaders'
 
-import { areas, bayVisibility, exposure, samePose, type CameraState } from './world'
+import { archInk, areas, bayVisibility, exposure, samePose, type CameraState } from './world'
 export type District=Awaited<ReturnType<typeof zone>>
 
 export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:()=>void){
@@ -18,7 +19,10 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
   const gpu=new WebGLRenderer({canvas,context:gl,...config})
   const debug=gl.getExtension('WEBGL_debug_renderer_info')
   const cpu=!!debug&&/software|swiftshader|llvmpipe/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
-  const compact=matchMedia('(pointer:coarse)').matches||gl.getParameter(gl.MAX_TEXTURE_SIZE)<8192
+  // On older and privacy-restricted browsers the renderer may be
+  // unidentified. Avoid an expensive four-sample floating-point target
+  // until we can safely assume desktop-class hardware.
+  const compact=!debug||matchMedia('(pointer:coarse)').matches||gl.getParameter(gl.MAX_TEXTURE_SIZE)<8192
   gpu.autoClear=false
   gpu.info.autoReset=false
   let failed=false
@@ -69,7 +73,7 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
   }
   const vista=quad(sky,skyData)
   const grading={
-    uFrame:{value:paper.texture},uFilm:{value:null as Texture|null},
+    uFrame:{value:paper.texture},focusPixels:{value:1},uFilm:{value:null as Texture|null},
     grade:{value:new Vector3()},light:{value:.69},room:{value:0},fade:{value:0},
   }
   const pass=quad(display,grading)
@@ -83,7 +87,7 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
     out vec4 color;
     void main(){color=texture(photo,uv);}`,{photo}):undefined
   signal.addEventListener('abort',()=>photo.value?.dispose(),{once:true})
-  const firstShader=surfaceProgram(packed,false,cpu)
+  const firstShader=surfaceProgram(packed,false,cpu||compact)
   cleared.push(firstShader)
   const programs=new Scene()
   programs.add(new Mesh(tri,firstShader),new Mesh(tri,pass.material),new Mesh(tri,vista.material))
@@ -97,7 +101,7 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
   const shared=await resources
   signal.throwIfAborted()
   grading.uFilm.value=shared.lut
-  const cache=areas(signal,(area,lifetime)=>zone(area,shared,packed,lifetime))
+  const cache=areas(signal,(area,lifetime,night)=>zone(area,shared,packed,lifetime,night))
   let sizeKey='',viewport=''
   let last:{zone:District,camera:CameraState,detailed:boolean}|undefined
   function sameViewport(width:number,height:number){
@@ -114,13 +118,19 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
     return stable&&zone.detailed===last.detailed?'stable':'quick'
   }
   let w=1,h=1,scale=1,stable=true
+  // Some browsers hide the renderer name. Let actual completion of the
+  // small first frame determine whether reflections are affordable.
+  // A slow download doesn't count toward this GPU-only measurement.
+  let overBudget=cpu
+  let sentAt=0
   const pixels=cpu?1_086_000:compact?1_880_000:3_500_000
-  function resize(width:number,height:number,ratio=1,still=true){
+  function resize(width:number,height:number,ratio=1,still=true,arrival=false){
     viewport=width+' '+height+' '+devicePixelRatio
     scale=clamp(ratio,.31,1.21)
     stable=still
     const max=Math.sqrt(pixels/(width*height))
-    const d=Math.min(devicePixelRatio,1.66,max)*scale
+    const limit=overBudget?(still?684000:124000):!debug&&arrival?197000:Infinity
+    const d=Math.min(Math.min(devicePixelRatio,1.66,max)*scale,Math.sqrt(limit/(width*height)))
     w=Math.max(1,Math.round(width*d))
     h=Math.max(1,Math.round(height*d))
     const key=w+' '+h
@@ -153,14 +163,16 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
     else skyData.uRoad.value.set(0,0,0)
     uniform.uAim.value.copy(aim)
     uniform.uScreen.value=screen
+    uniform.uInk.value=archInk(state)
     uniform.uGrid.value=state.grid
     uniform.uInDeck.value=inside
     uniform.uTorch.value=torch
     uniform.uViewport.value.set(w,h)
     gpu.info.reset()
-    const moving=screen<.001&&((cpu&&!zone.detailed)||(!stable&&(cpu||scale<.655)))
-    zone.detail(moving)
-    const reflect=(zone.area==='bay'||work||zone.area==='oxcart')&&state.pos[2]>.16&&inside<.48&&pitch<.46&&!moving&&state.pos[0]>-37
+    const moving=screen<.001&&(((compact||cpu)&&!zone.detailed)||(!stable&&(cpu||compact||scale<.655)))
+    zone.detail(moving,!cpu&&inside>.05)
+    const efficient=moving||overBudget
+    const reflect=(zone.area==='bay'||zone.area==='bays'||work||zone.area==='oxcart')&&state.pos[2]>.16&&inside<.48&&pitch<.46&&!efficient&&state.pos[0]>-37
     function render(inverted:boolean){
       const sign=inverted?-1:1
       gpu.setRenderTarget(inverted?mirror:paper)
@@ -179,15 +191,16 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
       uniform.uUseMirror.value=reflect&&!inverted
       uniform.uReflecting.value=inverted
       uniform.uEye.value.copy(camera.position)
-      zone.scene.overrideMaterial=inverted||screen>.001?zone.clipped:moving?zone.motion:null
+      zone.scene.overrideMaterial=inverted||screen>.001?zone.clipped:efficient?zone.motion:null
       gpu.render(zone.scene,camera)
     }
     if(reflect)render(true)
     render(false)
     const weight=work?1:zone.area==='coach'?.87:inside
+    grading.focusPixels.value=.5*h/tangent
     grading.grade.value.copy(pale).lerp(room,weight)
     grading.room.value=weight
-    grading.light.value=exposure(zone.area,state)
+    grading.light.value=exposure(zone.area,state,zone.evening)
     grading.fade.value=state.fade
     gpu.setRenderTarget(null)
     gpu.render(pass,plane)
@@ -209,6 +222,7 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
   let fence:WebGLSync|null=null
   function sent(){
     if(fence)gl!.deleteSync(fence)
+    sentAt=performance.now()
     fence=gl!.fenceSync(gl!.SYNC_GPU_COMMANDS_COMPLETE,0)
     gl!.flush()
   }
@@ -216,9 +230,17 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
     if(!fence)return true
     const status=gl!.clientWaitSync(fence,0,0)
     if(status===gl!.TIMEOUT_EXPIRED)return false
+    if(!debug&&!stable&&!document.hidden&&performance.now()-sentAt>625)overBudget=true
     gl!.deleteSync(fence)
     fence=null
     return true
   }
-  return {...cache,sameViewport,replay,resize,draw,cpu,compact,ready,sent}
+  async function headset(session:XRSession,host:HeadsetHost,lifetime:AbortSignal){
+    const {project}=await import('./headset')
+    if(lifetime.aborted)return
+    last=undefined
+    await project(gpu,shared.lut,session,host,lifetime)
+    if(failed&&!signal.aborted)throw new Error('Headset renderer unavailable')
+  }
+  return {...cache,sameViewport,replay,resize,draw,cpu,compact,ready,sent,headset}
 }

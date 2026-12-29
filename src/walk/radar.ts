@@ -1,6 +1,6 @@
 import { rad } from '../space'
 import { world,type Plan } from './navigation'
-import { exitDoors,labDoor,order,places } from './places'
+import { exitDoors,labDoor,labEntries,order,places } from './places'
 import type { Walker } from './walker'
 
 /** Trace the actual floor mask, keeping north up. The window follows the
@@ -34,7 +34,7 @@ export class Radar{
     const center=190
     const {point:p,plan,level,trail}=walker
     const deck=walker.camera.inside
-    const size=level==='coach'?6.8:level==='work'?10.23:level==='gallery'?18.3:20.5-15.54*deck
+    const size=level==='entry'?10.7:level==='coach'?6.8:level==='work'?10.23:level==='gallery'?18.3:20.5-15.54*deck
     const pixels=center/size
     const x=(w:number)=>center+pixels*(w-p.x)
     const y=(w:number)=>center-pixels*(w-p.y)
@@ -50,7 +50,7 @@ export class Radar{
     const tile=pixels*plan.unit
     c.drawImage(this.layer(plan),x(plan.x)-tile*.5,y(plan.y)-tile*(plan.h-.5),tile*plan.w,tile*plan.h)
     c.lineWidth=1.4
-    const grid=level==='coach'?.5:level==='work'?1:deck>.5?.5:2.5
+    const grid=level==='coach'?.5:level==='work'||level==='entry'?1:deck>.5?.5:2.5
     c.beginPath()
     for(let a=0;a<2;a++){
       const val=a===0?p.x:p.y
@@ -61,8 +61,8 @@ export class Radar{
     }
     c.strokeStyle='#ffffff12';c.stroke()
     c.lineWidth=2.5
-    if(level==='bay'){
-      if(deck<.62){
+    if(level==='bay'||level==='bays'){
+      if(level==='bay'&&deck<.62){
         disk(x(0),y(0),7.925*pixels,undefined,'#a4b4bc90')
         disk(x(0),y(0),3.96*pixels,undefined,'#c8dbe499')
         c.strokeStyle='#ff8e53'
@@ -73,10 +73,17 @@ export class Radar{
       c.fillStyle='#fb4a42d2'
       for(const n of [20.86,21.18,43.21])c.fillRect(x(-4.5),y(-n),9*pixels,2)
     }
+    if(level==='bays'){
+      c.fillStyle='#ffd2a5'
+      c.fillRect(x(places.bays.find.x-.56),y(17.37),1.12*pixels,4)
+    }
     if(level==='work'||level==='bay'){
       c.fillStyle='#ffd2a5'
       for(const n of exitDoors)c.fillRect(x(level==='work'?17.22:16.21),y(n+.544),4,1.084*pixels)
-      if(level==='work')c.fillRect(x(20.826),y(labDoor.work.y+.588),4,1.176*pixels)
+      if(level==='work'){
+        for(const n of labEntries)c.fillRect(x(16.88),y(n+.588),4,1.176*pixels)
+        c.fillRect(x(labDoor.work.x-.588),y(-1.61),1.176*pixels,4)
+      }else c.fillRect(x(labDoor.bay.x-.56),y(17.37),1.12*pixels,4)
     }
     for(const id of order){
       const {find,level:room}=places[id]

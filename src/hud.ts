@@ -1,10 +1,11 @@
 import {
   Map, BookOpen, Box, Footprints, Mouse, Hand, ChevronLeft, ChevronRight, VolumeX,
   CircleHelp, Maximize, MapPin, Info, ArrowUpRight, Plus, Minus, Eye,
-  Volume2, Minimize, Headphones, Ruler, Link2, type IconNode,
+  Volume2, Minimize, Headphones, Ruler, Link2, Moon, Sun, type IconNode,
 } from 'lucide'
 import { sweep } from './systems'
-import { $, $$, icon, thumbnail, tool } from './ui'
+import { filmAt } from './filmRoute'
+import { $, $$, icon, thumbnail, tool, source } from './ui'
 import { type Pin, type Stop, order, sites, isStop, bearing, numberOf, two } from './route'
 import { positions, type Box as Bounds } from './markers'
 import { type View, direction, delta } from './space'
@@ -32,7 +33,7 @@ function compass(){
 function tab(name:string,text:string,shape:IconNode) {
   return `<button data-act="${name}" aria-haspopup="dialog" aria-label="${text}">${icon(shape,18)}<span>${text}</span></button>`
 }
-function arrows(id:Stop){
+function arrows(id:Stop,night:boolean){
   const i=order.indexOf(id)
   const item=(n:number)=>order[(i+n+order.length)%order.length]
   const jump=(forward:boolean)=>{
@@ -41,7 +42,7 @@ function arrows(id:Stop){
   }
   return jump(false)+[-2,-1,0,1,2].map(n=>{
     const target=item(n)
-    return `<button data-act="${target}" class="shot" data-offset="${n}" aria-label="${sites[target].title}" data-tooltip="${sites[target].title}"${n===0?' aria-current="location"':''}>${thumbnail(target)}</button>`
+    return `<button data-act="${target}" class="shot" data-offset="${n}" aria-label="${sites[target].title}" data-tooltip="${sites[target].title}"${n===0?' aria-current="location"':''}>${thumbnail(target,false,night)}</button>`
   }).join('')+jump(true)
 }
 
@@ -79,6 +80,7 @@ export class HUD {
   private points:{el:HTMLButtonElement,pin:Pin,dir:ReturnType<typeof direction>}[]=[]
   private needle:SVGGElement
   private last?:Stop
+  private night=false
   private safe:Bounds[]=[]
   private sizes:number[]=[]
   private bounds=''
@@ -113,27 +115,44 @@ export class HUD {
     this.needle=document.getElementById('needle')! as unknown as SVGGElement
     document.addEventListener('fullscreenchange',()=>this.fullscreen())
   }
-  set(id:Stop,arch=false){
+  set(id:Stop,arch=false,night=false,film=false){
+    const tour=$('#tour')
+    tour.dataset.lighting=source(id,night)!==id?'night':'day'
+    tour.dataset.place=id
+    document.body.classList.add('ready')
+    if(film){
+      // The film has its own controls. Leave the ordinary carousel out
+      // of this update so it cannot compete for five invisible photos.
+      this.last=undefined
+      if(arch)this.markers.dataset.arch='true'
+      else delete this.markers.dataset.arch
+      return
+    }
     const {title,region,pins}=sites[id]
     document.title='Area 51 Atlas — '+title
-    if(id!==this.last){
-      $('#location').innerHTML=`<div class="place-count mono"><i></i>Location ${numberOf(id)} <span>/ ${two(order.length)}</span></div>
+    if(id!==this.last||night!==this.night||arch!==(this.markers.dataset.arch==='true')){
+      const film=filmAt(id,night,arch)
+      const available=id!==source(id,true)
+      const shift=available?`<button class="light-switch glass" data-act="lighting" aria-label="Night lighting" aria-pressed="${night}" data-tooltip="${night?'Switch to daylight':'See the bay after dark'}">${icon(night?Sun:Moon,15)}<b>${night?'Daylight':'After dark'}</b></button>`:''
+      const focus=document.activeElement?.getAttribute('data-act')==='lighting'
+      $('#location').innerHTML=`<div class="count-line"><div class="place-count mono"><i></i>Location ${numberOf(id)} <span>/ ${two(order.length)}</span></div>${shift}</div>
         <div class="place-title"><h1>${title}</h1><button data-act="notes" aria-label="About this location" data-tooltip="Location notes">${icon(Info,20)}</button></div>
-        <div class="region">${icon(MapPin,16)}<span>${region}</span></div>`
-      $('#film').innerHTML=arrows(id)
+        <div class="region">${icon(MapPin,16)}<span>${region}</span>${film?`<a class="scene-start" href="${film}" aria-label="S4 film notes"><span>S4<span> film</span> notes</span>${icon(ArrowUpRight,13)}</a>`:''}</div>`
+      if(focus)$('#location .light-switch')?.focus({preventScroll:true})
+      $('#film').innerHTML=arrows(id,night)
+      this.night=night
       this.last=id
+      this.bounds=''
     }
     this.points=pins.map(pin=>({el:marker(pin,arch),pin,dir:direction(pin.yaw,pin.pitch)}))
     this.markers.replaceChildren(...this.points.map(v=>v.el))
-    $('#tour').dataset.place=id
-    document.body.classList.add('ready')
     if(arch)this.markers.dataset.arch='true'
     else delete this.markers.dataset.arch
   }
   update(v:View){
-    if(!this.last)return
     if(this.markers.dataset.arch==='true')sweep(v,this.bar)
     else this.bar.hidden=true
+    if(!this.last)return
     const angle=delta(bearing(this.last)+v.yaw)
     this.needle.setAttribute('transform',`rotate(${angle},43,43)`)
     this.measure(v)

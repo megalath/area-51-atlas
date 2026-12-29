@@ -6,7 +6,12 @@ from surface import load,OUT
 from lightsets import sky_source
 
 def recipe(name):
-    if name=='bay':
+    if name=='bays':
+        return (-16.8,-72.,16.8,18.),[
+            (0,-12,2.1),(1,.073,2.42),(-12.39,3.18,1.8),
+            (-1.25,-21,2.08),(-3.17,-45.88,4.179),(2.96,12.93,2.06),
+        ]
+    if name in ('bay','evening'):
         return (-16.8,-72.,16.8,18.),[
             (0,-12,2.1),              # reflective floor, south
             (.983,-.43,2.925),        # middle deck
@@ -17,16 +22,19 @@ def recipe(name):
         ]
     if name=='coach':
         return (-1.28,-5.14,1.28,5.14),[(0,-2.2,2.32),(.05,3.46,2.23),(.677,7,1.88)]
+    if name=='entry':
+        return (-13.,-11.,1.4,8.4),[(-1.55,.28,1.76),(-5.68,-2.98,1.62),(-6.65,3.9,1.835)]
     if name=='groom':
         return (-35.,-34.,35.,33.),[(-11.,-11.,2.2),(.112,6.87,2.2),(12.94,-4.32,1.817)]
     if name=='angel':
         return (-28.,-26.,28.,26.),[(-15.,-10.,2.12),(-2.5,5.9,2.19),(14.,-5.03,1.729)]
     if name=='oxcart':
         return (-25.,-22.5,25.,22.5),[(-13.9,-9.3,2.188),(10.4,8.85,2.04),(18.22,-12.,2.19)]
-    return (16.72,-18.,28.82,18.),[
-        (24.5,-6.95,1.42),            # bench
+    return (7.64,-18.,28.9,29.7),[
+        (10.785,-5.25,1.42),            # bench
         (18.725,-12.851,1.48),        # hand reader
         (22.928,4.11,1.34),           # reading table
+        (24.309,-6.504,1.56),          # infirmary
     ]
 
 def ptr(array):
@@ -47,9 +55,11 @@ def stage(name):
 def sample(name,quality,threads):
     vertex,tri,lights,materials=stage(name)
     W=304 if quality<3 else 560 if quality<5 else 1040 if name=='work' else 848
-    H=round(W*(90/33.6 if name=='bay' else 1.15))
-    if name=='work':W=round(H*.336)
-    if name not in ('bay','work'):
+    H=round(W*(90/33.6 if name in ('bay','bays','evening') else 1.15))
+    if name=='work':
+        H=round(W*1.44)
+        W=round(H*21.26/47.7)
+    if name not in ('bay','evening','bays','work'):
         x,y,u,v=recipe(name)[0]
         if name=='coach':W=min(W,226)
         H=round(W*(v-y)/(u-x))
@@ -77,7 +87,7 @@ def sample(name,quality,threads):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser()
-    p.add_argument('area',choices=['bay','work','coach','angel','groom','oxcart'])
+    p.add_argument('area',choices=['bay','evening','bays','work','coach','angel','groom','oxcart','entry'])
     p.add_argument('--quality',type=int,default=8)
     p.add_argument('--threads',type=int,default=4)
     args=p.parse_args()

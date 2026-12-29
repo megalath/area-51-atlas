@@ -1,4 +1,4 @@
-import {clamp, delta, direction, dot, project, spherical, view, type Pose, type Vector, type View} from '../space.ts'
+import {clamp, delta, direction, dot, faceFor, project, spherical, view, type Pose, type Vector, type View} from '../space.ts'
 import {bookmark} from '../links.ts'
 import type {Stop} from '../route.ts'
 
@@ -10,14 +10,7 @@ type Aim={yaw:number,pitch:number}
 export type Mark={aim:Aim,point:Vector,edge:boolean}
 export type Depth=Uint8Array|Uint8ClampedArray
 
-/** Convert a ray to one cube face and its texture coordinates in [-1,1].
- * Keep the orientation paired with src/raster.ts and tools/studio/capture.py. */
-export function faceFor(d:Vector){
-  const [x,y,z]=d,ax=Math.abs(x),ay=Math.abs(y),az=Math.abs(z)
-  if(az>=ay&&az>=ax)return z>0?[0,x/z,-y/z]:[2,x/z,y/z]
-  if(ax>=ay)return x>0?[1,-z/x,-y/x]:[3,-z/x,y/x]
-  return y>0?[4,x/y,z/y]:[5,-x/y,z/y]
-}
+export {faceFor}
 const angle=(n:number)=>Math.round(n*10000)/10000
 export function pick(rgba:Depth,aim:Aim):Mark|undefined{
   if(rgba.length!==columns*rows*4||!Number.isFinite(aim.yaw+aim.pitch)||Math.abs(aim.pitch)>90)return
@@ -60,9 +53,9 @@ export function lengthLabel(m:number){
   const metric=m<1?Math.round(m*100)+' cm':Number(m.toFixed(m<10?2:1))+' m'
   return [metric,imperial]
 }
-export function rulerLink(id:Stop,pose:Pose,arch:boolean,marks:Mark[]){
+export function rulerLink(id:Stop,pose:Pose,arch:boolean,marks:Mark[],night=false){
   const data=marks.flatMap(({aim})=>[aim.yaw,aim.pitch]).join(',')
-  return '#measure/'+bookmark(id,pose,arch).slice(1)+(data?'~'+data:'')
+  return '#measure/'+bookmark(id,pose,arch,night).slice(1)+(data?'~'+data:'')
 }
 export function readRays(hash:string):Aim[]{
   if(!hash.startsWith('#measure/')||hash.length>132)return []

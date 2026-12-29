@@ -1,7 +1,8 @@
 import { asset } from './assets'
 import type { IconNode } from 'lucide'
-import { faces,atlasWidth,atlasHeight,front,guard,type Face } from './space'
+import { faces,atlasWidth,atlasHeight,front,guard,type Face,type Formats } from './space'
 import { type Stop,sites } from './route'
+import { panoramaId } from './links'
 
 export const $ = <T extends HTMLElement=HTMLElement>(q:string,root:ParentNode=document) => root.querySelector<T>(q)!
 export const $$ = <T extends HTMLElement=HTMLElement>(q:string,root:ParentNode=document) => [...root.querySelectorAll<T>(q)]
@@ -12,9 +13,10 @@ export function icon(data:IconNode, size=20, weight=1.8) {
 export function tool(action:string,label:string,shape:IconNode,extra='',size=19) {
   return `<button class="round glass ${extra}" data-act="${action}" aria-label="${label}" data-tooltip="${label}">${icon(shape,size)}</button>`
 }
-const previews=new Map<Stop,HTMLImageElement>()
-export function thumbnail(id:Stop,background=false){
-  if(!has(id,'still'))return '<span class="pending">'+sites[id].title+'</span>'
+const previews=new Map<string,HTMLImageElement>()
+export function thumbnail(stop:Stop,background=false,night=false){
+  const id=source(stop,night)
+  if(!has(id,'still'))return '<span class="pending">'+sites[stop].title+'</span>'
   const [left,top,right,bottom]=catalog[id].crop||[.04,.216,.96,.81]
   const w=front*(right-left),h=front*(bottom-top)
   const percent=(value:number)=>+(100*value).toFixed(3)+'%'
@@ -26,28 +28,41 @@ export function thumbnail(id:Stop,background=false){
 document.addEventListener('load',event=>{
   const image=event.target
   if(!(image instanceof HTMLImageElement))return
-  const id=image.dataset.small as Stop|undefined
+  const id=image.dataset.small
   if(!id||previews.has(id)||image.naturalWidth!==640)return
   const copy=new Image()
   copy.src=image.src
   previews.set(id,copy)
 },true)
 
-export function miniature(id:Stop){
+export function miniature(id:string){
   const image=previews.get(id)
   if(image?.complete&&image.naturalWidth)return image
 }
-export function warmCard(id:Stop){
+/** A collection thumbnail is already a complete miniature cube. On a
+ * jump to a distant stop race it against the regular panorama. Reuse
+ * cards already warming and avoid another request if the base has a lead. */
+export function arrivalCard(id:string,cold:boolean){
+  const cached=miniature(id)
+  if(cached)return Promise.resolve(cached)
+  if(document.hidden||saveData()||document.documentElement.hasAttribute('data-portable'))return
+  if(cold)warmCard(id,true)
+  const card=previews.get(id)
+  if(!card)return
+  card.fetchPriority='high'
+  return card.decode().then(()=>card)
+}
+export function warmCard(id:string,selected=false){
   if(previews.has(id)||!has(id,'still')||saveData()||document.hidden)return
   const image=new Image()
   image.decoding='async'
-  image.fetchPriority='low'
+  image.fetchPriority=selected?'high':'low'
   image.src=path(id,'card.webp')
   previews.set(id,image)
   image.onerror=()=>{if(previews.get(id)===image)previews.delete(id)}
 }
 
-type Detail={faces:string,full:boolean,atlas:boolean,depth:boolean,still:boolean,crop?:number[]}
+type Detail=Formats&{faces:string,full:boolean,atlas:boolean,depth:boolean,still:boolean,crop?:number[]}
 export type Catalog=Record<string,Detail>
 export const path=(id:string,file:string)=>asset(`./tour/${id}/${file}`)
 let catalog:Catalog={}
@@ -57,8 +72,13 @@ export async function readCatalog() {
   catalog=await response.json()
 }
 export const has=(id:string,k:keyof Detail)=>Boolean(catalog[id]?.[k])
+export const formats=(id:string):Formats|undefined=>catalog[id]
 export const available=(id:string,face:Face)=>catalog[id]?.faces.includes(face)
 export const complete=(id:string)=>faces.every(f=>available(id,f))
+export function source(stop:string,night:boolean){
+  const id=panoramaId(stop,night)
+  return id!==stop&&has(id,'atlas')?id:stop
+}
 
 const status=$('.status')
 let message=0

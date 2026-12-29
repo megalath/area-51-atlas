@@ -1,3 +1,4 @@
+import { filmAt,filmOrder } from '../filmRoute'
 import { asset } from '../assets'
 import { shareView } from '../sharing'
 import { citedIn, readResearch, sourceLink, sectionLink, type Reading } from './links'
@@ -13,7 +14,7 @@ import { profile } from './profile'
 import './reader.css'
 
 const esc=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const coverImage=(id:Stop)=>has(id,'still')?`<img src="${path(id,available(id,'f')?'f.webp':'card.webp')}" alt="">`:''
+const coverImage=(id:Stop)=>has(id,'still')?`<img src="${path(id,has(id,'fit')?'fit.webp':available(id,'f')?'f.webp':'card.webp')}" alt="">`:''
 const tabNames=['Facility','Sport Model','Sources'] as const
 const credits=(refs:Key[])=>`<div class="citations">${refs.map(k=>`<button data-cite="${k}" aria-haspopup="dialog" aria-label="Source ${k} · ${esc(evidence[k].title)}">${k}</button>`).join('')}</div>`
 const byline=(k:Key)=>`<span class="src-number">${k}</span><span class="ref-by">${esc(evidence[k].by)}</span>`
@@ -102,11 +103,12 @@ function notes(id:Stop){
         <p class="lead">${s.note}</p>
         <h3>Reconstruction notes</h3>
         <p>${s.interpretation}</p>
-        <div class="guide-actions">${actions}<button data-act="${g}">${icon(FileText,16)} ${g==='craft-guide'?'Craft':'Facility'} specification</button>
+        <div class="guide-actions">${id==='stairs'?'<a class="visit" href="#walk/stairs@flag,1.78,1.8">'+icon(Footprints,16)+' Test the flag sightline</a>':''}${actions}<button data-act="${g}">${icon(FileText,16)} ${g==='craft-guide'?'Craft':'Facility'} specification</button>
           <button data-act="measure">${icon(Ruler,16)} Measure distance</button>
           <button data-act="copy">${icon(Link2,16)} Copy view link</button>
         </div>
         <div role="status" class="link-status"></div>
+        ${filmAt(id)||['cylinder','annex','driver'].includes(id)?'<a class="film-link visit" href="#research/facility/film">'+icon(Layers,16)+' Inside the S4 reconstruction '+icon(ArrowUpRight,14)+'</a>':''}
         <h3>Sources</h3>
         <div class="ref-list">
           ${s.refs.map(k=>`<button data-cite="${k}" aria-haspopup="dialog">${byline(k)}${icon(PanelTopOpen,15)}</button>`).join('')}
@@ -122,7 +124,9 @@ function notes(id:Stop){
 function entry(f:Field){
   return `<article class="field">
     <div class="field-title"><h4>${f.feature}</h4><strong>${f.value}</strong>${badge(f.origin)}</div>
-    <div class="field-body"><p>${f.detail}</p>${credits(f.refs)}</div>
+    <div class="field-body"><p>${f.detail}</p>${credits(f.refs)}
+      ${f.view?`<a href="#${esc(f.view)}" class="field-view visit" aria-label="View ${esc(f.feature.toLowerCase())} in the tour">${icon(MapPin,15)} See in the tour ${icon(ArrowUpRight,14)}</a>`:''}
+    </div>
   </article>`
 }
 function flightNotes(){
@@ -172,7 +176,7 @@ function leaf(g:Guide,t:Topic,n:number){
       <div class="strap mono">${g.title} · ${two(n)} / ${two(g.topics.length)}</div>
       <h3>${t.name}</h3>
       <p class="intro">${t.lead}</p>
-      <div class="guide-actions">${visit(t.stop)}${t.id==='scale'?`<button data-act="compare">${icon(Ruler,16)} Compare sizes</button>`:t.id==='flight'?`<button data-act="flight">${icon(PlaneTakeoff,16)} Test flight</button><button data-act="below">${icon(Footprints,16)} Walk below</button>`:g===craft?`<button data-act="model">${icon(Box,16)} 3D model</button>`:''}${copyLink(sectionLink(g,t),'section')}</div>
+      <div class="guide-actions">${t.id==='film'?`<a class="visit" href="#s4">${icon(Layers,16)} Explore ${filmOrder.length} scenes ${icon(ArrowUpRight,14)}</a><a class="visit" href="#s4/review">${icon(BookOpen,16)} Compare interviews ${icon(ArrowUpRight,14)}</a>`:visit(t.stop)}${t.id==='scale'?`<button data-act="compare">${icon(Ruler,16)} Compare sizes</button>`:t.id==='flight'?`<button data-act="flight">${icon(PlaneTakeoff,16)} Test flight</button><button data-act="below">${icon(Footprints,16)} Walk below</button>`:g===craft?`<button data-act="model">${icon(Box,16)} 3D model</button>`:''}${copyLink(sectionLink(g,t),'section')}</div>
     </div>
     <div class="reader-pad">
       ${t.id==='scale'?`<div class="profile-art">${profile('Cutaway',false)}<p>Section through the atlas model · crown height excludes the tip</p></div>`:''}

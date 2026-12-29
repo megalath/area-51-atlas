@@ -1,9 +1,9 @@
-import { type View, type Face, type Vector, faces,region,atlasWidth,atlasHeight } from './space.ts'
+import { type View, type Face, type Crop, type Vector, faces,region,atlasWidth,atlasHeight } from './space.ts'
 
 import type { Plate } from './photos'
 import { detect } from './graphics.ts'
 
-export type Tile = { face: Face, image: Plate }
+export type Tile = { face: Face, image: Plate, crop?:Crop }
 export interface Raster {
   element: HTMLCanvasElement
   kind: string
@@ -13,6 +13,8 @@ export interface Raster {
   replace(tile: Tile): void
   depth(image: HTMLImageElement): void
   draw(v: View, moving: boolean): void
+  /** Completes after an asynchronous projection reaches the canvas. */
+  presented?(): Promise<void>
   dispose(): void
 }
 
@@ -53,7 +55,7 @@ out vec4 pixel;
 uniform int side;
 uniform bool detailed;
 uniform vec4 adjacent;
-uniform vec3 windowUV;
+uniform vec3 windowUV, crop;
 uniform sampler2D panorama, solid;
 void main() {
   vec2 inset=clamp(uv*windowUV.z,vec2(.5),vec2(windowUV.z-.5));
@@ -63,7 +65,12 @@ void main() {
     // resolution near that edge. No sharp line of detail travels across a pan.
     vec4 gap=vec4(uv,1.-uv)+adjacent;
     float seam=min(min(gap.x,gap.z),min(gap.y,gap.w));
-    vec4 sharp=texture(solid,uv);
+    vec2 q=(uv-crop.xy)/crop.z;
+    if(crop.z<1.) {
+      vec2 edge=min(q,1.-q);
+      seam=min(seam,2.*min(edge.x,edge.y));
+    }
+    vec4 sharp=texture(solid,q);
     pixel=seam>=.067?sharp:mix(textureLod(panorama,p,0.),sharp,smoothstep(0.,.067,seam));
   }else pixel=texture(panorama,p);
 }`
@@ -113,7 +120,7 @@ export function webgl(onLost: () => void): Raster | undefined {
   gl.enable(gl.DEPTH_TEST)
   gl.depthFunc(gl.LEQUAL)
   const loc: Record<string,WebGLUniformLocation|null>={}
-  for(const k of ['eye','right','up','forward','tangent','solid','panorama','distances','side','cells','detailed','adjacent','windowUV']){
+  for(const k of ['eye','right','up','forward','tangent','solid','panorama','distances','side','cells','detailed','adjacent','windowUV','crop']){
     loc[k]=gl.getUniformLocation(program,k)
   }
   function makeGrid(n: number){
@@ -124,6 +131,7 @@ export function webgl(onLost: () => void): Raster | undefined {
   }
   const high=makeGrid(96),flat=makeGrid(1)
   const tiles=new Map<Face,WebGLTexture>()
+  const crops=new Map<Face,Crop>()
   let atlas: WebGLTexture | undefined
   let depth: WebGLTexture | undefined
   const bind=(slot: number,texture: WebGLTexture)=>{
@@ -183,6 +191,7 @@ export function webgl(onLost: () => void): Raster | undefined {
     if(depth)gl.deleteTexture(depth)
     tiles.forEach((t,key)=>key==='f'&&!retire?keep(t):gl.deleteTexture(t))
     tiles.clear()
+    crops.clear()
     depth=atlas=undefined
   }
   for(const [i,name] of ['panorama','solid','distances'].entries()) gl.uniform1i(loc[name],i)
@@ -190,7 +199,9 @@ export function webgl(onLost: () => void): Raster | undefined {
   return {
     element,kind:'webgl2',cpu,
     start(image){release();atlas=upload(image)},
-    replace({face,image}){
+    replace({face,image,crop}){
+      if(crop)crops.set(face,crop)
+      else crops.delete(face)
       const previous=tiles.get(face)
       if(previous)face==='f'?keep(previous):gl.deleteTexture(previous)
       tiles.set(face,upload(image,false,true))
@@ -225,7 +236,12 @@ export function webgl(onLost: () => void): Raster | undefined {
           gl.uniform3f(loc.windowUV,x,y,n)
           gl.uniform1i(loc.side,k)
           gl.uniform1i(loc.detailed,t?1:0)
-          if(t)gl.uniform4fv(loc.adjacent,neighbours[k].map(j=>Number(tiles.has(faces[j]))))
+          if(t){
+            const rect=crops.get(faces[k])
+            if(rect)gl.uniform3f(loc.crop,...rect)
+            else gl.uniform3f(loc.crop,0,0,1)
+            gl.uniform4fv(loc.adjacent,neighbours[k].map(j=>Number(tiles.has(faces[j])&&!crops.has(faces[j]))))
+          }
           gl.drawElements(gl.TRIANGLES,cells*cells*6,gl.UNSIGNED_SHORT,0)
         }
       }
@@ -273,10 +289,15 @@ export function sample(t:Pixels,u:number,v:number){
 export function software(element=document.createElement('canvas')):Raster{
   const ctx=element.getContext('2d',{alpha:false})!
   const tiles:Pixels[]=[]
+  const details=new Map<number,{pixels:Pixels,crop:Crop}>()
   return {
     element,kind:'canvas2d',cpu:true,
-    start(image){for(let i=0;i<6;i++) tiles[i]=bitmap(image,i)},
-    replace({face,image}){tiles[faces.indexOf(face)]=bitmap(image)},
+    start(image){details.clear();for(let i=0;i<6;i++) tiles[i]=bitmap(image,i)},
+    replace({face,image,crop}){
+      const k=faces.indexOf(face)
+      if(crop)details.set(k,{pixels:bitmap(image),crop})
+      else{details.delete(k);tiles[k]=bitmap(image)}
+    },
     depth(){},
     draw(v,moving){
       if (!tiles.length) return
@@ -294,11 +315,21 @@ export function software(element=document.createElement('canvas')):Raster{
           if(c>=a&&c>=b){k=z>0?0:2;u=x/z;vv=y/c}
           else if(a>b){k=x>0?1:3;u=-z/x;vv=y/a}
           else{k=y>0?4:5;u=x/b;vv=-z/y}
-          buf[idx]=sample(tiles[k],(1+u)*.5,(1-vv)*.5)
+          u=(1+u)*.5
+          vv=(1-vv)*.5
+          const part=details.size?details.get(k):undefined
+          if(!part){buf[idx]=sample(tiles[k],u,vv);continue}
+          const [left,top,span]=part.crop
+          const a1=(u-left)/span,b1=(vv-top)/span
+          const seam=Math.min(a1,b1,1-a1,1-b1)
+          if(seam<=0){buf[idx]=sample(tiles[k],u,vv);continue}
+          const sharp=sample(part.pixels,a1,b1)
+          const m=seam/.0335
+          buf[idx]=m>=1?sharp:mix(sample(tiles[k],u,vv),sharp,Math.round(256*m*m*(3-2*m)))
         }
       }
       ctx.putImageData(image,0,0)
     },
-    dispose(){tiles.length=0},
+    dispose(){details.clear();tiles.length=0},
   }
 }

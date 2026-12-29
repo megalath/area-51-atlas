@@ -1,10 +1,17 @@
 import { rad,clamp,smooth } from '../space.ts'
-import type { Area } from './sets'
+import { lightingSet,type Area } from './sets.ts'
 import type { Section } from './codec'
 
 export type CameraState={
   pos:[number,number,number],yaw:number,pitch:number,
-  zoom:number,inside:number,torch:number,screen:number,grid:number,fade:number,
+  zoom:number,inside:number,torch:number,screen:number,cloudy?:boolean,ink?:number,grid:number,fade:number,
+}
+
+// The four presentations share one material. Values above -1 represent a
+// tilt in the marked study. The two negative codes select the hazy passage
+// or the older drawing without widening the CPU / shader camera buffer.
+export function archInk(view:CameraState){
+  return view.ink??(view.cloudy?-1.5:-2)
 }
 
 export type District={
@@ -14,13 +21,16 @@ export type District={
   upgrade:()=>Promise<void>
 }
 
-export function areas<T extends District>(signal:AbortSignal,open:(area:Area,signal:AbortSignal)=>Promise<T>){
+export function areas<T extends District>(signal:AbortSignal,open:(area:Area,signal:AbortSignal,night:boolean)=>Promise<T>){
   // Keep the last two sets while the visitor heads back and forth through
   // a doorway. Evict only after a successful arrival so a weak connection
   // cannot strand the visitor with a disposed scene.
   type Entry={ready:Promise<T>,controller:AbortController}
-  const loaded=new Map<Area,Entry>()
-  let candidate:{area:Area,entry:Entry}|undefined
+  // The evening and day hangars share one collision plan, but the
+  // meshes, probes and shadow maps belong to distinct renderer sets.
+  type SetName=ReturnType<typeof lightingSet>
+  const loaded=new Map<SetName,Entry>()
+  let candidate:{key:SetName,entry:Entry}|undefined
   function cancelPreview(){
     candidate?.entry.controller.abort()
     candidate=undefined
@@ -30,39 +40,45 @@ export function areas<T extends District>(signal:AbortSignal,open:(area:Area,sig
     for(const value of loaded.values())value.controller.abort()
     loaded.clear()
   },{once:true})
-  function create(area:Area):Entry{
+  function create(area:Area,key:SetName):Entry{
     const controller=new AbortController()
-    const ready=open(area,controller.signal)
+    const ready=open(area,controller.signal,key==='evening')
     const entry={ready,controller}
     ready.catch(()=>{
       controller.abort()
-      if(loaded.get(area)===entry)loaded.delete(area)
+      if(loaded.get(key)===entry)loaded.delete(key)
       if(candidate?.entry===entry)candidate=undefined
     })
     return entry
   }
   // A single prospective destination, independent of the two visited sets.
   // Waiting for a deliberate hover avoids pulling every room while scrolling.
-  function preview(area:Area){
-    if(signal.aborted||loaded.has(area)||candidate?.area===area)return
+  function preview(area:Area,night=false){
+    if(signal.aborted)return
+    const key=lightingSet(area,night)
+    if(candidate?.key===key)return candidate.entry.ready
     cancelPreview()
-    candidate={area,entry:create(area)}
+    const active=loaded.get(key)
+    if(active)return active.ready
+    candidate={key,entry:create(area,key)}
+    return candidate.entry.ready
   }
-  async function load(area:Area,quick=false){
+  async function load(area:Area,quick=false,night=false){
     signal.throwIfAborted()
-    let entry=loaded.get(area)
-    if(!entry&&candidate?.area===area){
+    const key=lightingSet(area,night)
+    let entry=loaded.get(key)
+    if(!entry&&candidate?.key===key){
       entry=candidate.entry
       candidate=undefined
     }
     cancelPreview()
-    if(!entry)entry=create(area)
-    loaded.set(area,entry)
+    if(!entry)entry=create(area,key)
+    loaded.set(key,entry)
     const set=await entry.ready
     if(!quick)await set.upgrade()
     entry.controller.signal.throwIfAborted()
-    loaded.delete(area)
-    loaded.set(area,entry)
+    loaded.delete(key)
+    loaded.set(key,entry)
     while(loaded.size>2){
       const [key,value]=loaded.entries().next().value!
       loaded.delete(key)
@@ -99,19 +115,19 @@ export function bayVisibility(state:CameraState,show:(parts:Section[],visible:bo
   show(['roof'],external&&y>-65)
 }
 
-export function exposure(area:Area,state:CameraState){
+export function exposure(area:Area,state:CameraState,evening=false){
   const {inside}=state
   const [x,y]=state.pos
-  const bay=.604-clamp((-x-12)/16,0,1)*.109+clamp((-y-18)/12,0,1)*.043
+  const bay=evening?1.09+clamp((-x-12)/12,0,1)*.21:.604-clamp((-x-12)/16,0,1)*.109+clamp((-y-18)/12,0,1)*.043
   const exposure={
     bay:bay+inside*(2.418+1.802*smooth(clamp((2.14-state.pos[2])/1.01,0,1))-bay),
-    work:.79,coach:1.14,groom:.548,angel:.611,oxcart:.76,
+    bays:1.09,entry:.506,work:.79,coach:1.14,groom:.548,angel:.611,oxcart:.76,
   }
   return exposure[area]
 }
 
 export function samePose(a:CameraState,b:CameraState){
-  return a.grid===b.grid&&a.fade===b.fade&&a.screen===b.screen&&a.torch===b.torch&&
+  return a.grid===b.grid&&a.fade===b.fade&&a.screen===b.screen&&a.cloudy===b.cloudy&&a.ink===b.ink&&a.torch===b.torch&&
     Math.abs(a.zoom-b.zoom)<=.00051&&Math.abs(a.yaw-b.yaw)<=.00051&&
     Math.abs(a.pitch-b.pitch)<=.00051&&a.pos.every((x,i)=>Math.abs(x-b.pos[i])<=.00075)
 }

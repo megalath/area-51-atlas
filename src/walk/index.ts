@@ -7,7 +7,7 @@ import { bind,type Controls } from './controls'
 import { loadPlan,type Level,type Point } from './navigation'
 import { onLoss,takeStage,releaseStage } from './standby'
 import { closest,Overlay } from './overlay'
-import { exitDoors,labDoor,landing,order,places,type Landmark } from './places'
+import { exitDoors,labDoor,staffDoor,landing,order,places,type Landmark } from './places'
 import { prepare,type District,type LiveWorld } from './renderer'
 import { Walker } from './walker'
 import { setFor } from './sets'
@@ -19,15 +19,17 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
   const controller=new AbortController()
   const {signal}=controller
   lifetime.addEventListener('abort',()=>controller.abort(),{once:true})
-  const stage=takeStage($<HTMLCanvasElement>('.walk-view',root))
+  let night=!!arrival.night
+  const stage=takeStage($<HTMLCanvasElement>('.walk-view',root),night)
   const {canvas,plans}=stage
-  const overlay=new Overlay(root,signal)
+  const overlay=new Overlay(root,signal,night)
   const track=sound.track
   let scene:District
   let walker:Walker
   let world:LiveWorld
   let controls:Controls
-  let frame=0,inProgress=true
+  let frame=0,inProgress=true,immersed=false
+  let headset:ReturnType<typeof import('./visor').offer>|undefined
   let lastDraw=0,previous=0,changed=0,quality=1
   let paint=true,stable=true,refine=false
   let deferred=false,needFeedback=false,nearLine=false
@@ -43,19 +45,36 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     return next
   }
   let hoverTimer=0
+  function prepareTravel(level:Level){
+    if(signal.aborted||inProgress||immersed||switching||document.hidden||saveData()||setFor(level)===scene.area)return
+    world.preview(setFor(level),night)
+    void planFor(level)
+  }
   function preparePlace(e:PointerEvent|FocusEvent){
-    if(inProgress||!overlay.paused||document.hidden||saveData())return
-    const choice=(e.target as Element).closest<HTMLElement>('[data-w^="goto-"]')
-    if(!choice||(e.relatedTarget instanceof Node&&choice.contains(e.relatedTarget)))return
-    if('pointerType' in e&&e.pointerType==='touch')return
-    const stop=choice.dataset.w!.slice(5) as Landmark
-    if(!order.includes(stop))return
-    const level=places[stop].level
+    if(inProgress||!delivered||switching||immersed||document.hidden||saveData())return
+    const choice=(e.target as Element).closest<HTMLElement>('[data-w^="goto-"],.vicinity [data-w^="action-"]')
+    if(!choice)return
+    const pointer='pointerType' in e
+    if(pointer&&(e.pointerType==='touch'||e.buttons))return
+    const intent=pointer?':hover':':focus-visible'
+    if(!pointer&&!choice.matches(intent))return
+    const action=choice.dataset.w!
+    const contextual=action.startsWith('action-')
+    if(contextual&&walker.autopilot)return
+    const cue=contextual?walker.actions[Number(action.slice(7))]?.do:action
+    if(!cue)return
+    let level:Level
+    if(cue==='staff-door')level=walker.level==='work'?'entry':'work'
+    else if(cue==='lab-door'||cue==='door')level=walker.level==='work'?'bay':'work'
+    else if(cue.startsWith('goto-')){
+      const stop=cue.slice(5) as Landmark
+      if(!order.includes(stop))return
+      level=places[stop].level
+    }else return
     clearTimeout(hoverTimer)
     hoverTimer=window.setTimeout(()=>{
-      if(signal.aborted||inProgress||!overlay.paused||!choice.matches(':hover,:focus-visible')||document.hidden)return
-      world.preview(setFor(level))
-      void planFor(level)
+      if(!choice.isConnected||!choice.getClientRects().length||!choice.matches(intent))return
+      prepareTravel(level)
     },185)
   }
   function pauseDetail(){
@@ -70,7 +89,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       void zone.upgrade().then(()=>{
         if(scene===zone&&!signal.aborted){
           canvas.dataset.detail='full'
-          wake(true)
+          refreshMaterials()
         }
       },error=>{
         if(error?.name==='AbortError')return
@@ -91,20 +110,30 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     pauseDetail()
     clearTimeout(hoverTimer)
     clearTimeout(veilTimer)
-    releaseStage(stage,lifetime.aborted&&delivered&&!inProgress)
+    releaseStage(stage,lifetime.aborted&&delivered&&!inProgress&&!immersed)
     void sound.mix(track)
   },{once:true})
-  const paused=()=>inProgress&&!overlay.preview||overlay.paused||signal.aborted||document.hidden
+  const paused=()=>immersed||inProgress&&!overlay.preview||overlay.paused||signal.aborted||document.hidden
   function wake(redraw=false){
     if(paused())return
     if(redraw){paint=true;changed=performance.now()}
     if(!frame)frame=requestAnimationFrame(update)
   }
-  function hud(force=false){
-    overlay.update(walker,force)
-    const zone=walker.context
+  // New light maps and geometry do not imply movement. Preserve the
+  // visitor’s last motion time so a still camera stays sharp on swaps.
+  function refreshMaterials(){
+    if(world.software)delete canvas.dataset.frame
+    paint=true
+    wake()
+  }
+  function soundFor(zone:Walker['context']=walker.context){
     if(zone!==lastSurface){lastSurface=zone;void sound.mix(zone)}
-    if(walker.level==='bay'&&walker.point.y<-20.79&&walker.point.x>-16.59){
+  }
+  function hud(force=false){
+    const zone=walker.context
+    overlay.update(walker,force,zone)
+    soundFor(zone)
+    if((walker.level==='bay'||walker.level==='bays')&&walker.point.y<-20.79&&walker.point.x>-16.59){
       if(!nearLine)overlay.say('Beyond the line · Artist’s interpretation',4800)
       nearLine=true
     }else nearLine=false
@@ -129,7 +158,10 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       for(let i=0;i<n;i++){
         if(walker.tick(keys,seconds/n,steady)){paint=true;changed=now}
       }
-      const atRest=now-changed>(world.cpu?410:175)
+      // Wait for the first mesh upgrade before paying for a large still.
+      // The interactive resolution stays responsive on slow connections.
+      const delay=!scene.detailed&&!saveData()?850:world.cpu?410:175
+      const atRest=now-changed>delay
       const settled=atRest&&!walker.autopilot
       if(settled&&!stable)refine=true
       if(paint||refine){
@@ -179,8 +211,47 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     changed=lastDraw=performance.now()
   }
 
+  // Prepare the other lighting set offscreen. Input, audio, the current
+  // walking path and all physical state keep running while it streams.
+  let switching:symbol|undefined
+  function cancelLighting(){
+    if(!switching)return
+    switching=undefined
+    world.cancelPreview()
+    overlay.lighting(night)
+    improve(scene)
+  }
+  async function relight(){
+    if(switching){cancelLighting();return}
+    if(scene.area!=='bay'||walker.context==='deck')return
+    const target=!night
+    const version=switching=Symbol()
+    const current=()=>switching===version&&!signal.aborted
+    pauseDetail()
+    overlay.lighting(night,true)
+    try{
+      await world.preview('bay',target)
+      if(!current())return
+      const ready=await world.load('bay',true,target)
+      if(!current())return
+      scene=ready
+      night=target
+      canvas.dataset.lighting=night?'night':'day'
+      canvas.dataset.detail=scene.detailed?'full':'quick'
+      refreshMaterials()
+    }catch{
+      if(current())overlay.say('Couldn’t change lighting. Try again.',3200)
+    }finally{
+      if(current()){
+        switching=undefined
+        overlay.lighting(night)
+        improve(scene)
+      }
+    }
+  }
   async function enter(stop:Landmark,at?:Point,yaw?:number,viaHatch=false){
     if(signal.aborted)return
+    cancelLighting()
     const {level}=places[stop]
     if(scene&&scene.area!==setFor(level))pauseDetail()
     overlay.close()
@@ -191,7 +262,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     // stays on screen until the next place has a complete, interactive view.
     if(delivered&&scene.area!==setFor(level))veilTimer=window.setTimeout(()=>overlay.loading(stop),92)
     try{
-      const [area,plan]=await Promise.all([world.load(setFor(level),true),planFor(level)])
+      const [area,plan]=await Promise.all([world.load(setFor(level),true,night),planFor(level)])
       if(signal.aborted)return
       clearTimeout(veilTimer)
       scene=area
@@ -202,6 +273,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
         walker=new Walker(stop,plan)
         walker.onStep=(material,volume)=>sound.step(material,volume)
       }
+      if(at===staffDoor.inside)walker.pitch=-17
       if(!at&&stop==='stairs'&&id==='stairs'&&!delivered)walker.pitch=12
       const stale=!delivered&&!walker.arrive(id,arrival,root.clientWidth,root.clientHeight)
       overlay.preview?.camera.carry(walker)
@@ -237,12 +309,13 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       }else fail(error)
     }
   }
-  function popup(key:string){
+  function popup(key:string,custom?:{header:string,body:string}){
+    cancelLighting()
     controls.clear()
     controls.endLock()
     walker.clear()
     previous=0
-    overlay.popup(key,walker)
+    overlay.popup(key,walker,custom)
     hud(true)
   }
   function zoom(scale:number){
@@ -288,11 +361,11 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
   }
 
   async function share(){
-    const result=await shareView(walker.bookmark(closest(walker)))
+    const result=await shareView(walker.bookmark(closest(walker))+(night?',night':''))
     if(!signal.aborted)overlay.say(result||'Walking view link copied')
   }
   function command(action:string){
-    if(signal.aborted)return
+    if(signal.aborted||immersed)return
     if(inProgress){
       if(action==='closer'||action==='farther')zoom(action==='closer'?1.178:1/1.178)
       return
@@ -316,6 +389,8 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       return
     }
     switch(action){
+      case 'headset':headset?.open();return
+      case 'immersive':void headset?.begin();return
       case 'stop':walker.clear();break
       case 'walk-apron':stepTo('groom');return
       case 'walk-ramp':stepTo('ramp');return
@@ -324,16 +399,40 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       case 'walk-court':stepTo('court');return
       case 'walk-hangar':stepTo('hangar');return
       case 'walk-stand':stepTo('stairs');return
+      case 'rider':walker.sit('rider');break
       case 'driver':walker.sit('driver');break
       case 'board':stepTo('cabin');return
       case 'exit-hull':stepTo('stairs');return
+      case 'to-doorway':stepTo('bays');return
+      case 'to-lines':stepTo('lines');return
+      case 'to-fluted':case 'to-thin':{
+        const {find,yaw,pitch}=action==='to-fluted'?places.fluted:places.thin
+        if(!walker.route(find,{yaw,pitch}))overlay.say('Move closer to the open partition.')
+        break
+      }
+      case 'follow-medical':stepTo('medical');return
+      case 'follow-briefing':stepTo('briefing');return
       case 'follow-lab':stepTo('lab');return
+      case 'approach-entry':
+        if(walker.level==='entry'){
+          if(walker.route(staffDoor.outside,{yaw:94,pitch:13.5}))prepareTravel('work')
+          else overlay.say('Approach the door from the bus.')
+        }
+        break
+      case 'staff-door':
+        if(walker.level==='entry')void enter('corridor',staffDoor.inside,-29)
+        else if(walker.level==='work')void enter('entry',staffDoor.outside,-92)
+        return
+      case 'walk-reader':stepTo('corridor');return
       case 'find-lab-door':
-        if(walker.level==='work'&&!walker.route(labDoor.work,{yaw:-90,pitch:-8}))overlay.say('Move closer to the left wall.')
+        if(walker.level==='work'){
+          if(walker.route(labDoor.work,{yaw:0,pitch:-8}))prepareTravel('bay')
+          else overlay.say('Move closer to the left wall.')
+        }
         break
       case 'lab-door':
-        if(walker.level==='bay')void enter('lab',labDoor.work,112)
-        else if(walker.level==='work')void enter('hangar',labDoor.bay,-65)
+        if(walker.level==='bay'||walker.level==='bays')void enter('lab',labDoor.work,-135)
+        else if(walker.level==='work')void enter('hangar',labDoor.bay,places.bays.yaw)
         return
       case 'arch':walker.open=!walker.open;break
       case 'next-seat':{
@@ -344,6 +443,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       case 'stand':walker.rise();break
       case 'briefing':walker.sit('briefing');break
       case 'crouch':walker.low=!walker.low;break
+      case 'lighting':void relight();return
       case 'light':walker.torch=!walker.torch;break
       case 'reset':walker.zoom=1;walker.pitch=0;break
       case 'closer':zoom(1.178);return
@@ -370,21 +470,25 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       case 'inspect-cylinder':go('cylinder');return
       case 'panorama':{
         const view=walker.inspect(closest(walker),root.clientWidth,root.clientHeight)
-        go(view.id,view)
+        go(view.id,{...view,night})
         return
       }
       case 'sound':$('[data-act=audio]',root).click();return
       case 'close':$('[data-act=close]',root).click();return
       case 'reader':case 'controls':case 'destinations':case 'boundary':popup(action);return
       case 'scan':overlay.scan();return
+      case 'flip-badge':overlay.flipBadge();return
     }
     wake(true)
   }
   try{
     overlay.loading(landing(id),arrival)
     controls=bind(overlay.el,canvas,overlay.pad,{look,pick,magnify:zoom,command,paused,wake:()=>wake()},signal)
-    overlay.sheet.addEventListener('pointerover',preparePlace,{signal})
-    overlay.sheet.addEventListener('focusin',preparePlace,{signal})
+    // New actions can slide under a stationary pointer as the walker
+    // arrives. Only prime a destination after the visitor moves over it.
+    $('.vicinity',overlay.el).addEventListener('pointermove',preparePlace,{signal})
+    overlay.sheet.addEventListener('pointermove',preparePlace,{signal})
+    overlay.el.addEventListener('focusin',preparePlace,{signal})
     overlay.el.addEventListener('click',e=>{
       const target=e.target as Element
       if(target===overlay.sheet){command('resume');return}
@@ -404,7 +508,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     document.addEventListener('visibilitychange',()=>{
       previous=0
       if(document.hidden)pauseDetail()
-      else{wake(true);if(scene)improve(scene)}
+      else{wake(true);if(scene&&!immersed)improve(scene)}
     },{signal})
     const observer=new ResizeObserver(()=>{
       if(inProgress)overlay.turn()
@@ -432,5 +536,28 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     overlay.el.classList.toggle('software',!!world.software)
     quality=world.cpu?.32:world.compact?.71:.91
     await enter(landing(id))
+    // No headset code, graphics setup or permission prompt on a normal visit.
+    const render=world.headset
+    if(render&&navigator.xr&&delivered&&!signal.aborted){
+      void navigator.xr.isSessionSupported('immersive-vr').then(async supported=>{
+        if(!supported||signal.aborted)return
+        const {offer}=await import('./visor')
+        if(signal.aborted)return
+        headset=offer({
+          signal,overlay,canvas,render,world,walker,planFor,night,popup,
+          district:()=>scene,sound:soundFor,
+          replace:next=>{scene=next},
+          pause:()=>{immersed=true;pauseDetail()},
+          resume:()=>{
+            immersed=false
+            hud(true)
+            previous=0
+            improve(scene)
+            wake(true)
+          },
+        })
+      }).catch(()=>{/* A browser policy can withhold XR support. */})
+    }
+    if(arrival.checkIn&&id==='corridor'&&delivered&&!signal.aborted)popup('reader')
   }catch(error){fail(error)}
 }

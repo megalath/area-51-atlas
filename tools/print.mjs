@@ -82,18 +82,18 @@ function plates(s){
   const craft=isCraft(s)
   const id=craft?'sport':'s4',c=chapters[id]
   return `${label('Illustrated plan','kicker')}<h2>${esc(c.title)}</h2>
-    <p class="standfirst">${craft?'The numbered stops follow the visitor from the work stand to the lower deck. The profile below uses the 52-foot estimate.':'The central bay and the adjoining workrooms share a local coordinate system. The numbered stops match the tour. Distances between rooms are compressed.'}</p>
+    <p class="standfirst">${craft?'The numbered stops follow the visitor from the work stand to the lower deck. The profile below uses the 52-foot estimate.':'The staff entrance leads to the hand reader and the main corridor. The lab has a separate door into the hangar. Distances between rooms are compressed.'}</p>
     <div class="map">
       <div class="plate">${plan(id)}</div>
       <section class="poi">${label('View index','rule')}
         ${Object.keys(c.points).map(k=>`<div><span>${numberOf(k)}</span>${visit(k,esc(sites[k].title))}</div>`).join('')}
-        <p>${craft?'The lower deck is shown beneath the seats. Only the envelope is drawn above the middle level. Lazar said he never saw inside the crown.':'The hillside bay is an illustrative reconstruction. This drawing describes the walkthrough and carries no real-world coordinates.'}</p>
+        <p>${craft?'The lower deck is shown beneath the seats. Only the envelope is drawn above the middle level. Lazar said he never saw inside the crown.':'The plan shows the atlas layout. Room positions are estimates.'}</p>
       </section>
     </div>
     ${craft?`<div class="section-block">${label('Longitudinal section &nbsp; / &nbsp; Dimensions exclude the tip','rule')}${profile('Cutaway',false,true)}</div>`:
       `<div class="eras">${label('Groom Lake &nbsp; / &nbsp; Three periods in the tour','rule')}
         <div>${['angel','oxcart','groom'].map((key,i)=>`<section>${pic(key)}${label(['1955','Mid-1960s','Late 1980s'][i])}<strong>${['The first U-2','A-12 OXCART','Employee shuttle'][i]}</strong></section>`).join('')}</div>
-        <p>Stop 04 looks out across the apron. Stops 05 and 06 move the visitor onto a bus. The next jump takes the story to Papoose Lake. The journey is an interpretation of the accounts.</p></div>`}`
+        <p>At stop 04, look across the apron. Stops 05 to 07 show three views from inside the shuttle. At 08, step off the bus and look for the small white camera above the staff entrance.</p></div>`}`
 }
 function subject(g,t,i){
   const shot=t.id==='flight'?'witness':t.stop
@@ -103,7 +103,7 @@ function subject(g,t,i){
     <div class="table-head">${label('Feature')}${label('Basis and dimensions')}${label('Sources')}</div>
     <div class="spec-fields">${t.fields.map(f=>`
       <div class="spec-row">
-        <section><strong>${t.id==='flight'&&f.feature==='Viewpoints'?visit('flight/below@14.5,account','Walk below'):esc(f.feature)}</strong><b>${esc(f.value)}</b>${colorTag(f.origin)}</section>
+        <section><strong>${t.id==='flight'&&f.feature==='Viewpoints'?visit('flight/below@14.5,account','Walk below'):f.view?visit(f.view,esc(f.feature)):esc(f.feature)}</strong><b>${esc(f.value)}</b>${colorTag(f.origin)}</section>
         <p>${esc(f.detail)}</p>${cite(f.refs)}
       </div>`).join('')}</div>`
 }
@@ -113,8 +113,8 @@ function issues(g){
   const limits=reading.find(r=>r.name===(craft?'One source can appear many times':'Six film interviews'))
   const compare=craft?
     `<div class="compare">${label('Diameter in metres &nbsp; / &nbsp; Common scale','rule')}
-      ${widths.map(({feet,source},i)=>`<div class="bar"><small>${esc(source)}</small><div><i style="width:${feet/52.75*100}%"></i></div><b>${diameter(i,true)}</b></div>`).join('')}
-      <p>The height stays fixed at 16 ft (4.88 m). At the same height, reducing the diameter from 52 ft to 40 ft makes the upper slope steeper.</p>
+      ${widths.map(({feet,source},i)=>`<div class="bar"><small>${visit('model/'+feet+'ft',esc(source))}</small><div><i style="width:${feet/Math.max(...widths.map(w=>w.feet))*100}%"></i></div><b>${diameter(i,true)}</b></div>`).join('')}
+      <p>At a height of 16 ft (4.88 m), the 40 ft model has a steeper upper hull than the 52 ft model.</p>
     </div>`:
     `<div class="compare">${label('Reported cutoff in feet &nbsp; / &nbsp; Illustrative ranges','rule')}
       <div class="bar"><small>${visit('flight/witness@1989,3.3','1989 report')}</small><div><i style="margin-left:66.666%;width:33.334%"></i></div><b>20–30 ft</b></div>
@@ -122,7 +122,7 @@ function issues(g){
       <p>The lighter segment allows for an earlier cutoff. ${visit('flight/witness@2026,1.2','The 2026 account')} describes a glow and a silent rise.</p>
     </div>`
   return `${label('Evidence review','kicker')}<h2>Conflicting accounts</h2>
-    <p class="standfirst">${craft?'Different lengths imply different silhouettes. The same problem appears on the workbench, where the size of the base changes between accounts.':'The flight player compares three descriptions of the lift. No flight data is available. Even the width of individual hangar doors varies across the accounts.'}</p>
+    <p class="standfirst">${craft?'Sources disagree on the width of the disc and the plate under the reactor.':'The flight player compares three descriptions of the lift. No flight data is available. Even the width of individual hangar doors varies across the accounts.'}</p>
     ${compare}
     <div class="disputes">${[...debates(g),{title:limits.name,body:limits.copy,refs:limits.refs}].map(item=>`<section>
       <div><h3>${esc(item.title)}</h3>${cite(item.refs)}</div><p>${esc(item.body)}</p>
@@ -133,7 +133,7 @@ function register(g){
   const refs=new Set([...g.topics.flatMap(t=>t.fields.flatMap(f=>f.refs)),...debates(g).flatMap(d=>d.refs),
     ...reading.filter(r=>r.name===(isCraft(g)?'One source can appear many times':'Six film interviews')).flatMap(r=>r.refs)])
   const selected=keys.filter(k=>refs.has(k))
-  const count=Math.ceil(selected.length/5)
+  const count=Math.ceil(selected.length/4)
   const pages=[]
   for(let i=0;i<count;i++){
     const from=Math.round(i*selected.length/count)
@@ -198,6 +198,7 @@ try{
           const rows=fields||box
           return rows.lastElementChild.getBoundingClientRect().bottom-end
         }
+        if(p.classList.contains('n4')&&overflow()>0)p.classList.remove('n4')
         if(heading){
           const delta=overflow()
           if(delta>0)heading.style.height=Math.max(116,heading.clientHeight-delta-3)+'px'

@@ -2,6 +2,7 @@ import { clamp,delta,rad,smooth,type Vector } from '../space.ts'
 import { edge,lookDown,through } from './hatch.ts'
 import { eye,footing,gravityHatch,local,range,world,type Level,type Plan,type Point } from './navigation.ts'
 import { name,stools,places,nearby,type Landmark,type Seat } from './places.ts'
+import stops from '../../tools/studio/stops.json' with {type:'json'}
 import type { CameraState } from './renderer'
 import type { Stop } from '../route.ts'
 import { around,onFoot,type Arrival,type Inspection } from './lens.ts'
@@ -31,6 +32,8 @@ export class Walker{
   private lamp=0
   private crouch=0
   private screen=0
+  private display?:Arrival['display']
+  private tilt=0
   private bob=0
   private pace=0
   private target?:{yaw:number,pitch:number,arrived?:()=>void}
@@ -51,13 +54,16 @@ export class Walker{
   get autopilot(){return !!(this.trail.length||this.target||this.transfer)}
   get camera():CameraState{
     const result=eye(this.level,this.point,this.crouch,this.bob)
-    if(this.seat)result.pos[2]=this.seat==='briefing'?1.218:this.seat==='driver'?2.116:2.82
+    if(this.seat)result.pos[2]=this.seat==='seat'?2.82:stops[this.seat].pos[2]
     const camera={...result,yaw:this.yaw,pitch:this.pitch,zoom:this.zoom,torch:this.lamp,
-      screen:result.inside>.2?this.screen:0,grid:smooth(this.compression),fade:0}
+      screen:result.inside>.2?Math.min(this.screen,this.display==='clear'?.982:1):0,
+      cloudy:this.display==='clear'||this.display==='blue',
+      ink:this.display==='blue'?-.287*Math.cos(this.tilt*Math.PI/3.2):undefined,
+      grid:smooth(this.compression),fade:0}
     return this.transfer?through(this.transfer.from,camera,this.transfer.elapsed):camera
   }
   get context(){
-    if(this.level!=='bay'&&this.level!=='lower')return ['groom','angel','coach'].includes(this.level)?'playa':'hangar'
+    if(this.level!=='bay'&&this.level!=='lower')return ['groom','angel','coach','entry'].includes(this.level)?'playa':'hangar'
     return this.camera.inside>.48?'deck':this.point.x<-17?'playa':'hangar'
   }
   /** Store only a position in the fictional set and view controls. For a
@@ -68,7 +74,9 @@ export class Walker{
     const p=seat&&this.standAt?this.standAt:this.point
     const index=!seat?0:seat==='seat'?1+stools.findIndex(s=>range(s,this.point)<.001):1
     const floor=this.folded&&this.level==='bay'&&Math.hypot(p.x,p.y)<3.61
-    const flags=Number(this.torch)+2*Number(this.low)+4*Number(this.open)+8*Number(floor)
+    const display=station==='cabin'||station==='seat'||station==='reactor'?this.display:undefined
+    const flags=Number(this.torch)+2*Number(this.low)+4*Number(this.open)+8*Number(floor)+
+      (display==='blue'?16:display==='clear'?32:0)
     const view=[p.x,p.y,delta(this.yaw),this.pitch,this.zoom,flags,index]
     return '#walk/'+station+'@'+view.map(v=>Math.round(v*1000)/1000).join(',')
   }
@@ -91,17 +99,28 @@ export class Walker{
     if(id==='cabin'&&arch!==undefined){
       this.open=arch
       this.screen=+arch
+      if(arrival.display||!point)this.display=arrival.display
+      this.tilt=0
     }
+    if(id==='reactor'&&arrival.fold){this.folded=true;this.compression=1}
     return valid
   }
   restore(id:Landmark,raw:string){
     if(raw.length>106||places[id].level!==this.level)return false
     const data=raw.split(',')
     if(data.length!==7||data.some(s=>!/^[-]?\d+(?:\.\d+)?$/.test(s)))return false
-    const [x,y,yaw,pitch,zoom,flags,chair]=data.map(Number)
+    const [ox,oy,bearing,pitch,zoom,flags,chair]=data.map(Number)
+    // Earlier links used the workroom on the far side of the corridor.
+    // Transform only the superseded coordinates for those three stops.
+    const lab=(id==='lab'||id==='cylinder')&&ox>20.7&&ox<28.6&&oy<-.9&&oy>-9.85
+    const nurse=id==='medical'&&ox>20.7&&ox<26.28&&oy>7.4&&oy<12
+    const x=lab?17.735+oy:nurse?ox+2.46:ox
+    const y=lab?19.25-ox:nurse?oy-15.8:oy
+    const yaw=lab?delta(bearing+90):bearing
     const seat=places[id].sit
-    if(!Number.isFinite(x+y+yaw+pitch+zoom)||Math.abs(yaw)>360||pitch< -85||pitch>86||zoom<.82||zoom>2.73)return false
-    if(!Number.isInteger(flags)||flags<0||flags>15||!Number.isInteger(chair)||chair<0||chair>(seat==='seat'?3:seat?1:0))return false
+    if(!Number.isFinite(x+y+yaw+pitch+zoom)||Math.abs(bearing)>360||pitch< -85||pitch>86||zoom<.82||zoom>2.73)return false
+    if(!Number.isInteger(flags)||flags<0||flags>47||!Number.isInteger(chair)||chair<0||chair>(seat==='seat'?3:seat?1:0))return false
+    if((flags&48)&&id!=='cabin'&&id!=='reactor'&&id!=='seat')return false
     if((flags&8)&&(this.level!=='bay'||Math.hypot(x,y)>3.612))return false
     // A bookmark cannot move a viewer through a wall or outside the
     // walkable floor. Allow one grid cell of tolerance for rounding.
@@ -117,6 +136,8 @@ export class Walker{
     this.torch=!!(flags&1)
     this.low=!!(flags&2)
     this.open=!!(flags&4)
+    this.display=flags&16?'blue':flags&32?'clear':undefined
+    this.tilt=0
     this.folded=this.level==='lower'||!!(flags&8)
     this.compression=+this.folded
     this.lamp=+this.torch
@@ -197,7 +218,7 @@ export class Walker{
     this.seat=seat
     this.point=seat==='seat'?{...stools[index]}:{...places[seat].find}
     this.yaw=places[seat].yaw
-    this.pitch=seat==='briefing'?-25.3:seat==='driver'?places.driver.pitch:-19.1
+    this.pitch=seat==='seat'?-19.1:places[seat].pitch
     this.zoom=1
   }
   nextSeat(){
@@ -307,7 +328,7 @@ export class Walker{
     }
     return moved
   }
-  tick(controls:Directions,seconds:number,steady=false){
+  tick(controls:Directions,seconds:number,steady=false,levelHead=false){
     let change=0
     const {forward,right,turn,lift,sprint}=controls
     const walking=!!(forward||right)
@@ -349,11 +370,11 @@ export class Walker{
         const zone=this.place
         const surface=inside>.48?'deck':
           zone==='Stand 41'||zone==='Passenger stairs'||this.level==='gallery'||this.level==='coach'?'grate':
-          this.level==='angel'||(this.level==='bay'&&this.point.x<-16.7)?'sand':'concrete'
+          this.level==='angel'||this.level==='entry'||(this.level==='bay'&&this.point.x<-16.7)?'sand':'concrete'
         this.onStep?.(surface,sprint?1:this.low?.38:.73)
       }
     }
-    const amp=moved>.0001&&!steady?.019*(1-.4*inside):0
+    const amp=moved>.0001&&!steady&&!levelHead?.019*(1-.4*inside):0
     const amount=steady?Infinity:seconds
     const bob=relax(this.bob,amp*Math.sin(this.pace*2*Math.PI),amount*15)
     const crouch=relax(this.crouch,+this.low,amount*12)
@@ -363,6 +384,14 @@ export class Walker{
       change++
     }
     const screen=relax(this.screen,+this.open,amount*7)
+    // One slow cycle on opening. Let a stationary camera return to
+    // full-resolution idle without continually rendering the room.
+    if(!this.open)this.tilt=0
+    else if(this.display==='blue'&&inside>.2&&screen>=.998&&this.tilt<6.4){
+      const before=Math.floor(this.tilt*20)
+      this.tilt=steady?6.4:Math.min(6.4,this.tilt+seconds)
+      if(before!==Math.floor(this.tilt*20))change++
+    }
     if(bob!==this.bob||crouch!==this.crouch||lamp!==this.lamp||screen!==this.screen)change++
     this.bob=bob;this.crouch=crouch;this.lamp=lamp;this.screen=screen
     return change>0

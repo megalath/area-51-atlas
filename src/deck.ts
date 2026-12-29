@@ -1,5 +1,6 @@
 import layout from '../tools/studio/deck.json' with { type:'json' }
-import { rad } from './space.ts'
+import cameras from '../tools/studio/stops.json' with {type:'json'}
+import { rad, type Vector } from './space.ts'
 
 /** Z up in the set. Local +X points out of the removed hatch. Visitors
  * entering see local +Y on their right. The active arch is directly ahead
@@ -21,3 +22,16 @@ export function inGrid(u:number,v:number){
 }
 
 export {layout as deckLayout}
+
+// These measurements mirror the local transforms in sport.py and cabin.py.
+// The active surfaces remain attached to the scene through any pan or zoom.
+const deck=1.82
+
+export function deckRay(room:'cabin'|'reactor',x:number,y:number,z:number):Vector{
+  const {pos,bearing}=cameras[room]
+  const a=bearing*rad
+  const angle=room==='cabin'?panelAngle:entryAngle
+  const c=Math.cos(angle),s=Math.sin(angle)
+  const u=x*c-y*s-pos[0],v=x*s+y*c-pos[1]
+  return [u*Math.cos(a)-v*Math.sin(a),z+deck-pos[2],u*Math.sin(a)+v*Math.cos(a)]
+}

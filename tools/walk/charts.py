@@ -5,6 +5,7 @@ import cv2
 import numpy as np
 from surface import OUT,ROOT
 from bake import ptr,stage
+from lightsets import sky_source
 from encode import rgb_log,save
 
 def centers(width,height):
@@ -49,6 +50,10 @@ def benches(size):
         q[:,:,0]=cx+x
         q[:,:,1]=cy+y
         q[:,:,2]=z+.00076
+        if j in (0,3):
+            # LAB_ORIGIN in lab.py. Chart UVs stay in bench coordinates.
+            q[:,:,0]=17.735+cy+y
+            q[:,:,1]=19.25-cx-x
         if j==0:
             # The felt mat sits slightly above the bench.
             q[(np.abs(x)<.625)&(np.abs(y+.16)<.467),2]=.9238
@@ -84,18 +89,19 @@ def sample(area,quality,threads):
     vertices,tri,lights,mats=stage(area)
     lit=np.load(OUT/(area+'-lit.npz'))['light']
     assert len(vertices)==len(lit)
-    sky=np.load(OUT/'sky.npy') if area=='bay' else np.zeros((256,512,3),np.float32)
-    layers=deck(482) if area=='bay' else benches(624)
+    # Set the light direction, tint and power in this process too.
+    lib=CDLL(str(OUT/'bounce.so'))
+    sky=sky_source(area,OUT,lib)
+    layers=deck(482) if area in ('bay','evening') else benches(624)
     maps=np.ascontiguousarray(np.stack(layers,axis=0),dtype='float32')
     count=maps.size//6
     result=np.zeros(maps.shape[:-1]+(4,),np.float32)
-    lib=CDLL(str(OUT/'bounce.so'))
     lib.receivers.argtypes=[c_int,c_int,c_int,c_int,c_void_p,c_int,c_void_p,c_void_p,c_int,c_void_p,
         c_void_p,c_int,c_void_p,c_void_p,c_void_p]
     lib.receivers.restype=None
     lib.receivers(threads,quality,int(area=='work'),len(vertices),ptr(vertices),len(tri),ptr(tri),
         ptr(mats),len(lights),ptr(lights),ptr(sky),count,ptr(maps),ptr(lit),ptr(result))
-    if area=='bay':foot_light(result[0])
+    if area in ('bay','evening'):foot_light(result[0])
     output=[]
     for tile in result:
         val=tile[:,:,:3].copy()
@@ -105,7 +111,7 @@ def sample(area,quality,threads):
     save(area+'-contacts',rgb_log(np.vstack(output)),97)
 if __name__=='__main__':
     p=argparse.ArgumentParser()
-    p.add_argument('area',choices=['bay','work'])
+    p.add_argument('area',choices=['bay','evening','work'])
     p.add_argument('--quality',type=int,default=7)
     p.add_argument('--threads',type=int,default=4)
     a=p.parse_args()

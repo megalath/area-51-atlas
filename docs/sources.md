@@ -1,6 +1,6 @@
 # Source audit
 
-**Area 51 Atlas · 67 entries** · Reviewed 29 December 2026
+**Area 51 Atlas · 78 entries** · Reviewed 29 December 2026
 
 The archive traces published claims about the site and the disc. A citation identifies where a detail came from. It cannot establish that Lazar worked at S-4 or that the craft existed.
 
@@ -8,9 +8,9 @@ The archive traces published claims about the site and the disc. A citation iden
 
 ## Method and limits
 
-### Which film?
+### S4 and its director
 
-The likely match is Luigi Vendittelli’s S4: The Bob Lazar Story, which the project advertises on Amazon Video. Jeremy Corbell’s Bob Lazar: Area 51 & Flying Saucers is another possibility. The atlas uses public project pages, interviews and sketch previews. No paid feature, account library, movie frame, soundtrack or production mesh was used. [FILM](#film) · [COR](#cor) · [J26](#j26) · [SK](#sk)
+Luigi Vendittelli built S4: The Bob Lazar Story with input from Lazar. Their collaboration makes it a valuable guide to his recollection. Lazar gave the film 9.8 out of 10 for accuracy in Forbes. We compared the director’s account with Lazar’s description of their VR reviews, earlier interviews, the public Project Gravitaur previews and an unofficial transcript. Jeremy Corbell’s earlier documentary has a separate sketch reference. This atlas uses original scenes and includes no footage, soundtrack or production models from either film. [FILM](#film) · [VFX](#vfx) · [D24](#d24) · [S4TX](#s4tx) · [LV26](#lv26) · [FC1](#fc1) · [VR26](#vr26) · [J26](#j26) · [CR26](#cr26) · [GSP26](#gsp26) · [COR](#cor) · [SK](#sk)
 
 ### Primary and secondary material
 
@@ -18,7 +18,7 @@ A public drawing can describe a shape without fixing its dimensions. For recolle
 
 ### From interview to film set
 
-In 1997 Lazar gave a diameter of about 52 feet and said the three seats faced the same way. In a 2026 interview the director described a digital model built from later discussions. The transcript gives both 52.9 and 52½ feet. The second transcript covers the same interview. We treat the filmmaker’s dimensions and lighting notes as production references. [B97](#b97) · [LV26](#lv26) · [LV2](#lv2) · [J26](#j26)
+In 1997 Lazar gave a diameter of about 52 feet and said the three seats faced the same way. In a 2026 interview the director described a digital model built from later discussions. The transcript gives both 52.9 and 52½ feet. The second transcript covers the same interview. A public film index cites 52 ft 9 in. The April 2026 Forbes interview prints 52.8 ft. These are different records of one account. The index gives approximate times to check in your own copy. [B97](#b97) · [LV26](#lv26) · [LV2](#lv2) · [J26](#j26) · [CUES](#cues) · [FC2](#fc2)
 
 ### Six film interviews
 
@@ -44,7 +44,7 @@ The publisher lists Lazar’s memoir Dreamland. The retail listing identifies a 
 
 ### What does 52 feet mean?
 
-The 1991 presentation gives 40 ft. Lazar estimated 52 ft across and 16 ft high in 1997. In 2019 he explained how he arrived at 52 ft. Andrews’s 13-inch kit at 1:48 implies that width. JFI adds 9 inches. [L91](#l91) · [B97](#b97) · [J19](#j19) · [A90](#a90) · [DP](#dp) · [NOM](#nom)
+The 1991 presentation gives 40 ft. Lazar estimated 52 ft across and 16 ft high in 1997. In 2019 he explained how he arrived at 52 ft. JFI adds 9 inches. The 2026 Forbes interview gives 52.8 ft, just 0.6 inches wider than JFI. [L91](#l91) · [B97](#b97) · [J19](#j19) · [DP](#dp) · [FC2](#fc2)
 
 ### Were all the doors the same?
 
@@ -62,6 +62,25 @@ Lazar described three assemblies. At 2:12:17 in 1997 he corrected himself and sa
 
 The 1989 report puts the cutoff at 20–30 feet. In 2019 Lazar said 5–10 feet or less. In the 2026 conversation with Michels he described a silent rise with a glow. The player compares all three readings. [K13](#k13) · [J19](#j19) · [AA26](#aa26)
 
+## Reconstructing S4
+
+[Compare the interviews in the tour](https://s4-atlas-94fc7ee5.vercel.app/#s4/review). Select a view to explore the corresponding detail. Times below are offsets into the linked interviews. The two accounts describe the same production and do not independently establish the existence of the site.
+
+| View | Detail | Bob Lazar | Luigi Vendittelli |
+|---|---|---|---|
+| [The first headset visit](https://s4-atlas-94fc7ee5.vercel.app/#s4/hangar) | Lazar describes correcting the digital set in goggles. Vendittelli remembers his first reaction in Las Vegas. | [VR26 · 3:54](<https://www.youtube.com/watch?v=Lb_1d68vx-g&t=234s>) | [D24 · 39:52](<https://www.youtube.com/watch?v=-PMPEGUCirw&t=2392s>) |
+| [From bus to hand scanner](https://s4-atlas-94fc7ee5.vercel.app/#s4/entry) | Lazar remembers the turn, the small door and the guard’s desk. Vendittelli describes what came next beyond the scanner. | [CR26 · 24:55](<https://www.youtube.com/watch?v=fZyKcJQZrDA&t=1495s>) | [D24 · 1:26:32](<https://www.youtube.com/watch?v=-PMPEGUCirw&t=5192s>) |
+| [The nurse’s room](https://s4-atlas-94fc7ee5.vercel.app/#s4/infirmary) | Lazar recognized the exam room on screen. Vendittelli places it down a short hall on the right. | [CR26 · 38:09](<https://www.youtube.com/watch?v=fZyKcJQZrDA&t=2289s>) | [D24 · 1:26:58](<https://www.youtube.com/watch?v=-PMPEGUCirw&t=5218s>) |
+| [The open hangar](https://s4-atlas-94fc7ee5.vercel.app/#s4/first) | Lazar recalls the bus stopping at the raised door. Vendittelli describes how Lazar reacted when he saw that light again in the headset. | [CR26 · 1:00:10](<https://www.youtube.com/watch?v=fZyKcJQZrDA&t=3610s>) | [D24 · 42:19](<https://www.youtube.com/watch?v=-PMPEGUCirw&t=2539s>) |
+| [What replaced the cabinet?](https://s4-atlas-94fc7ee5.vercel.app/#s4/exit) | Lazar remembers stepping straight into the hangar. The director explains why the cabinet in his first draft had to go. | [CR26 · 1:05:52](<https://www.youtube.com/watch?v=fZyKcJQZrDA&t=3952s>) | [LV26 · Transcript](<https://singjupost.com/the-basement-luigi-vendittelli-why-bob-lazar-skipped-congress-to-film-in-montreal-transcript/#:~:text=door%20that%20led%20right%20into%20the%20hangar>) |
+| [Where the desks belonged](https://s4-atlas-94fc7ee5.vercel.app/#s4/desks) | Lazar recalls correcting a desk and remembering a whiteboard. Vendittelli describes turning two desks to face each other. | [CR26 · 39:12](<https://www.youtube.com/watch?v=fZyKcJQZrDA&t=2352s>) | [LV26 · Transcript](<https://singjupost.com/the-basement-luigi-vendittelli-why-bob-lazar-skipped-congress-to-film-in-montreal-transcript/#:~:text=two%20desks%20pointed%20at%20each%20other>) |
+| [An uncertain bump on the ring](https://s4-atlas-94fc7ee5.vercel.app/#s4/crown@0.6,10.1,3.64,ring) | Lazar rates the match to his memory and singles out a detail he could not place. Vendittelli explains what he measured up to the tip. | [CR26 · 1:04:35](<https://www.youtube.com/watch?v=fZyKcJQZrDA&t=3875s>) | [D24 · 30:11](<https://www.youtube.com/watch?v=-PMPEGUCirw&t=1811s>) |
+| [A reversed flag](https://s4-atlas-94fc7ee5.vercel.app/#s4/flag) | Lazar recalls seeing a sticker near the opening. The director estimates its size. Compare the view above the rail with the landing. | [CR26 · 1:00:55](<https://www.youtube.com/watch?v=fZyKcJQZrDA&t=3655s>) | [D24 · 1:19:34](<https://www.youtube.com/watch?v=-PMPEGUCirw&t=4774s>) |
+| [Measuring the gap](https://s4-atlas-94fc7ee5.vercel.app/#s4/boarding) | Lazar remembers having to crawl inside. Vendittelli describes how a sliding patio door helped them estimate the opening. | [CR26 · 1:01:49](<https://www.youtube.com/watch?v=fZyKcJQZrDA&t=3709s>) | [D24 · 27:17](<https://www.youtube.com/watch?v=-PMPEGUCirw&t=1637s>) |
+| [Why the cabin was so dark](https://s4-atlas-94fc7ee5.vercel.app/#s4/lamps@-26,-13,1.32,tripods) | Lazar says the portable lamps lit only what they pointed at. Vendittelli describes the stands. Start here with just the eight bulbs. | [CR26 · 9:58](<https://www.youtube.com/watch?v=fZyKcJQZrDA&t=598s>) | [D24 · 1:13:36](<https://www.youtube.com/watch?v=-PMPEGUCirw&t=4416s>) |
+| [Looking through a wall](https://s4-atlas-94fc7ee5.vercel.app/#s4/arch@20,-4,2.08,clear) | Lazar likens the surface to a shower door. Vendittelli describes a hollow arch. Try the view before the writing appeared. | [CR26 · 1:23:35](<https://www.youtube.com/watch?v=fZyKcJQZrDA&t=5015s>) | [LV26 · Transcript](<https://singjupost.com/the-basement-luigi-vendittelli-why-bob-lazar-skipped-congress-to-film-in-montreal-transcript/#:~:text=that%20archway%20superstructure>) |
+| [A look below the floor](https://s4-atlas-94fc7ee5.vercel.app/#s4/cells@26,-23,2.14,fold) | Lazar recalls looking down toward the emitters. The director places a honeycomb opening on the left as you enter. | [CR26 · 1:02:00](<https://www.youtube.com/watch?v=fZyKcJQZrDA&t=3720s>) | [D24 · 1:11:47](<https://www.youtube.com/watch?v=-PMPEGUCirw&t=4307s>) |
+
 ## Tour index
 
 | No. | Stop | Period | Basis | References |
@@ -70,26 +89,30 @@ The 1989 report puts the cutoff at 20–30 feet. In 2019 Lazar said 5–10 feet 
 | 2 | [OXCART Hangar](https://s4-atlas-94fc7ee5.vercel.app/#oxcart) | Mid-1960s | Record | [C6](#c6) · [OX](#ox) · [NASA](#nasa) · [A12M](#a12m) · [A12](#a12) · [A12B](#a12b) · [A12D](#a12d) · [A12P](#a12p) |
 | 3 | [Groom Lake](https://s4-atlas-94fc7ee5.vercel.app/#groom) | Late 1980s | Record | [C2](#c2) · [CIA](#cia) · [JAN](#jan) · [B73](#b73) · [J19](#j19) · [T1](#t1) · [CAL](#cal) |
 | 4 | [Air Stairs](https://s4-atlas-94fc7ee5.vercel.app/#ramp) | Late 1980s | Interpretation | [C6](#c6) · [NS](#ns) · [B73](#b73) · [JAN](#jan) |
-| 5 | [Staff Bus](https://s4-atlas-94fc7ee5.vercel.app/#coach) | 1988–89 account | Testimony | [T1](#t1) · [K21](#k21) · [G89](#g89) · [DR](#dr) · [DIS](#dis) |
-| 6 | [Driver’s Seat](https://s4-atlas-94fc7ee5.vercel.app/#driver) | Exhibit view | Interpretation | [T1](#t1) · [G89](#g89) · [DR](#dr) |
-| 7 | [Papoose Lake](https://s4-atlas-94fc7ee5.vercel.app/#papoose) | 1988–89 account | Testimony | [K89](#k89) · [G89](#g89) · [DR](#dr) · [BASE](#base) · [DEM](#dem) |
-| 8 | [Hangar Apron](https://s4-atlas-94fc7ee5.vercel.app/#court) | 1988–89 account | Testimony | [BASE](#base) · [T1](#t1) · [L91](#l91) · [FP](#fp) · [DR](#dr) · [ENTRY](#entry) · [J19](#j19) |
-| 9 | [Hangar Doors](https://s4-atlas-94fc7ee5.vercel.app/#threshold) | 1988–89 account | Testimony | [CAL](#cal) · [G89](#g89) · [A90](#a90) · [J19](#j19) · [T2](#t2) |
-| 10 | [S-4 Hangar](https://s4-atlas-94fc7ee5.vercel.app/#hangar) | 1988–89 account | Testimony | [A90](#a90) · [T2](#t2) · [L91](#l91) · [FP](#fp) · [J19](#j19) · [J26](#j26) · [CIA](#cia) |
-| 11 | [Disc Rim](https://s4-atlas-94fc7ee5.vercel.app/#rim) | 1988–89 account | Testimony | [J19](#j19) · [DP](#dp) · [L91](#l91) · [SK](#sk) |
-| 12 | [Adjoining Bays](https://s4-atlas-94fc7ee5.vercel.app/#annex) | 1988–89 account | Testimony | [K13](#k13) · [T2](#t2) · [J19](#j19) · [J26](#j26) |
-| 13 | [Service Gallery](https://s4-atlas-94fc7ee5.vercel.app/#gallery) | Exhibit view | Interpretation | [G89](#g89) · [J19](#j19) · [SK](#sk) |
-| 14 | [Reader Station](https://s4-atlas-94fc7ee5.vercel.app/#corridor) | 1988–89 account | Testimony | [ENTRY](#entry) · [T1](#t1) · [L91](#l91) · [G89](#g89) · [J19](#j19) · [FP](#fp) · [ID72](#id72) · [HG](#hg) · [ID80](#id80) |
-| 15 | [Main Corridor](https://s4-atlas-94fc7ee5.vercel.app/#passage) | 1988–89 account | Testimony | [T1](#t1) · [T2](#t2) · [ENTRY](#entry) · [FP](#fp) · [J19](#j19) |
-| 16 | [Propulsion Lab](https://s4-atlas-94fc7ee5.vercel.app/#lab) | 1988–89 account | Testimony | [T3](#t3) · [T5](#t5) · [K89](#k89) · [G89](#g89) · [J19](#j19) · [J26](#j26) · [A90](#a90) · [RC](#rc) · [RSC](#rsc) |
-| 17 | [Rear Workbench](https://s4-atlas-94fc7ee5.vercel.app/#cylinder) | 1988–89 account | Testimony | [T2](#t2) · [T5](#t5) · [B97](#b97) · [BD](#bd) · [J19](#j19) · [COMP](#comp) · [LV26](#lv26) |
-| 18 | [Briefing Room](https://s4-atlas-94fc7ee5.vercel.app/#briefing) | 1988–89 account | Testimony | [T1](#t1) · [T5](#t5) · [K89](#k89) · [J19](#j19) · [J26](#j26) · [FP](#fp) |
-| 19 | [Work Stand 41](https://s4-atlas-94fc7ee5.vercel.app/#stairs) | 1988–89 account | Testimony | [L91](#l91) · [T2](#t2) · [A90](#a90) · [J19](#j19) · [J26](#j26) |
-| 20 | [Entry Hatch](https://s4-atlas-94fc7ee5.vercel.app/#hatch) | 1988–89 account | Testimony | [G89](#g89) · [DP](#dp) · [L91](#l91) · [J26](#j26) |
-| 21 | [Main Deck](https://s4-atlas-94fc7ee5.vercel.app/#cabin) | 1988–89 account | Testimony | [J19](#j19) · [BD](#bd) · [A90](#a90) · [L91](#l91) · [J26](#j26) · [WR](#wr) · [T2](#t2) · [B97](#b97) · [LV26](#lv26) · [AA26](#aa26) |
-| 22 | [At Seat Height](https://s4-atlas-94fc7ee5.vercel.app/#seat) | Exhibit view | Interpretation | [L91](#l91) · [T2](#t2) · [K21](#k21) · [B97](#b97) · [J19](#j19) · [J26](#j26) · [BD](#bd) · [ENG](#eng) · [WR](#wr) · [AA26](#aa26) |
-| 23 | [Reactor](https://s4-atlas-94fc7ee5.vercel.app/#reactor) | 1988–89 account | Testimony | [G89](#g89) · [J19](#j19) · [ENG](#eng) · [BD](#bd) · [RSC](#rsc) · [LV26](#lv26) · [B97](#b97) |
-| 24 | [Lower Deck](https://s4-atlas-94fc7ee5.vercel.app/#lower) | Exhibit view | Interpretation | [T2](#t2) · [T5](#t5) · [B97](#b97) · [J19](#j19) · [ENG](#eng) · [BD](#bd) · [A90](#a90) · [COMP](#comp) · [LV26](#lv26) |
+| 5 | [Staff Bus](https://s4-atlas-94fc7ee5.vercel.app/#coach) | 1988–89 account | Testimony | [T1](#t1) · [T2](#t2) · [K21](#k21) · [G89](#g89) · [DR](#dr) · [DIS](#dis) · [CR26](#cr26) |
+| 6 | [Front Row](https://s4-atlas-94fc7ee5.vercel.app/#rider) | 1988–89 account | Testimony | [CR26](#cr26) · [CR87](#cr87) · [T1](#t1) · [T2](#t2) · [B97](#b97) · [AA26](#aa26) |
+| 7 | [Driver’s Seat](https://s4-atlas-94fc7ee5.vercel.app/#driver) | Exhibit view | Interpretation | [T1](#t1) · [G89](#g89) · [DR](#dr) · [CR26](#cr26) · [CR87](#cr87) |
+| 8 | [Staff Entrance](https://s4-atlas-94fc7ee5.vercel.app/#entry) | 1988–89 account | Testimony | [D24](#d24) · [CR26](#cr26) · [DR](#dr) · [ENTRY](#entry) · [T1](#t1) · [J19](#j19) |
+| 9 | [Papoose Lake](https://s4-atlas-94fc7ee5.vercel.app/#papoose) | 1988–89 account | Testimony | [K89](#k89) · [G89](#g89) · [DR](#dr) · [BASE](#base) · [DEM](#dem) · [BC26](#bc26) |
+| 10 | [Hangar Apron](https://s4-atlas-94fc7ee5.vercel.app/#court) | 1988–89 account | Testimony | [BASE](#base) · [T1](#t1) · [L91](#l91) · [FP](#fp) · [DR](#dr) · [ENTRY](#entry) · [J19](#j19) · [CR26](#cr26) |
+| 11 | [Hangar Doors](https://s4-atlas-94fc7ee5.vercel.app/#threshold) | 1988–89 account | Testimony | [CAL](#cal) · [G89](#g89) · [A90](#a90) · [J19](#j19) · [T2](#t2) · [CR26](#cr26) |
+| 12 | [S-4 Hangar](https://s4-atlas-94fc7ee5.vercel.app/#hangar) | 1988–89 account | Testimony | [A90](#a90) · [T2](#t2) · [L91](#l91) · [FP](#fp) · [J19](#j19) · [J26](#j26) · [LV26](#lv26) · [FILM](#film) · [CR26](#cr26) · [FC1](#fc1) · [CIA](#cia) |
+| 13 | [Disc Rim](https://s4-atlas-94fc7ee5.vercel.app/#rim) | 1988–89 account | Testimony | [J19](#j19) · [DP](#dp) · [L91](#l91) · [SK](#sk) |
+| 14 | [Adjoining Bays](https://s4-atlas-94fc7ee5.vercel.app/#annex) | 1988–89 account | Testimony | [K13](#k13) · [T2](#t2) · [J19](#j19) · [J26](#j26) · [AA26](#aa26) · [CR26](#cr26) · [GSP26](#gsp26) |
+| 15 | [Before the Test](https://s4-atlas-94fc7ee5.vercel.app/#bays) | 1988–89 account | Interpretation | [GSP26](#gsp26) · [CR26](#cr26) · [CR87](#cr87) · [AA26](#aa26) · [T2](#t2) · [J19](#j19) · [LV26](#lv26) |
+| 16 | [Service Gallery](https://s4-atlas-94fc7ee5.vercel.app/#gallery) | Exhibit view | Interpretation | [G89](#g89) · [J19](#j19) · [SK](#sk) · [B97](#b97) · [DP](#dp) · [FC2](#fc2) |
+| 17 | [Reader Station](https://s4-atlas-94fc7ee5.vercel.app/#corridor) | 1988–89 account | Testimony | [ENTRY](#entry) · [T1](#t1) · [L91](#l91) · [G89](#g89) · [J19](#j19) · [FP](#fp) · [ID72](#id72) · [HG](#hg) · [ID80](#id80) · [CR26](#cr26) · [GSP26](#gsp26) |
+| 18 | [Main Corridor](https://s4-atlas-94fc7ee5.vercel.app/#passage) | 1988–89 account | Testimony | [T1](#t1) · [T2](#t2) · [ENTRY](#entry) · [FP](#fp) · [J19](#j19) · [LV26](#lv26) · [CR26](#cr26) · [D24](#d24) |
+| 19 | [Infirmary](https://s4-atlas-94fc7ee5.vercel.app/#medical) | 1988–89 account | Testimony | [CR26](#cr26) · [B97](#b97) · [FP](#fp) · [FILM](#film) · [GSP26](#gsp26) · [CR87](#cr87) |
+| 20 | [Propulsion Lab](https://s4-atlas-94fc7ee5.vercel.app/#lab) | 1988–89 account | Testimony | [T3](#t3) · [T5](#t5) · [K89](#k89) · [G89](#g89) · [J19](#j19) · [J26](#j26) · [LV26](#lv26) · [CR26](#cr26) · [GSP26](#gsp26) · [A90](#a90) · [RC](#rc) · [RSC](#rsc) |
+| 21 | [Rear Workbench](https://s4-atlas-94fc7ee5.vercel.app/#cylinder) | 1988–89 account | Testimony | [T2](#t2) · [T5](#t5) · [B97](#b97) · [BD](#bd) · [J19](#j19) · [COMP](#comp) · [LV26](#lv26) |
+| 22 | [Briefing Room](https://s4-atlas-94fc7ee5.vercel.app/#briefing) | 1988–89 account | Testimony | [T1](#t1) · [T5](#t5) · [K89](#k89) · [J19](#j19) · [J26](#j26) · [FP](#fp) · [CR26](#cr26) |
+| 23 | [Work Stand 41](https://s4-atlas-94fc7ee5.vercel.app/#stairs) | 1988–89 account | Testimony | [L91](#l91) · [T2](#t2) · [A90](#a90) · [B97](#b97) · [J19](#j19) · [J26](#j26) · [CR26](#cr26) · [LV26](#lv26) · [FILM](#film) |
+| 24 | [Entry Hatch](https://s4-atlas-94fc7ee5.vercel.app/#hatch) | 1988–89 account | Testimony | [G89](#g89) · [DP](#dp) · [L91](#l91) · [J26](#j26) · [CR26](#cr26) |
+| 25 | [Main Deck](https://s4-atlas-94fc7ee5.vercel.app/#cabin) | 1988–89 account | Testimony | [J19](#j19) · [BD](#bd) · [A90](#a90) · [L91](#l91) · [J26](#j26) · [WR](#wr) · [T2](#t2) · [B97](#b97) · [LV26](#lv26) · [AA26](#aa26) · [CR26](#cr26) |
+| 26 | [At Seat Height](https://s4-atlas-94fc7ee5.vercel.app/#seat) | Exhibit view | Interpretation | [L91](#l91) · [T2](#t2) · [K21](#k21) · [B97](#b97) · [J19](#j19) · [J26](#j26) · [BD](#bd) · [ENG](#eng) · [WR](#wr) · [AA26](#aa26) · [FC2](#fc2) |
+| 27 | [Reactor](https://s4-atlas-94fc7ee5.vercel.app/#reactor) | 1988–89 account | Testimony | [G89](#g89) · [J19](#j19) · [ENG](#eng) · [BD](#bd) · [RSC](#rsc) · [LV26](#lv26) · [B97](#b97) |
+| 28 | [Lower Deck](https://s4-atlas-94fc7ee5.vercel.app/#lower) | Exhibit view | Interpretation | [T2](#t2) · [T5](#t5) · [B97](#b97) · [J19](#j19) · [ENG](#eng) · [BD](#bd) · [A90](#a90) · [COMP](#comp) · [LV26](#lv26) |
 
 ## Records
 
@@ -237,15 +260,15 @@ Removed hatch, crawling entry, an early size guess about the group of craft, hil
 Bob Lazar · 1991 presentation · SozAI transcript<br>
 40:25–43:51 disc, 45:03 transit, 46:40–47:38 doors, ID and bay
 
-At 40:50 the transcript puts the width at 40 ft and height at 16 ft. It also gives an approximate 60° door angle, sand texture, 20,000 lb crane and 41 marking. Machine transcription includes obvious errors. We do not use it to resolve names or unclear phrases.
+At 40:50 the transcript puts the width at 40 ft and height at 16 ft. It also gives an approximate 60° door angle, sand texture, a striped badge at 46:53, a 20,000 lb crane and, at 47:38, a black 41 circled in white on equipment. Machine transcription includes obvious errors. We do not use it to resolve names or unclear phrases.
 
 ### B97
 
 **[Coast to Coast AM · UFOs and Area 51](<https://fight.fudgie.org/search/show/ab/episode/19970926_Fri>)**<br>
 Art Bell with Bob Lazar · 26 September 1997<br>
-Transcript · 23:25 · 34:26 · 1:10:38–1:16:26 · 1:46:11 · 2:00:02 · 2:05:33–2:13:27
+Transcript · 23:25 · 34:26 · 52:02 · 1:10:38–1:16:26 · 1:46:11 · 2:00:02 · 2:05:33–2:13:27
 
-Lazar describes the finish and arches at 2:05:33, the 52 × 16 ft envelope at 2:08:11, parallel seats at 2:08:45, the opening on the left at 2:09:36 and a notch at 2:10:36. He mentions a missing amplifier at 2:12:17 and three emitters at 2:12:41. Times include breaks.
+At 52:02 he mentions a medical office and a nurse. Lazar places a flag sticker beside the open hatch at 1:12:26. He describes the finish and arches at 2:05:33, the 52 × 16 ft envelope at 2:08:11, parallel seats at 2:08:45, the opening on the left at 2:09:36 and a notch at 2:10:36. He mentions a missing amplifier at 2:12:17 and three emitters at 2:12:41. Times include breaks.
 
 ### TX
 
@@ -261,7 +284,7 @@ JFI introduces these as recordings for multiple film projects. The index does no
 Bob Lazar · archived JFI transcript<br>
 Side A, flight from McCarran · Side B, second trip and briefing sequence
 
-A comparison with a 727, a dark blue school bus, painted windows, an entrance around a corner, earth on the door, two shades of green and metal doors. Lazar corrects an interviewer’s count of the files to 121.
+A comparison with a 727, a seat at the back of a navy school bus, painted windows, an entrance around a corner, earth on the door, two shades of green and metal doors. Lazar corrects an interviewer’s count of the files to 121.
 
 ### T2
 
@@ -319,13 +342,69 @@ Bob Lazar & Jeremy Corbell · 20 June 2019<br>
 
 Travel, first encounter, lab, uncertainty over briefings, interior, the Andrews size estimate, hover, folding grid and hand reader. Podscripts is a searchable transcript. Names, speaker breaks and times can drift.
 
+### VR26
+
+**[Lazar on seeing the S4 set](<https://www.youtube.com/watch?v=Lb_1d68vx-g&t=224s>)**<br>
+Bob Lazar & Luigi Vendittelli · PowerfulJRE · 3 April 2026<br>
+Episode 2479 · 03:54 VR review · 05:37–06:25 reaction to the finished film
+
+Lazar describes moving through a digital set in goggles, correcting color and placement on visits to Canada, and recognizing the finished scenes. This reports his reaction to the film. It gives no independent evidence for the facility. J26 indexes the same conversation.
+
 ### J26
 
 **[The Joe Rogan Experience #2479](<https://podscripts.co/podcasts/the-joe-rogan-experience/2479-bob-lazar-luigi-vendittelli>)**<br>
 Bob Lazar & Luigi Vendittelli · 3 April 2026<br>
-16:15–17:07 · 20:47 · 26:54–27:38 · 31:10–32:08 · 1:36:52–1:37:34 · 2:26:56–2:40:08 · 2:50:43
+03:54–06:25 · 16:15–17:25 · 20:47 · 26:54–27:38 · 31:10–32:08 · 1:36:52–1:37:34 · 1:40:24–1:41:03 · 2:26:56–2:40:08 · 2:50:43
 
-Wall poster, seat function, the upper ring, bench demonstration, lamps, exposure, flag orientation and the limits of the adjoining-bay view. Some details come from the filmmaker recounting his discussions. His interpretation of imagery cannot establish a site.
+Wall poster, amplifier cut out, seat function, the upper ring, bench demonstration, copper-colored plates inside a hollow cylinder, lamps, exposure, flag orientation and the limits of the adjoining-bay view. At 2:34:01–2:35:42 Vendittelli describes the flag sightline in VR. Some details come from the filmmaker recounting his discussions. His interpretation of imagery cannot establish a site.
+
+### FC1
+
+**[Lazar rates the film and describes the VR review](<https://www.forbes.com/sites/jimclash/2026/04/06/new-s4-film-explores-lazar-story-of-alien-spacecraft-at-area-51/>)**<br>
+Jim Clash with Bob Lazar · Forbes · 6 April 2026<br>
+Part 1 · first two exchanges, the flag and the bus
+
+Asked how S4 compares with other films, Lazar describes more than three years of back and forth with Vendittelli and rates the result 9.8 out of 10 for accuracy. He singles out walking in a headset. This is his appraisal of the film alone. The edited interview also recounts a flag, a navy bus and a separate day for paperwork.
+
+### FC2
+
+**[Lazar gives a diameter and describes the seats](<https://www.forbes.com/sites/jimclash/2026/04/07/bob-lazar-it-became-frightening-to-go-to-work-at-area-51/>)**<br>
+Jim Clash with Bob Lazar · Forbes · 7 April 2026<br>
+Part 2 · other craft and conditions inside the Sport Model
+
+Lazar gives 52.8 ft across and 16 ft high. The edited text says “We measured” without specifying who, when or how. In 2019 he described estimating the diameter with John Andrews. He recalls crawling in, standing near the center and one seat facing the central apparatus. The two Forbes articles come from the same conversation.
+
+### D24
+
+**[How the director checked the dimensions](<https://www.youtube.com/watch?v=-PMPEGUCirw&t=1637s>)**<br>
+Chris Ramsay with Luigi Vendittelli · DEBRIEFED 09 · October 2024<br>
+11:02–11:48 · 27:17 · 30:11–32:21 · 39:52–43:05 · 1:11:47 · 1:13:36 · 1:19:34 · 1:22:44 · 1:26:32–1:29:17
+
+In the preview at 11:02, Lazar recalls an empty turnout, a small door in the hillside and a camera pointing down from a white housing. Vendittelli recalls Lazar using a patio door to demonstrate the opening. He gives 16½ ft including the tip, a rim around 6 ft high and a reversed sticker about 7 by 3½–4 inches. He distinguishes the closed hangar in an early headset review from the daylight study with the door open. He describes a pair of lab entrances on the left and a short passage to the nurse on the right after the double doors. The figures describe the reconstruction process.
+
+### CR26
+
+**[DEBRIEFED #83 · Reviewing S4](<https://www.youtube.com/watch?v=fZyKcJQZrDA&t=352s>)**<br>
+Chris Ramsay with Bob Lazar · 10 April 2026<br>
+05:52–06:20 · 09:05–10:35 · 23:46–25:32 · 28:40–30:49 · 33:10–34:39 · 37:54–41:29 · 59:58–1:02:10 · 1:04:35–1:06:11 · 1:11:29 · 1:14:34–1:15:43 · 1:21:47 · 1:23:35–1:24:01 · 1:37:41–1:38:38
+
+Lazar recalls reviewing the graphics, the dark hull, portable lights, bus, entry, badge and checkup. Asked specifically about the film’s infirmary and hangars, he recognizes both. He distinguishes a view outside the bus from what he could see on the ride. At 1:04:35 he rates the craft against his memory, questions one detail on the insulating ring and says he only saw the test after the craft was outside. He describes the reversed flag, boarding, the lab door, cords and open bays. At 1:23:35 he qualifies his earlier description of the clear arch, comparing it to milky glass. At 40:59 he questions the order of the checkup and briefings. At 41:12 he describes a stack of blue folders.
+
+### CR87
+
+**[DEBRIEFED #87 · Before the test](<https://fight.fudgie.org/search/show/bf/episode/20260508_Fri_SSeJ2883nF4#line1311>)**<br>
+Chris Ramsay with Bob Lazar · 8 May 2026<br>
+20:38–21:12 · 21:14–22:22 · 28:09–28:56
+
+In a follow-up interview Lazar recalls looking toward the bus driver with the side windows covered. At 21:51 he says the call to watch the test came after the craft was outside. He gives no account of how it left the bay. The discussion at 28:09 distinguishes the interviewer’s description of the drink from Lazar’s own recollection. Times follow the video transcript.
+
+### GSP26
+
+**[GSP Podcast · “I Was Inside a UFO”](<https://www.youtube.com/watch?v=PHoU0wxVF9Q&t=199s>)**<br>
+Georges St-Pierre with Bob Lazar · 4 August 2026<br>
+03:19–04:23 · 07:40–09:00 · 14:21–15:14
+
+Lazar says the evolving model jogged a memory of a door. He recalls entering around the side, the slot that dispensed his badge, the nurse and briefings. Later he describes the lab door and a view into neighboring bays before a test, when he says the Sport Model was already outside. Times follow the Podcast Rex transcript and can vary with the recording.
 
 ### AA26
 
@@ -335,13 +414,21 @@ PodcastTranscript AI · bus and corridor · sightlines past the waveguide · rad
 
 The discussion contrasts two seats with clear sightlines and one facing a pipe. Lazar describes two other shapes, markings with depth on a translucent wall and a silent rise with a glow. The automatic transcript contains errors and merges speakers.
 
+### BC26
+
+**[Beyond Contact 106 · UFOs & S4](<https://www.iheart.com/podcast/1119-beyond-contact-176825196/episode/episode-106-ufos-s4-with-335254928/>)**<br>
+Captain Ron with Luigi Vendittelli · iHeart · 29 May 2026<br>
+05:27–06:14 · 19:55–20:39 · 24:12–25:25 · 34:07–34:52
+
+Vendittelli dates a headset demonstration to November 2023 in Las Vegas. He says Lazar helped place and orient the doors and approved the base, hill and lake before artists finished the vegetation and rocks. This is a production history. The claimed location and interpretation of satellite images remain unverified. The automatic transcript misspells several names.
+
 ### LV26
 
 **[The Basement · Reconstructing S-4](<https://singjupost.com/the-basement-luigi-vendittelli-why-bob-lazar-skipped-congress-to-film-in-montreal-transcript/>)**<br>
 AJ Gentile with Luigi Vendittelli · May 2026<br>
 The Singju Post · Building the 3D Model · Emitters and Waveguides · lighting discussion
 
-The filmmaker discusses interviewing Lazar, making revisions, the 2-inch arch, 3-inch tube and low lights. The transcript gives two different digital model widths. This is a production account, one step removed from the witness.
+Vendittelli describes working with Lazar through successive versions of the set. Search for “cabinet” for the lab door, facing desks, panel and sink. Search “jagged” and “lips to the bottom” for the cut amplifier and the hatch. The smaller doors, X braces and lighting are also discussed. Search “off-white” for the lab finish and condition of the equipment. This is the filmmaker’s report of the review.
 
 ## Drawings
 
@@ -385,7 +472,7 @@ The site offers an old CAD file for personal interest. The 156,596-byte response
 John Andrews · interview dated 25 November 1990<br>
 Archived reprint, pp. 2–4
 
-The 13-inch kit at 1:48, a bright painted bay, stairs marked 41, humorous wall posters, upper level limits and hexagonal grid. This is a model designer’s account of his interviews. It includes later editorial additions.
+The 13-inch kit at 1:48, a bright painted bay, a yellow work stand marked 41, humorous wall posters, upper level limits and hexagonal grid. This is a model designer’s account of his interviews. It includes later editorial additions.
 
 ### JFI
 
@@ -399,9 +486,9 @@ The project lists Lazar, Farhat and Clete Keith. Its descriptive pages are a col
 
 **[S-4 base plan](<https://boblazararchive.net/baseplan.htm>)**<br>
 JFI · archived project<br>
-Hangar, gantry, lab and briefing room
+Nurse’s office, hangar, gantry, lab and briefing room
 
-End bay, interconnecting sliding doors, a 20,000 lb overhead crane, a machine bearing an X-ray mark and a small reading room with roughly 120 blue folders. This page calls the bays identical. Compare the 2026 discussion of a wider first bay.
+A visit to the nurse, end bay, interconnecting sliding doors, a 20,000 lb overhead crane, a machine bearing an X-ray mark and a small reading room with roughly 120 blue folders. This page calls the bays identical. Compare the 2026 discussion of a wider first bay.
 
 ### DR
 
@@ -490,6 +577,22 @@ StealthSkater archive · 2003 copy<br>
 Mixed authorship, pp. 7–10
 
 Includes a 2 ft by 4 ft estimate for the cylinders, the 52 ft diameter and a later repetition of 52 ft 9 in. The collection shifts between attributed text, commentary and copies.
+
+### FILM
+
+**[S4: The Bob Lazar Story](<https://projectgravitaur.com/>)**<br>
+Luigi Vendittelli · Project Gravitaur<br>
+Public project page · second silent loop · opening 0:05–0:07 · interior 0:08–0:15
+
+In the public preview, light escapes beneath a partly raised shutter. A large round 41, small ceiling lights, diagonally braced doors, a rolling stair and twin work lights appear inside. The footage illustrates the filmmakers’ choices. It offers no measured scale.
+
+### VFX
+
+**[We Recreated S4 with Bob Lazar!](<https://www.youtube.com/watch?v=LNDDsdOEUY4>)**<br>
+Project Gravitaur · The Making of Project Gravitaur VFX<br>
+Public production diary · project description
+
+The production team describes building the late-1980s setting with Lazar. The team’s statement and the director’s interviews concern the same reconstruction. They do not provide independent observations of the site.
 
 ## Context
 
@@ -613,13 +716,21 @@ Independent critical commentary
 
 Challenges the narrative and proposes alternatives. Treated as a critical perspective. The alternatives remain conjecture.
 
-### FILM
+### S4TX
 
-**[S4: The Bob Lazar Story](<https://projectgravitaur.com/>)**<br>
-Luigi Vendittelli · Project Gravitaur<br>
-Film identification and public distribution information
+**[S4 dialogue · unofficial transcript](<https://www.transcripts.foreverdreaming.org/viewtopic.php?t=240721>)**<br>
+Forever Dreaming · 2026<br>
+Search “a little more than a span”, “52 feet 9 inches”, “opaque blue” and “copper colored”
 
-A likely match for the film with detailed digital environments. The public page and the 2026 discussion inform identification. The paid feature was not accessed.
+The public transcript describes the flag beside a hand, the crane rating, two green wall colors, a 16 ft height, a dark ring, black marks tilting on blue and copper-colored plates. It does not distinguish every speaker or date older material. Use the dialogue alongside the interviews and your own edition of the film.
+
+### CUES
+
+**[S4 topic index and film times](<https://github.com/AdvancedScientificResearchProjects/ASRP_UAP_Reverse_Engineering_Study/blob/main/bob-lazar-archive/analysis/topical/2026_s4_doc_topical.md>)**<br>
+Advanced Scientific Research Projects · public film commentary<br>
+Sections 5–6 · Sport Model and S-4, with approximate times in the 114-minute film
+
+A third-party topic index places the reader near 20:03, the flag at 42:45 and a 52 ft 9 in description near 47:04. It also indexes the seats, cutout, emitters and other bays. Use these times to find passages in your own edition. They are approximate, and were not checked against a purchased copy. The public transcript provides a separate check on the wording.
 
 ### COR
 
@@ -627,7 +738,7 @@ A likely match for the film with detailed digital environments. The public page 
 Jeremy Corbell · Extraordinary Beliefs<br>
 Earlier documentary, official project page
 
-Another possible title. The film page and the sketch listing provide context. No film frame, soundtrack or production model is embedded here.
+The earlier Corbell film is associated with a published sketch. Its visual interpretation is distinct from the later reconstruction directed by Vendittelli.
 
 ### BOOK
 

@@ -93,13 +93,22 @@ def setup():
     elif args.scene in ('groom','angel','oxcart'):
         import airfield
         airfield.construct(args.scene)
+    elif args.scene=='entry':
+        import entry
+        entry.construct()
+    elif args.scene=='bays':
+        import bays
+        bays.construct(args.props)
+    elif args.scene=='night':
+        import night
+        night.construct(args.props,args.probes)
     elif args.scene=='coach':
         import coach
         coach.construct()
-    elif args.scene=='lab':
+    elif args.scene in ('lab','cabinet'):
         import lab
-        lab.construct()
-    elif args.scene in ('hall','s4','flight','cabin','arch','lower'):
+        lab.construct(cabinet=args.scene=='cabinet')
+    elif args.scene in ('hall','s4','flight','cabin','arch','clear','blue','lower','tripods'):
         import hall
         if args.scene in ('s4','flight'):
             import apron
@@ -113,7 +122,8 @@ def setup():
                 cabin.construct()
         elif args.scene!='hall':
             import cabin
-            cabin.construct(clear=args.scene=='arch',opened=args.scene=='lower')
+            cabin.construct(clear=args.scene in ('arch','clear','blue'),blue=args.scene=='blue',opened=args.scene=='lower',
+                            fill_light=args.scene!='tripods',marks=args.scene!='clear')
     else:
         raise ValueError(args.scene)
     camera(triplet(args.camera,pos),triplet(args.target,aim),args.fov)

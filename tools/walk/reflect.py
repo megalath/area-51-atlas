@@ -6,10 +6,11 @@ from PIL import Image
 from surface import ROOT,WEB
 cv2.setNumThreads(2)
 
-def center_map():
+def center_map(name):
     # Reflection-only view from inside the disc's silhouette, with it removed.
     # The original probe is available when rebuilding the tour from scratch.
-    hdr=ROOT/'.studio'/'bay.exr'
+    hdr=ROOT/'.studio'/(name+'.exr')
+    if name=='evening' and not hdr.exists():raise ValueError('Render the evening probe first with preview.py night --probes')
     if hdr.exists():
         import OpenEXR
         with OpenEXR.File(str(hdr),separate_channels=True) as f:
@@ -27,8 +28,8 @@ def prefilter(name,lit):
     n,h,w,_=maps.shape
     if w!=512:maps=np.array([cv2.resize(r,(512,256)) for r in maps])
     probes=lit['centers'].tolist()
-    if name=='bay':
-        maps=np.concatenate([maps,center_map()[None]])
+    if name in ('bay','evening'):
+        maps=np.concatenate([maps,center_map(name)[None]])
         probes.append([0,0,2.7])
     levels=[(.064,512,0,0),(.251,256,512,0),(.398,128,512,128),(.605,64,512,192)]
     layout=np.zeros((len(maps)*256,768,3),dtype=np.float32)

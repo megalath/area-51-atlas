@@ -35,11 +35,12 @@
 }
 .walk-back,.walk-actions{display:flex;align-items:center;gap:10px;pointer-events:auto}
 .walk-back{gap:16px;min-width:0}
+.walk-actions,.walk-back button{flex-shrink:0}
 .walk-back p,.walk-back h2{text-shadow:0 2px 13px #000a}
 .walk-back p{display:flex;align-items:center;gap:9px;font-size:10px;letter-spacing:.16em;color:var(--accent2)}
 .walk-back h2{font-size:clamp(22px,2vw,31px);letter-spacing:-.043em;font-weight:570;margin-top:5px;line-height:1.08}
 .walk-back button:after{left:0;transform:translateY(0)!important}
-.walk-actions button[aria-pressed=true],.locked [data-w=capture]{color:var(--accent2)}
+.walk-actions button[aria-busy=true],.walk-actions button[aria-pressed=true],.locked [data-w=capture]{color:var(--accent2)}
 .walk-actions button:last-child:after,.drawer-header button:after{right:0;left:auto;transform:translateY(0)!important}
 .walk-next,.walk-toast,.roam-heading,.cross-dot,.walk-tip{
   position:absolute;left:50%;transform:translateX(-50%)
@@ -169,6 +170,7 @@
   animation:book-in .19s ease-out
 }
 .drawer-header{padding:19px 19px 19px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--rule)}
+@media(pointer:coarse){.drawer-header button[data-tooltip]:after{display:none}}
 .drawer-header h3{font-size:23px;letter-spacing:-.05em;font-weight:570}
 .drawer-header .round{--unit:34px}
 .drawer-body{padding:22px 24px 24px;overflow:auto;overscroll-behavior:contain;scrollbar-color:#ffffff36 transparent;scrollbar-width:thin}
@@ -203,12 +205,49 @@
   box-shadow:0 1px 27px #79ffd8;opacity:0}
 @keyframes measure-hand{0%{top:0;opacity:1}100%{top:100%;opacity:1}}
 .scanning>span{animation:measure-hand .75s 2 alternate linear}
-.badge-paper{margin:21px auto 24px;width:136px;height:189px;background:#e8e5dc;border-radius:8px;
-  color:#1d3558;position:relative;overflow:hidden;text-align:center;box-shadow:0 6px 20px #0006;transform:rotate(-6deg)}
-.badge-paper i{font-style:normal;position:absolute;top:9px;left:9px;font-size:21px}
-.badge-paper span{position:absolute;left:-43px;top:33px;width:227px;height:46px;transform:rotate(40deg);border-block:18px solid #27457c}
-.badge-paper strong,.badge-paper small{position:absolute;bottom:30px;left:0;right:0;font:bold 17px IBM;letter-spacing:.07em}
-.badge-paper small{bottom:13px;font:500 9px IBM}
+.reader-mouth{
+  width:207px;height:14px;background:#060b0e;border:2px solid #353f47;box-shadow:0 1px 2px #ffffff2b,inset 0 1px 4px #000;
+  border-radius:4px;margin:0 auto -8px
+}
+.turn-badge{
+  display:flex;flex-direction:column;align-items:center;padding:0 0 2px;width:min(100%,254px);margin:auto;overflow:hidden;
+  border-radius:3px;position:relative;perspective:765px
+}
+.badge-paper{
+  font:bold 17px IBM;letter-spacing:.07em;display:block;width:137px;height:195px;margin:0 auto 8px;
+  position:relative;transform:translateY(2px) rotateZ(-3deg) rotateY(0);transform-style:preserve-3d;
+  box-shadow:0 8px 25px #0008;border-radius:9px
+}
+.turn-badge[aria-pressed=true] .badge-paper{transform:translateY(2px) rotateZ(2deg) rotateY(180deg)}
+.pass-front,.pass-reverse{
+  position:absolute;inset:0;backface-visibility:hidden;overflow:hidden;border-radius:inherit;
+  background:linear-gradient(119deg,#d8d7cd,#f6f4ee 50%,#d2d2c9 100%);color:#193159;
+  box-shadow:inset 0 0 0 1px #ffffff66,inset 0 -2px 1px #0002;display:flex;
+  flex-direction:column;align-items:center;justify-content:center
+}
+.pass-front strong{margin-top:20px}
+.pass-lines{position:absolute;left:-72px;top:20px;width:245px;height:44px;transform:rotate(-45deg);border-block:17px solid #223f6c;border-bottom-color:#6aafd4}
+.pass-front em{position:absolute;top:21px;right:11px;font:600 10px IBM}
+.pass-front b{position:absolute;bottom:12px;border-top:1px solid #19315955;padding-top:7px;width:78%;font-size:15px;letter-spacing:2px}
+.pass-front i{font-style:normal;color:#121a1f;text-shadow:0 1px 1px white;font-size:17px}
+.badge-paper small{font:500 10px IBM;text-transform:uppercase;letter-spacing:.14em}
+.pass-reverse{transform:rotateY(180deg);background:linear-gradient(118deg,#182947,#243d68 55%,#0d192c);color:white;padding-left:29px}
+.pass-reverse em{font:600 11px IBM;margin-bottom:6px}
+.pass-reverse:before{content:"";background:linear-gradient(90deg,#080a0e,#18181a 69%,#0c0c0c);position:absolute;top:0;bottom:0;left:9px;width:27px}
+.badge-turn{font-weight:510;font-size:13px;color:#ffb891;display:flex;align-items:center;gap:7px;min-height:34px}
+.turn-badge:hover .badge-turn{text-decoration:underline;text-underline-offset:4px}
+@keyframes walk-pending-light{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:no-preference){
+  .walk-actions [data-w=lighting][aria-busy=true] svg{animation:walk-pending-light 1.1s infinite linear}
+  @keyframes return-card{
+    0%{transform:translateY(-100%) rotate(0)}
+    75%{transform:translateY(5px) rotate(-.7deg)}
+    100%{transform:translateY(2px) rotate(-3deg)}
+  }
+  .badge-paper{transition:transform .52s cubic-bezier(.24,.66,.33,1)}
+  .scan-result:not([hidden]) .badge-paper{animation:return-card .44s ease-out}
+}
+.scan-result button+button{margin-top:8px;border:1px solid #ffffff40;background:transparent}
 .scan-result p{display:flex;justify-content:center;gap:9px;margin:12px 0 19px;font-size:15px;letter-spacing:-.019em}
 .scan-result p svg{color:#96e7c6}
 @media (hover:hover){

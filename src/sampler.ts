@@ -2,10 +2,10 @@
  * worker releases them after reading each texture, and transfers complete
  * frames back without a shared memory or cross-origin isolation requirement. */
 import sampler from '../tools/panorama/sampler.wasm?url&inline'
-import { front,side,guard,atlasWidth,atlasHeight,type View } from './space'
+import { front,side,guard,atlasWidth,atlasHeight,type View,type Crop } from './space'
 
 export type Job=
-  | {id:number,type:'load',index:number,photo:ImageBitmap,token:number,max:number}
+  | {id:number,type:'load',index:number,photo:ImageBitmap,token:number,max:number,crop?:Crop}
   | {id:number,type:'draw',width:number,height:number,view:View,token:number,shade:number}
 export type Reply=
   | {id:number,type:'ready',index:number,token:number}
@@ -16,7 +16,7 @@ type Native=WebAssembly.Exports&{
   memory:WebAssembly.Memory
   __heap_base:WebAssembly.Global
   start:(ptr:number,width:number,side:number,border:number)=>void
-  tile:(index:number,ptr:number,width:number,mip:number)=>void
+  tile:(index:number,ptr:number,width:number,mip:number,left:number,top:number,span:number)=>void
   draw:(result:number,w:number,h:number,view:number,x:number,y:number,shade:number,compact:number)=>void
 }
 
@@ -63,7 +63,7 @@ function renderer(){
     transfer.width=transfer.height=1
     return ptr
   }
-  function load(image:ImageBitmap,index:number,max:number){
+  function load(image:ImageBitmap,index:number,max:number,crop?:Crop){
     if(index<0){
       cursor=base
       slots.clear()
@@ -74,7 +74,7 @@ function renderer(){
       const extra=n>1200?4*(n>>1)**2:0
       const pixels=upload(image,index,n,n,extra)
       const half=extra?pixels+4*n*n:0
-      api.tile(index,pixels,n,half)
+      api.tile(index,pixels,n,half,...(crop??[0,0,1] as const))
     }
   }
   return {
@@ -101,7 +101,7 @@ self.onmessage=(event:MessageEvent<Job>)=>{
       try{
         if(index<0)current=id
         if(current!==id)return
-        engine.load(photo,index,job.max)
+        engine.load(photo,index,job.max,job.crop)
       }finally{photo.close()}
       send({id,type:'ready',index,token})
     }else if(current===id){

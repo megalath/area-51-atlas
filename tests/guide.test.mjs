@@ -66,12 +66,15 @@ test('Revolved profile closes at 52 ft. The diameter comparison keeps a constant
   for(const curve of Object.values(profile))for(let i=1;i<curve.length;i++){
     assert.ok(curve[i][0]>curve[i-1][0])
   }
-  assert.equal(widths.length,3)
+  assert.equal(widths.length,4)
   assert.equal(ratio(1),1)
   assert.equal(ratio(0)*52,40)
   assert.equal(ratio(2)*52,52.75)
   assert.equal(diameter(2,false),'52 ft 9 in')
-  assert.deepEqual(widths.map((_,i)=>diameter(i,true)),['12.19 m','15.85 m','16.08 m'])
+  assert.equal(diameter(3,false),'52.8 ft')
+  assert.ok(Math.abs((ratio(3)-ratio(2))*52*12-.6)<1e-9)
+  assert.equal(widths[3].feet,52.8)
+  assert.deepEqual(widths.map((_,i)=>diameter(i,true)),['12.19 m','15.85 m','16.08 m','16.09 m'])
   assert.equal(length(16,true),'4.88 m')
 })
 test('All three accounts share a path. The 2026 version keeps the lift glow without a hiss',()=>{
