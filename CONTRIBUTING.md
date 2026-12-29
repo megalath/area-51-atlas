@@ -46,14 +46,16 @@ npm test
 npm run build
 ```
 
-For a browser change, build first, then run a focused Playwright check. This example covers the panoramic tour, location switching, and shared model and research links.
+For a browser change, build first, then run a focused Playwright check. This example covers the panoramic tour, location switching, film notes, and shared model and research links.
 
 ```sh
 npx playwright install chromium
-npm run test:browser -- panoramas switches share-model share-reader
+npm run test:browser -- published-links panoramas switches share-model share-reader
 ```
 
-The [browser suite](tests/visit.mjs) starts its own preview of `dist/`. Omit the test names for the full suite. Set `CHROMIUM` to the path of an existing Chromium executable if you prefer. For a VR change, `npm run test:headset` emulates a Quest 3 and checks both eyes, navigation, and return to Walk. Physical comfort and frame pacing need a real headset.
+The [browser suite](tests/visit.mjs) starts its own preview of `dist/`. Set `CHROMIUM` to the path of an existing Chromium executable if you prefer. The focused checks above work with the bundled assets. Running the entire suite without test names also exercises the [optional night panoramas and comparison views](docs/production.md#rebuilding-a-comparison), which require additional renders.
+
+For a VR change, `npm run test:headset` emulates a Quest 3 and checks both eyes, navigation, and return to Walk. Physical comfort and frame pacing need a real headset.
 
 ### Test a running site
 

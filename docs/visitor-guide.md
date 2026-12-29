@@ -37,16 +37,16 @@ The [interview guide](https://s4-atlas-94fc7ee5.vercel.app/#s4/review) pairs the
 
 | Detail | What to look for |
 | --- | --- |
-| [Hillside](https://s4-atlas-94fc7ee5.vercel.app/#s4/hillside) | Change the light from day to night and look below the shutter. |
+| [Hillside](https://s4-atlas-94fc7ee5.vercel.app/#s4/hillside) | Compare the width of the first hangar door with its neighbors. |
 | [Bus](https://s4-atlas-94fc7ee5.vercel.app/#s4/bus) | Switch seats to compare the view past the painted side windows. |
 | [Staff entrance](https://s4-atlas-94fc7ee5.vercel.app/#s4/entry) | Find the white camera housing, then turn toward the bus. |
 | [Reader station](https://s4-atlas-94fc7ee5.vercel.app/#s4/reader) | Look at the pins on the glass. Compare the [hallway](https://s4-atlas-94fc7ee5.vercel.app/#s4/reader@0,-1,1,hall) with [the director’s directions](https://www.youtube.com/watch?v=-PMPEGUCirw&t=5192s). |
-| [Laboratory](https://s4-atlas-94fc7ee5.vercel.app/#s4/exit) | Swap the cabinet from an earlier version of the set for the door Lazar recalled. |
+| [Laboratory](https://s4-atlas-94fc7ee5.vercel.app/#s4/exit) | Find the door to the hangar where the director first placed a cabinet. Choose Walk to go through it. |
 | [Before the test](https://s4-atlas-94fc7ee5.vercel.app/#s4/bays) | Find the red lines from the lab doorway. The neighboring craft are speculative. |
 | [Crane](https://s4-atlas-94fc7ee5.vercel.app/#s4/crane) | Look for the 10-ton rating above the disc. |
 | [Crown](https://s4-atlas-94fc7ee5.vercel.app/#s4/crown) | Compare the reported heights and inspect the [black ring](https://s4-atlas-94fc7ee5.vercel.app/#s4/crown@0.6,10.1,3.64,ring), a detail [Lazar questioned](https://www.youtube.com/watch?v=fZyKcJQZrDA&t=3875s). |
-| [Work stand](https://s4-atlas-94fc7ee5.vercel.app/#s4/stairs) | Compare two placements of the number 41. Try [different eye heights](https://s4-atlas-94fc7ee5.vercel.app/#walk/stairs@flag,1.78,1.8) to see the [reversed flag](https://s4-atlas-94fc7ee5.vercel.app/#s4/flag). |
-| [Cabin lighting](https://s4-atlas-94fc7ee5.vercel.app/#s4/lamps) | Switch off the fill light. The tripod lights and exposure stay fixed. |
+| [Work stand](https://s4-atlas-94fc7ee5.vercel.app/#s4/stairs) | Find the number 41. Try [different eye heights](https://s4-atlas-94fc7ee5.vercel.app/#walk/stairs@flag,1.78,1.8) to see the [reversed flag](https://s4-atlas-94fc7ee5.vercel.app/#s4/flag). |
+| [Cabin lighting](https://s4-atlas-94fc7ee5.vercel.app/#s4/lamps) | Find the two stands with four halogen lamps each. Look at how they light the walls from below. |
 | [Arch](https://s4-atlas-94fc7ee5.vercel.app/#s4/arch) | Compare the opaque wall, the [milky view](https://s4-atlas-94fc7ee5.vercel.app/#s4/arch@20,-4,2.08,clear), the blue arch, and the narrow strip from a drawing. |
 | [Amplifier](https://s4-atlas-94fc7ee5.vercel.app/#s4/block) | Inspect the [cut edge](https://s4-atlas-94fc7ee5.vercel.app/#model/cutaway@-24,32,2.53~1997~block) where an individual block was reportedly removed. |
 | [Lower deck](https://s4-atlas-94fc7ee5.vercel.app/#s4/cylinders) | Rotate a [hollow cylinder](https://s4-atlas-94fc7ee5.vercel.app/#model/exploded@-32,-26,5.4~bore) and compare it with the director’s earlier solid version. |

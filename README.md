@@ -1,6 +1,6 @@
 # Area 51 Atlas
 
-**Live tour** · <https://s4-atlas-94fc7ee5.vercel.app/>
+**Live tour** · [s4-atlas-94fc7ee5.vercel.app](https://s4-atlas-94fc7ee5.vercel.app/)
 
 This open-source 3D tour takes you from Groom Lake into a reconstruction of the S-4 hangar Bob Lazar described. Climb the yellow stairs, enter the Sport Model, and look out from each of its three seats. Open the notes at any stop to see which details come from records, interviews, or the artists’ choices.
 
