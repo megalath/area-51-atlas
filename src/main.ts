@@ -1,5 +1,6 @@
 import './style.css'
 import type { Guide } from './guide'
+import type { Ruler } from './measure'
 import { Tour } from './tour'
 import { Sound } from './sound'
 import { HUD } from './hud'
@@ -15,6 +16,7 @@ import type { Inspection } from './walk/lens'
 const firstCatalog=readCatalog()
 function entry(){
   const hash=location.hash
+  if(hash.startsWith('#measure/'))return current('#'+hash.slice(9).split('~')[0])
   if(hash.startsWith('#walk/'))return current('#'+hash.slice(6).split('@')[0])
   if(isGuide(hash)){
     const first=hash.slice(7).split(/[@~]/)[0]
@@ -22,20 +24,23 @@ function entry(){
   }
   return current(hash)
 }
+let ruler:Ruler|undefined
+let rulerEpoch=0
 let guide:Guide|undefined
 let guideEpoch=0
 restorePreferences()
 const hud=new HUD()
 const sound=new Sound()
 const tour=new Tour({
-  render:v=>hud.update(v),
+  render:v=>{if(ruler)ruler.update(v);else hud.update(v)},
   place:(id,push)=>{
     hud.set(id,tour.arch)
     if(push&&current(location.hash).id!==id)history.pushState(null,'','#'+id)
     sound.mix(sites[id].audio)
   },
   interact:()=>{hud.used();guide?.manual()},
-  tap:()=>{if(!guide&&hud.focus())hud.clean()},
+  measuring:()=>!!ruler,
+  tap:(x,y)=>{if(ruler)ruler.select(x,y);else if(!guide&&hud.focus())hud.clean()},
   action:to=>void action(to),
   active:()=>!panels.open&&!guide?.menuOpen,
 },entry().id)
@@ -76,6 +81,7 @@ function forgetPanelLink(){
 }
 
 async function travel(id:Stop,pose?:Pose,remember=true,inspect?:Inspection){
+  closeRuler(false)
   panels.inspection=inspect
   forgetPanelLink()
   closeGuide(false)
@@ -110,6 +116,7 @@ function closeGuide(update=true){
   }
 }
 async function playGuide(autoplay:boolean,link='#guide'){
+  closeRuler(false)
   if(guide){guide.follow(link);return}
   panels.inspection=undefined
   clearTimeout(anticipated)
@@ -131,6 +138,35 @@ async function playGuide(autoplay:boolean,link='#guide'){
     document.body.classList.remove('guiding')
     if(hud.focus())hud.clean()
     toast('Couldn’t open the guided tour. Please try again.')
+  }
+}
+function closeRuler(update=true){
+  ++rulerEpoch
+  if(!ruler)return
+  ruler.dispose()
+  ruler=undefined
+  if(update){
+    history.replaceState(null,'',bookmark(tour.id,tour.pose,tour.arch))
+    tour.viewport.focus({preventScroll:true})
+    nearby(tour.id)
+  }
+}
+async function measure(link=''){
+  if(tour.busy||!tour.ready)return
+  panels.close()
+  clearTimeout(anticipated)
+  closeGuide(false)
+  closeRuler(false)
+  if(hud.focus())hud.clean()
+  tour.stopLook()
+  const version=++rulerEpoch
+  try{
+    const {Ruler}=await import('./measure')
+    if(version!==rulerEpoch||panels.open||guide||tour.busy)return
+    ruler=new Ruler(tour,link)
+    if(!link)history.pushState(null,'',ruler.link())
+  }catch{
+    toast('Couldn’t open the ruler. Please try again.')
   }
 }
 async function useLink(){
@@ -155,17 +191,20 @@ async function useLink(){
   else if(panel){
     panelLink=hash
     await panels.show(panel,hash)
-  }else if(arch&&!tour.arch)await tour.variant('arch')
+  }else{
+    if(arch&&!tour.arch)await tour.variant('arch')
+    if(hash.startsWith('#measure/')&&location.hash===hash)await measure(hash)
+  }
 }
 
 async function copy(){
-  const fragment=bookmark(tour.id,tour.pose,tour.arch)
+  const fragment=ruler?.link()??bookmark(tour.id,tour.pose,tour.arch)
   const feedback=(message:string)=>{
     const line=$('.link-status',panels.el)
     if(line&&panels.open)line.textContent=message
     else toast(message)
   }
-  feedback((await shareView(fragment))||'View link copied')
+  feedback((await shareView(fragment))||(ruler?'Measurement link copied':'View link copied'))
 }
 async function full(){
   try{
@@ -188,6 +227,9 @@ async function action(key:string) {
   }
   if(key==='full'){await full();return}
   if(key==='copy'){await copy();return}
+  if(key==='measure'){if(ruler)closeRuler();else await measure();return}
+  if(key==='end-ruler'){closeRuler();return}
+  if(ruler&&!['in','out','reset'].includes(key))closeRuler()
   if(key==='hide'){
     panels.close()
     hud.clean()
@@ -211,6 +253,7 @@ async function action(key:string) {
 let intent=0
 const loadModule:Record<string,()=>Promise<unknown>>={
   guide:()=>import('./guide'),
+  measure:()=>import('./measure'),
   map:()=>import('./research/maps'),
   research:()=>import('./research/reader'),
   walk:()=>import('./walk'),
@@ -247,6 +290,10 @@ document.addEventListener('keydown',e=>{
     else guide.key(e)
     return
   }
+  if(ruler){
+    if(e.key==='Escape'){closeRuler();return}
+    ruler.key(e)
+  }
   if(e.repeat)return
   if(e.key==='Escape'){
     if(panels.open)return
@@ -256,7 +303,7 @@ document.addEventListener('keydown',e=>{
   }
   if(panels.open)return
   const command:Record<string,string>={t:'guide',g:'walk',f:'full',m:'map',h:'hide',c:'model',r:'research',i:'notes','?':'help','0':'reset',v:'audio',l:'copy'}
-  const key=command[e.key.toLowerCase()]
+  const key=e.shiftKey&&e.key.toLowerCase()==='m'?'measure':command[e.key.toLowerCase()]
   if(key){e.preventDefault();void action(key)}
 })
 window.addEventListener('hashchange',useLink)
@@ -270,6 +317,7 @@ async function start(catalog=readCatalog()){
   const guided=isGuide(location.hash)
   const panel=sharedPanel(location.hash)
   // Keep the panorama controls out of the first frame of a guided link.
+  if(location.hash.startsWith('#measure/'))void loadModule.measure().catch(()=>{})
   if(guided){
     document.body.classList.add('launching-guide')
     void loadModule.guide().catch(()=>{})

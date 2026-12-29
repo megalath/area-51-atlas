@@ -1,7 +1,7 @@
 import {
   Map, BookOpen, Box, Footprints, Mouse, Hand, ChevronLeft, ChevronRight, VolumeX,
   CircleHelp, Maximize, MapPin, Info, ArrowUpRight, Plus, Minus, Eye,
-  Volume2, Minimize, Headphones, type IconNode,
+  Volume2, Minimize, Headphones, Ruler, Link2, type IconNode,
 } from 'lucide'
 import { sweep } from './systems'
 import { $, $$, icon, thumbnail, tool } from './ui'
@@ -106,7 +106,7 @@ export class HUD {
     $('#sections').innerHTML=tab('map','Locations',Map)+tab('walk','Walk',Footprints)+tab('model','Sport Model',Box)+tab('research','Research',BookOpen)
     const guide=`<button class="round glass guide-start" data-act="guide" data-tooltip="Play guided tour · 2:52" aria-label="Play guided tour">${icon(Headphones,18)}<span>Guided tour</span></button>`
     $('.utilities').innerHTML=guide+tool('audio','Enable sound',VolumeX)+tool('help','Help & controls',CircleHelp)+tool('full','Full screen',Maximize)
-    $('#tools').innerHTML=compass()+`<div class="zooms glass">${tool('in','Zoom in',Plus,'',20)}${tool('out','Zoom out',Minus,'',20)}</div>`
+    $('#tools').innerHTML=`<div class="zooms inspector-tools glass">${tool('measure','Measure distance',Ruler,'',18)}${tool('copy','Copy view link',Link2,'',18)}</div>`+compass()+`<div class="zooms glass">${tool('in','Zoom in',Plus,'',20)}${tool('out','Zoom out',Minus,'',20)}</div>`
     const touch=matchMedia('(pointer:coarse)').matches
     $('.hint').innerHTML=icon(touch?Hand:Mouse,16,1.65)+(touch?'Swipe to look around':'Drag to look around')
     $('#focusbar').innerHTML=tool('hide','Show controls',Eye)

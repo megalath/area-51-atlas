@@ -11,6 +11,7 @@ The U-2 and A-12 chapters draw on declassified records. The hillside facility, s
 - Drag or swipe to look around. Select the white arrows or a thumbnail to move. Scroll or pinch to zoom.
 - Choose **Walk** to leave the fixed viewpoints. Use WASD or tap the floor. E interacts with nearby objects. On a phone, use the thumbstick and the action buttons. Try walking up the stairs, entering the hatch and switching on the arch. Use **360° view** to inspect the nearest panorama. Reopen Walk there to return to your previous position and look in the direction you chose.
 - Choose **Sport Model** to orbit the exterior, cut away the hull or separate the decks. The ruler compares three published widths at a constant height. The flight player has three camera angles and two accounts of when the hiss stopped.
+- Use the ruler beside the compass, or open **Measure distance** in location notes. Pick two visible points, drag either end to adjust and share the result. Try [the inside of the entry passage](https://s4-atlas-94fc7ee5.vercel.app/#measure/hatch@0,-15,1.4~-16,-15,16,-15). Distances are estimates of this reconstruction. A sampled surface can change suddenly at an edge.
 - Choose **Research** to see the evidence, including disagreements between versions. The information button beside a location opens its notes.
 - Press **L** or use the link control to share a view. In Walk the link remembers posture, lights and position. A shared flight or guided tour opens paused. The guide’s link button remembers the chapter, time and any manual camera adjustment. Try [the change in the arch at 1:48](https://s4-atlas-94fc7ee5.vercel.app/#guide/cabin@11.9). The research reader can link to individual sections and references. No account is required to view a public link.
 
@@ -18,6 +19,7 @@ The U-2 and A-12 chapters draw on declassified records. The hillside facility, s
 | --- | --- |
 | W / S | Step forward or back |
 | M / G | Open Locations or Walk |
+| Shift + M | Measure the model. Use Space to mark the center and Backspace to undo |
 | C / R / I | Open the model, research or location notes |
 | T / V | Start the guided tour or toggle ambient sound |
 | H / F | Hide the interface or toggle fullscreen |

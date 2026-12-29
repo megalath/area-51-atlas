@@ -181,6 +181,7 @@ header>*{pointer-events:auto}
   background:none;border:0;width:42px;height:43px;box-shadow:none;
   backdrop-filter:none;-webkit-backdrop-filter:none;
 }
+@media(max-width:949px),(max-height:550px){#tools .inspector-tools{display:none}}
 #tools .zooms [data-tooltip]:after{bottom:auto;top:6px;left:auto;right:calc(100% + 8px);transform:none}
 .marker{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;display:grid;place-items:center;white-space:nowrap;touch-action:manipulation}
 .marker.step{width:80px;height:50px;filter:drop-shadow(0 2px 9px #0006)}

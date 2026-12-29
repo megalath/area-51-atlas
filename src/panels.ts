@@ -1,6 +1,6 @@
 import { $, $$, icon, tool, reduced } from './ui'
 import { asset } from './assets'
-import { X, EyeOff, Link2, Compass, Keyboard, Headphones, CircleHelp, ImageOff, Volume2, Move, ChevronRight, ArrowUpRight } from 'lucide'
+import { X, EyeOff, Link2, Ruler, Compass, Keyboard, Headphones, CircleHelp, ImageOff, Volume2, Move, ChevronRight, ArrowUpRight } from 'lucide'
 import type { Sound } from './sound'
 import type { Tour } from './tour'
 import type { Stop } from './route'
@@ -13,7 +13,7 @@ const rows=[
   ['Look around','← ↑ ↓ →'],['Step forward or back','W S'],['Zoom','+ −'],['Reset view','0'],
   ['Locations','M'],['Free walk','G'],['Sport Model','C'],['Research','R'],['Location notes','I'],
   ['Ambient sound','V'],['Full screen','F'],['Hide controls','H'],['Copy view link','L'],
-  ['Guided tour','T'],['Tour help','?'],['Close panel','Esc'],
+  ['Guided tour','T'],['Measure distance','Shift M'],['Tour help','?'],['Close panel','Esc'],
 ]
 function help(){
   const system=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -29,12 +29,14 @@ function help(){
         <ul class="help-list">
           <li>${icon(Move)} <span>Select Walk to explore any location on foot. Use the keyboard or tap the floor to move. Choose Places to visit another era.</span></li>
           <li>${icon(Move)} <span>Pinch or scroll to zoom. Double-click to look closer at a point.</span></li>
+          <li>${icon(Ruler)} <span>Measure a straight line between two points in the reconstruction. Select surfaces or aim with the arrows and press Space. Backspace removes a point.</span></li>
           <li>${icon(Compass)} <span>Tap the compass to reset. North follows each modeled scene. The maps are illustrated layouts.</span></li>
           <li>${icon(Headphones)} <span>Guided tour follows nine stops in just under three minutes. Select the title to jump to a chapter. Drag to look around as you listen.</span></li>
           <li>${icon(Volume2)} <span>Enable sound to hear the lake bed, hangar and craft. All the sounds are original effects.</span></li>
           <li>${icon(EyeOff)} <span>For a clear view, hide the controls. Tap the panorama to bring them back.</span></li>
         </ul>
         <div class="guide-actions"><button data-act="hide">${icon(EyeOff,16)} Hide controls</button>
+          <button data-act="measure">${icon(Ruler,17)} Measure distance</button>
           <button data-act="copy">${icon(Link2,17)}<span>Copy view link</span></button></div>
         <div role="status" class="link-status"></div>
         <label class="motion-setting">${icon(ImageOff,18)} <span>Reduce motion${system?'<small>Set by your device</small>':''}</span>

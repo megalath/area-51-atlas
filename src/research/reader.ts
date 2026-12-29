@@ -103,6 +103,7 @@ function notes(id:Stop){
         <h3>Reconstruction notes</h3>
         <p>${s.interpretation}</p>
         <div class="guide-actions">${actions}<button data-act="${g}">${icon(FileText,16)} ${g==='craft-guide'?'Craft':'Facility'} specification</button>
+          <button data-act="measure">${icon(Ruler,16)} Measure distance</button>
           <button data-act="copy">${icon(Link2,16)} Copy view link</button>
         </div>
         <div role="status" class="link-status"></div>

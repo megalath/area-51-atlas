@@ -15,7 +15,8 @@ type Hooks = {
   place:(id:Stop,remember:boolean)=>void,
   render:(v:View)=>void,
   interact:()=>void,
-  tap:()=>void,
+  tap:(x:number,y:number)=>void,
+  measuring:()=>boolean,
   action:(to:Stop)=>void,
   active:()=>boolean,
 }
@@ -495,7 +496,7 @@ export class Tour {
       el.classList.remove('dragging')
       if(e.type!=='pointerup')return
       if(effort>3&&e.timeStamp-last<68)this.drift(clamp(dx,-2,2),clamp(dy,-2,2))
-      else if(effort<=3)this.hooks.tap()
+      else if(effort<=3)this.hooks.tap(e.clientX,e.clientY)
     }
     for(const event of ['pointerup','pointercancel','lostpointercapture'] as const)el.addEventListener(event,end)
     el.addEventListener('wheel',e=>{
@@ -504,7 +505,7 @@ export class Tour {
       this.zoom(Math.exp(-clamp(d,-195,195)*(e.ctrlKey?.009:.00184)))
     },{passive:false})
     el.addEventListener('dblclick',e=>{
-      if(this.busy)return
+      if(this.busy||this.hooks.measuring())return
       this.hooks.interact()
       const to=spherical(ray(this.v,e.clientX,e.clientY))
       void this.look({...to,zoom:this.pose.zoom>1.91?1:this.pose.zoom*1.64},360)

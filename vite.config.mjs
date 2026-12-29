@@ -23,7 +23,7 @@ function firstLook(production){
       const boot=`(()=>{
         const views=${JSON.stringify(sizes)}
         const versions=window.atlasRevisions=${JSON.stringify(production?revisions():{})}
-        let id=location.hash.replace(/^#(?:(?:walk|guide)\\/|\\/)?/,'').split(/[@~]/)[0]
+        let id=location.hash.replace(/^#(?:(?:walk|guide|measure)\\/|\\/)?/,'').split(/[@~]/)[0]
         if(id==='guide'||location.hash.startsWith('#guide/')&&!Object.hasOwn(views,id))id='papoose'
         if(!Object.hasOwn(views,id))id='hangar'
         for(const file of views[id]?['index','arrival']:['index']){

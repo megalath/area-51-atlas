@@ -38,6 +38,11 @@ async function run(engine,mobile){
     }
     const ready=id=>see('#tour[data-place="'+id+'"] #viewport:not([aria-busy])')
     try{
+      await open('measure/hatch@0,-15,1.4~-16,-15,16,-15')
+      await see('#ruler[data-points="2"]')
+      assert.match(await page.locator('#ruler output').innerText(),/1\.5[5-7] m/)
+      await touch('#ruler [data-act=end-ruler]')
+      await see('#markers [data-act=cabin]')
       await open('hatch')
       await ready('hatch')
       const renderer=await page.getAttribute('#viewport canvas','data-engine')

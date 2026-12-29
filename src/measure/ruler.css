@@ -1,0 +1,66 @@
+body.measuring :is(header,#markers,#location,#strip,#focusbar,#tools,.sweep){
+  visibility:hidden!important;opacity:0!important;transition:none!important
+}
+body.measuring #viewport:not(.dragging){cursor:crosshair}
+body.measuring .status{z-index:2;width:max-content;max-width:90vw;text-align:center;bottom:calc(var(--safe-b) + 126px)}
+#ruler,.ruler-line{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ruler-heading{display:flex;align-items:center;gap:18px;justify-content:space-between;position:absolute;
+  top:var(--safe-t);left:var(--safe-l);right:var(--safe-r);z-index:1}
+.ruler-title{border-radius:16px;display:flex;align-items:center;gap:13px;padding:11px 18px 12px}
+.ruler-title svg{color:var(--accent2)}
+.ruler-title .mono,.ruler-card .mono{display:block;color:#c2c9ca;font-size:10px}
+.ruler-title strong{font-size:16px;font-weight:560;display:block;letter-spacing:-.028em;line-height:1.2;margin-top:2px}
+#ruler button{pointer-events:auto}
+.ruler-heading [data-tooltip]:after{left:auto;right:0;transform:none}
+#ruler .sight{position:absolute;left:50%;top:50%;display:none;transform:translate(-50%,-50%);filter:drop-shadow(0 0 2px #000)}
+#ruler[data-key] .sight{display:block}
+.ruler-line path{fill:none;stroke-width:4;stroke:#111b21a1;stroke-linecap:round}
+.ruler-line path+path{stroke-width:2;stroke:var(--accent2)}
+#ruler.aiming .ruler-line path{stroke-dasharray:5 7}
+#ruler .anchor{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--accent);
+  box-shadow:0 0 0 1px #07101ba1,0 0 0 6px #101c224a,0 2px 8px #0008;border:2px solid white}
+#ruler.aiming .anchor.b{opacity:0}
+#ruler[data-points="2"] .anchor{pointer-events:auto;touch-action:none;cursor:move}
+#ruler[data-points="2"] .anchor:after{content:"";position:absolute;inset:-13px}
+#ruler .anchor.held{background:white;border-color:var(--accent);box-shadow:0 0 0 9px #ff84475c}
+.ruler-dock{display:flex;flex-direction:column;align-items:center;gap:14px;position:absolute;
+  left:var(--safe-l);right:var(--safe-r);bottom:var(--safe-b)}
+.ruler-tip{font:460 13px/1.4 Inter,sans-serif;color:#f3f3f3;text-shadow:0 1px 4px #000,0 0 12px #000d;text-align:center}
+.ruler-card{border-radius:21px;padding:13px 15px 13px 22px;display:flex;align-items:center;justify-content:space-between;
+  gap:22px;pointer-events:auto;background:rgba(14,20,24,.81);max-width:100%}
+.reading{min-width:211px;line-height:1.25}
+.reading output{display:block;margin-top:4px;font-size:19px;letter-spacing:-.03em;font-weight:540;font-variant-numeric:tabular-nums}
+.reading output span{color:#c8d0d4;font-size:.85em;font-weight:465;margin-left:.28em}
+#ruler[data-points="2"] .reading .mono{color:var(--accent2)}
+.ruler-actions{display:flex;align-items:center;gap:4px}
+.ruler-actions .round{box-shadow:none;border-radius:14px;width:40px;height:40px}
+.ruler-actions [data-act]{background:#fff1}
+.ruler-actions [data-act]:enabled{color:#192024;background:white}
+.ruler-actions [data-tooltip]:after{top:auto;bottom:calc(100% + 12px);color:white}
+@media(max-width:550px){
+  .ruler-dock{gap:12px}
+  .ruler-title{padding:9px 15px;border-radius:15px;gap:10px}
+  .ruler-title strong{font-size:15px}
+  .ruler-title .mono,.ruler-card .mono{font-size:9px;letter-spacing:.085em}
+  .ruler-tip{font-size:12px;text-wrap:balance}
+  .ruler-card{padding:12px 10px 12px 16px;gap:5px;width:100%;max-width:395px;border-radius:18px}
+  .reading{min-width:0}
+  .reading output{font-size:16px}
+  .ruler-actions .round{width:36px;height:38px}
+  .ruler-actions{gap:1px}
+  #ruler [data-tooltip]:after{display:none}
+}
+@media(max-width:369px){
+  .ruler-card{padding-left:13px}
+  .ruler-actions .round{width:33px;height:36px}
+  .reading output{font-size:14.5px}
+}
+@media(max-height:520px){
+  .ruler-card{padding:8px 10px 8px 17px;border-radius:15px}
+  .ruler-dock{gap:5px}
+  .ruler-tip{font-size:11px}
+  .ruler-title{padding:8px 10px}
+  .ruler-title strong{font-size:13px}
+  .reading output{font-size:16px}
+  .ruler-card .mono,.ruler-title .mono{font-size:9px}
+}
