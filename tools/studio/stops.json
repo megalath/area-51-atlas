@@ -26,6 +26,6 @@
   "driver": {"pos":[-0.619,3.612,2.116],"bearing":6.6,"pitch":-16.7,"zone":"coach","exposure":-1.26,"thumb":[0.054,0.245,0.946,0.824]},
   "passage": {"pos":[18.184,-8.918,1.594],"bearing":34,"pitch":-3.5,"zone":"lab","exposure":-0.36},
   "cylinder": {"pos":[25.717,-7.942,1.467],"bearing":159.7,"pitch":-9.2,"zone":"lab","exposure":-0.53},
-  "seat": {"pos":[-0.1033,-0.9818,2.82],"bearing":15.8,"pitch":-19.1,"zone":"cabin","exposure":0.7,"thumb":[0.072,0.321,0.926,0.856]},
+  "seat": {"pos":[-0.797,0.581,2.82],"bearing":148,"pitch":-19.1,"zone":"cabin","exposure":0.7,"thumb":[0.072,0.321,0.926,0.856]},
   "flank": {"pos":[-45.948,-28.971,1.181],"bearing":8.8,"pitch":6,"zone":"twilight","exposure":-0.32,"plate":1.63}
 }

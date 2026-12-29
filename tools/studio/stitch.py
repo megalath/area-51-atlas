@@ -77,7 +77,47 @@ def save(pixels, path, q):
     os.replace(temp,path)
 
 
+# These actions change only a portion of the forward view. The side
+# cameras remain the same, including the bounce light on the arch jambs.
+ALTERNATES = {'arch':'cabin', 'fold':'reactor'}
+
+
+def alternate(name, publish=True):
+    parent=ALTERNATES[name]
+    s=STOPS[name]
+    if any(s[k]!=STOPS[parent][k] for k in ('pos','bearing','pitch','exposure','zone')):
+        raise ValueError('Different camera or exposure for '+name+' and '+parent)
+    out=OUTPUT/name if publish else HOME/'.studio'/'stitches'/name
+    out.mkdir(parents=True,exist_ok=True)
+    original={key:exposure(parent,key,STOPS[parent]) for key in FACE}
+    border=join(s,original,'f')
+    wide,n,_=exposure(name,'f',s)
+    start=(len(wide)-n)//2
+    pixels=wide[start:start+n,start:start+n].copy()
+    if n!=len(border):
+        border=cv2.resize(border,(n,n),interpolation=cv2.INTER_LANCZOS4)
+    # Share the same developed and stitched perimeter in both states.
+    # The apertures fit in the centre. Preserve their light in the cabin
+    # while feathering differences from the independent denoising passes.
+    margin=int(np.ceil(.142*n))
+    axis=np.arange(n,dtype=np.float32)
+    edge=np.minimum(axis,n-1-axis)/n
+    bands=[(slice(0,margin),slice(None)),(slice(n-margin,n),slice(None)),
+           (slice(margin,n-margin),slice(0,margin)),(slice(margin,n-margin),slice(n-margin,n))]
+    for sy,sx in bands:
+        distance=np.minimum(edge[sy,None],edge[None,sx])
+        x=np.clip((distance-.04)/.102,0.,1.)
+        weight=(x*x*(3-2*x))[:,:,None]
+        pixels[sy,sx]=np.uint8(border[sy,sx]*(1-weight)+pixels[sy,sx]*weight+.5)
+    save(pixels,out/'f.webp',88)
+    print(name,'matched to',parent,'at',n,flush=True)
+
+
 def scene(name, publish=True, base_only=False):
+    if name in ALTERNATES:
+        if not base_only:
+            alternate(name,publish)
+        return
     s=STOPS[name]
     if 'plate' in s or not (OUTPUT/name/'index.webp').exists():
         raise ValueError('Not a complete 360 panorama: '+name)

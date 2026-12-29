@@ -63,6 +63,10 @@ def main():
         subprocess.run([sys.executable,str(folder/'preview.py'),stage,'--threads',opt.threads,'--bundle',','.join(batch)],check=True,cwd=root)
         completed=[name for name in names if name in jobs and
                    all((root/'.studio'/'renders'/name/(key+'.exr')).exists() for key in 'frblud')]
+        for name,parent in (('arch','cabin'),('fold','reactor')):
+            if name in names and name in jobs and 'f' in opt.faces and all(
+                    (root/'.studio'/'renders'/parent/(key+'.exr')).exists() for key in 'frblud'):
+                completed.append(name)
         if completed:
             subprocess.run([sys.executable,str(folder/'stitch.py'),*completed],check=True,cwd=root)
         subprocess.run(['node','tools/catalog.mjs'],cwd=root,check=True)

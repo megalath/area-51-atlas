@@ -33,7 +33,7 @@ npm run catalog
 
 Omit `--only` to render the complete [production list](../tools/studio/production.py). The three test flight backgrounds, open arch and floor opening are alternate plates. All navigable stops require six faces. The production script renders with overscan, combines common rays in the overlap and writes the WebP faces, compact 3 × 2 atlas, depth image and thumbnails. The catalog step creates the intermediate forward views and records available assets. Run it again after any manual change.
 
-Keep the alternate plate and its base view at the same perspective and scale. Check the hatch from the front and while panning over both shoulders. A front-facing crop alone can hide a seam.
+Keep the alternate plate and its base view at the same perspective and scale. For each of the two opening animations, the renderer joins the active front to the perimeter of its inactive view so the rest of the room stays continuous. To rerun this step after changing either base camera, render the matching alternate at the same pose and use `python tools/studio/stitch.py arch fold`. Check the hatch from the front and while panning over both shoulders. A front-facing crop alone can hide a seam.
 
 Each fast panorama packs six 448 × 448 views. The outermost texel shares a color with its neighbor on the same sightline. An 8 px guard band around each face keeps WebP chroma filtering inside the correct view. The packed image is 1392 × 928. To rebuild just these images from completed exposures, use `python tools/studio/stitch.py hatch --base-only`. Use `EDGES=1 node --test tests/stitch.test.mjs` to inspect the largest edge differences.
 

@@ -136,7 +136,7 @@ export class Walker{
     this.standAt=this.point
     this.seat=seat
     this.point=seat==='seat'?{...stools[index]}:{...places[seat].find}
-    // The archived room view looks a few degrees toward the post. The
+    // The third seat looks a few degrees toward the post. The
     // other seats look straight ahead, to the right of the entry passage.
     this.yaw=seat==='seat'&&index!==2?36:places[seat].yaw
     this.pitch=seat==='briefing'?-25.3:seat==='driver'?places.driver.pitch:-19.1

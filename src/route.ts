@@ -177,9 +177,9 @@ export const sites:Record<Stop,Location> = {
   seat:{
     title:'At Seat Height',region:'Inside the Sport Model',era:'Exhibit view',source:'Interpretation',audio:'deck',
     note:'Lazar said the seats looked remarkably small and that no ordinary switches or panels were visible. He later questioned whether the three sculpted forms were seats at all.',
-    interpretation:'This eye point is one metre above the deck. The archived detail drawing gives an 18-inch seat and a back only 24 inches above the floor. In 1997 Lazar said the seats faced one direction. We chose the right as you enter. Use Walk to try each seat.',
+    interpretation:'This eye point is one metre above the deck. The archived detail drawing gives an 18-inch seat and a back only 24 inches above the floor. This panorama shows an inward-facing arrangement. In 1997 Lazar said the seats faced one direction. Walk uses that account and lets you try all three.',
     refs:['L91','T2','K21','B97','J19','J26','BD','ENG'],next:'reactor',back:'cabin',
-    pins:[step('reactor',-10,-29,'Inspect reactor'),note(20,-17,'Seat dimensions'),step('cabin',48,-5,'Stand up'),tag('map',0,9,'Deck plan'),step('hatch',103,-15,'Exit')],
+    pins:[step('reactor',-14,-18,'Inspect reactor'),note(19,-14,'Seat dimensions'),step('cabin',41,-5,'Stand up'),tag('map',0,9,'Deck plan'),step('hatch',114,-15,'Exit')],
   },
   reactor:{
     title:'Reactor',region:'Inside the Sport Model',era:'1988–89 account',source:'Testimony',audio:'deck',

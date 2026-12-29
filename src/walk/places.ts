@@ -38,7 +38,7 @@ export const places:Record<Landmark,Survey>={
   stairs:mark('stairs','bay','Stand 41',{find:world(11.712,0),yaw:-54,pitch:11.4}),
   hatch:mark('hatch','bay','Entry hatch'),
   cabin:mark('cabin','bay','Main deck'),
-  seat:mark('seat','bay','At seat height',{sit:'seat'}),
+  seat:mark('seat','bay','At seat height',{sit:'seat',find:world(.4935,-.855),yaw:15.8}),
   reactor:mark('reactor','bay','Waveguide'),
   lower:mark('lower','lower','Lower level'),
 }
