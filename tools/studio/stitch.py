@@ -99,14 +99,15 @@ def alternate(name, publish=True):
     # Share the same developed and stitched perimeter in both states.
     # The apertures fit in the centre. Preserve their light in the cabin
     # while feathering differences from the independent denoising passes.
-    margin=int(np.ceil(.142*n))
+    blend=.054 if name=='arch' else .102
+    margin=int(np.ceil((.04+blend)*n))
     axis=np.arange(n,dtype=np.float32)
     edge=np.minimum(axis,n-1-axis)/n
     bands=[(slice(0,margin),slice(None)),(slice(n-margin,n),slice(None)),
            (slice(margin,n-margin),slice(0,margin)),(slice(margin,n-margin),slice(n-margin,n))]
     for sy,sx in bands:
         distance=np.minimum(edge[sy,None],edge[None,sx])
-        x=np.clip((distance-.04)/.102,0.,1.)
+        x=np.clip((distance-.04)/blend,0.,1.)
         weight=(x*x*(3-2*x))[:,:,None]
         pixels[sy,sx]=np.uint8(border[sy,sx]*(1-weight)+pixels[sy,sx]*weight+.5)
     save(pixels,out/'f.webp',88)
@@ -131,8 +132,8 @@ def scene(name, publish=True, base_only=False):
         if photos[key][2] and not base_only:
             q=91 if (name=='hangar' and key=='f') else (88 if key=='f' else 85)
             save(pix,out/(key+'.webp'),q)
-        base.append(cv2.resize(pix,(448,448),interpolation=cv2.INTER_AREA))
-    save(pack_atlas(base),out/'index.webp',85)
+        base.append(pix)
+    save(pack_atlas(base),out/'index.webp',75)
 
 
 if __name__=='__main__':

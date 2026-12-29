@@ -1,3 +1,4 @@
+import { deckLayout,entryAngle } from '../deck.ts'
 import { asset } from '../assets.ts'
 import { clamp, smooth, type Vector } from '../space.ts'
 
@@ -6,10 +7,10 @@ export type { Level } from './sets.ts'
 export type Point={x:number,y:number}
 export const range=(a:Point,b:Point)=>Math.hypot(b.x-a.x,b.y-a.y)
 export const approach=(n:number,low:number,high:number)=>smooth(clamp((n-low)/(high-low),0,1))
-const c=Math.cos(Math.PI/5),s=Math.sin(Math.PI/5)
+const c=Math.cos(-entryAngle),s=Math.sin(-entryAngle)
 export function local({x,y}:Point){return {u:x*c-y*s,v:x*s+y*c}}
 export function world(u:number,v:number):Point{return{x:u*c+v*s,y:-u*s+v*c}}
-export const gravityHatch=world(-1.66,1.29)
+export const gravityHatch=world(deckLayout.hatch[0],deckLayout.hatch[1])
 
 /** The floor is continuous for avatar movement even on the nine steel treads.
  * Eye clearance automatically follows the arch and the lowered passage. */

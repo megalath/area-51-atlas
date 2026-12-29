@@ -151,6 +151,7 @@ export class Overlay{
   private status=''
   private title=''
   private heading:HTMLElement
+  private bearing=NaN
   private sheetSource?:HTMLElement
   constructor(private root:HTMLDialogElement,private signal:AbortSignal){
     this.el=$('.roam',root)
@@ -196,7 +197,7 @@ export class Overlay{
     note.textContent='Preparing '+title
     if(!saveData()&&has(station,'atlas')){
       const look=view(arrival.pose||initial(station),this.root.clientWidth,this.root.clientHeight)
-      cover.replaceChildren(opening(station,look,has(station,'arrival'),arrival.arch))
+      cover.replaceChildren(opening(station,look,arrival.arch))
     }
   }
   update(walker:Walker,force=false){
@@ -207,9 +208,13 @@ export class Overlay{
     }
     if(this.quiet)return
     const heading=((walker.yaw%360)+360)%360
-    this.heading.style.transform='translateX('+(-((heading/5+36)*12+6))+'px)'
-    const screen=(this.heading.nextElementSibling as HTMLElement)
-    screen.textContent=String(Math.round(heading)%360).padStart(3,'0')+'°'
+    if(Math.abs(heading-this.bearing)>.08||!Number.isFinite(this.bearing)||force){
+      this.bearing=heading
+      this.heading.style.transform='translate3d('+(-((heading/5+36)*12+6))+'px,0,0)'
+      const screen=this.heading.nextElementSibling!
+      const angle=String(Math.round(heading)%360).padStart(3,'0')+'°'
+      if(screen.textContent!==angle)screen.textContent=angle
+    }
     const cue=walker.autopilot?[{label:'Stop walking',do:'stop'}]:walker.actions
     const signature=cue.map(item=>item.label).join('-')
     if(force||this.last!==signature){

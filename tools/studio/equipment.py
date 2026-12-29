@@ -79,7 +79,35 @@ def coiled(points,r=.017,mat=black,coil=0):
         v=[(x+coil*(1-cos(a))+.038*sin(a*.63),y+(coil+.044*sin(a*.41))*sin(a),r+.005+.0052*a) for a in np.linspace(0,tau*3.31,170)]
         cable(v,r,mat,False)
 
-def lampstand(pos,angle=0,height=1.73,spots=2,lit=True,watts=95,color='ffb465',tilt=.14):
+quartz=paint('Quartz halogen','ffce92',.13,.23,19)
+reflector=paint('Fluted reflector','edc693',.7,.32,1.42)
+plug=paint('Ceramic socket','d7cdb5',0,.69)
+
+def work_head(detail):
+    # A shielded quartz bulb inside a fluted reflector. The backs matter
+    # here, since those are what you see from the floor opening.
+    box((0,.015,0),(.273,.132,.182),ochre,.024)
+    box((0,-.059,0),(.298,.061,.202),black,.012)
+    box((0,-.091,0),(.26,.008,.16),reflector,.004)
+    tube((-.109,-.105,0),(.109,-.105,0),.012,quartz,12)
+    for k in [-1,1]:
+        box((k*.116,-.101,0),(.024,.025,.048),plug,.005)
+        box((k*.137,-.098,0),(.013,.022,.187),iron,.003)
+        box((0,-.098,k*.088),(.272,.022,.014),iron,.003)
+    if not detail:return
+    for k in range(7):
+        x=.039*(k-3)
+        box((x,.08,0),(.009,.025,.148),ochre,.003)
+        tube((x,-.118,-.083),(x,-.118,.083),.0025,steel,8)
+    for k in [-1,1]:
+        box((0,-.089,k*.056),(.249,.014,.051),reflector,.002,rot=(k*.267,0,0))
+        tube((-.137,-.118,k*.037),(.137,-.118,k*.037),.002,steel,8)
+        for t in [-1,1]:
+            cyl((k*.135,-.111,t*.089),.005,.009,steel,6,(pi/2,0,0))
+        cable([(k*.083,.078,.02),(k*.08,.114,.029),(k*.062,.123,.028),(0,.123,.028)],.006,black,seg=4)
+    tube((-.059,.124,.028),(.059,.124,.028),.012,carbon,10)
+
+def lampstand(pos,angle=0,height=1.73,spots=2,lit=True,watts=95,color='ffb465',tilt=.14,halogen=False,detail=True):
     with group(pos,(0,0,angle)):
         for a in [0,2*pi/3,4*pi/3]:
             dx=.41*cos(a)
@@ -91,19 +119,28 @@ def lampstand(pos,angle=0,height=1.73,spots=2,lit=True,watts=95,color='ffb465',t
         cyl((0,0,height*.32),.039,height*.52,ochre)
         cyl((0,0,height*.59),.047,.077,black)
         box((0,0,height),(.738,.045,.056),ochre,.007)
+        if halogen:
+            for k in [-1,1]:
+                box((k*.339,0,height+.182),(.022,.034,.38),carbon,.004)
+                box((k*.024,0,height+.182),(.018,.034,.38),carbon,.004)
+                cable([(k*.185,.023,height+.31),(k*.173,.121,height+.245),
+                       (k*.185,.096,height+.084),(k*.155,.052,height+.001),
+                       (0,.044,height-.021)],.008,black,seg=4)
         for i in range(spots):
             x=(i%2-.5)*.364 if spots>1 else 0
             z=height+.139+(i//2)*.226
             with group((x,0,z),(tilt,0,(i%2-.5)*.7)):
-                box((0,0,0),(.301,.158,.204),ochre,.025)
-                box((0,-.069,0),(.29,.067,.19),black,.012)
-                box((0,-.106,0),(.262,.014,.155),lamps if lit else steel,.006)
-                for k in range(5):box((.043*(k-2),-.122,0),(.005,.008,.17),iron)
+                if halogen:work_head(detail)
+                else:
+                    box((0,0,0),(.301,.158,.204),ochre,.025)
+                    box((0,-.069,0),(.29,.067,.19),black,.012)
+                    box((0,-.106,0),(.262,.014,.155),lamps if lit else steel,.006)
+                    for k in range(5):box((.043*(k-2),-.122,0),(.005,.008,.17),iron)
                 for k in [-1,1]:
                     box((k*.158,0,-.054),(.018,.034,.172),carbon,.005)
                     cyl((k*.168,0,0),.03,.027,black,12,(0,pi/2,0))
                 if lit:
-                    lamp((0,-.15,0),watts,color,.21,(0,-3,0),.154,2.15)
+                    lamp((0,-.15,0),watts,color,.21,(0,-3,0),.154,2.15,specular=not halogen)
         cable([(0,.08,height+.1),(-.119,.079,height-.31),(-.043,.022,height*.58),(-.081,.107,.282),(-.21,.24,.015)],.013,black)
 
 def flightcase(pos,angle=0,dims=(1.1,.68,.55),color=paintblue):

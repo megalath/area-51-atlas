@@ -30,7 +30,7 @@ test('A location change cancels stale high-resolution transfers without strandin
   const list=images(t),photos=new Photos(()=>false)
   const old=photos.request('rim','rim/f','high','detail')
   const other=photos.request('rim','rim/d','low','detail')
-  const stale=photos.request('rim','rim/arrival','low','arrival')
+  const stale=photos.request('rim','rim/index','low','base')
   const next=photos.request('hatch','hatch/index','low')
   photos.focus('hatch')
   assert.deepEqual(list.map(x=>x.cancelled),[true,true,true,false])
@@ -71,8 +71,8 @@ test('A selection reuses the warm request, allows a finished download to decode 
 
 test('Decoded images have separate memory limits for light previews and high detail',async t=>{
   const list=images(t),photos=new Photos(()=>true)
-  for(const size of ['base','arrival','detail']){
-    const max={base:7,arrival:3,detail:2}[size]
+  for(const size of ['base','detail']){
+    const max={base:7,detail:2}[size]
     for(let index=0;index<=max;index++){
       if(index===max)assert.ok(photos.ready(size+0))
       const request=photos.request('gallery',size+index,'high',size)
@@ -81,5 +81,32 @@ test('Decoded images have separate memory limits for light previews and high det
     }
     assert.equal(photos.ready(size+1),undefined)
   }
-  for(const size of ['base','arrival','detail'])assert.ok(photos.ready(size+0))
+  for(const size of ['base','detail'])assert.ok(photos.ready(size+0))
+})
+test('A late bitmap decode releases its pixels and cannot overwrite a newer room',async t=>{
+  const photos=new Photos(()=>false,()=>true)
+  const pending=[]
+  const original=globalThis.createImageBitmap
+  const origFetch=globalThis.fetch
+  globalThis.fetch=async()=>new Response('photo')
+  globalThis.createImageBitmap=()=>new Promise(resolve=>pending.push(resolve))
+  t.after(()=>{
+    globalThis.fetch=origFetch
+    if(original)globalThis.createImageBitmap=original
+    else delete globalThis.createImageBitmap
+  })
+  const first=photos.request('hangar','h/f','high','detail')
+  await new Promise(setImmediate)
+  assert.equal(pending.length,1)
+  photos.focus('lab')
+  const next=photos.request('hangar','h/f','high','detail')
+  await new Promise(setImmediate)
+  let released=false
+  pending.shift()({close(){released=true}})
+  await assert.rejects(first,{name:'AbortError'})
+  assert.equal(released,true)
+  const decoded={width:45}
+  pending.shift()(decoded)
+  assert.equal(await next,decoded)
+  assert.equal(photos.ready('h/f'),decoded)
 })

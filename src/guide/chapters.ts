@@ -71,7 +71,7 @@ export const chapters:Chapter[]=[
   },
   {
     id:'cabin', duration:19.3,
-    angles:[[0,-8,-13,1],[6.5,-2,-3,1.37,2750]],
+    angles:[[0,-13,-19,1],[6.5,22,-4,1.76,3010]],
     cues:[
       [0.4,2.34,'Follow the curve of the floor'],
       [2.36,5.04,'as it sweeps up into the walls.'],
@@ -84,7 +84,7 @@ export const chapters:Chapter[]=[
   },
   {
     id:'seat', duration:16.9,
-    angles:[[0,14,-15,1],[6.2,-15,-19,1.14,4900]],
+    angles:[[0,24,-15,1],[6.2,-24,-19,1.14,5920]],
     cues:[
       [0.46,2.01,'From this low seat,'],
       [2.14,5.44,'try to find a switch, or a dial.'],
@@ -96,7 +96,7 @@ export const chapters:Chapter[]=[
   },
   {
     id:'reactor', duration:18.3,
-    angles:[[0,19,-27,1.25],[9.03,-25,-24,1.47,2770]],
+    angles:[[0,-21,-27,1.25],[9.03,26,-23,1.67,2930]],
     cues:[
       [0.4,2.21,'At the center of the deck,'],
       [2.38,5.62,'the slender tube ends in a small dome.'],
@@ -107,7 +107,7 @@ export const chapters:Chapter[]=[
   },
   {
     id:'lower', duration:21.2,
-    angles:[[0,-4,-4,0.81],[6.55,8,-3,0.97,4100]],
+    angles:[[0,4,-4,0.81],[6.55,-8,-3,0.97,4100]],
     cues:[
       [1.69,4.25,'Three cylinders hang beneath the main deck.'],
       [4.51,7.95,'Lazar said he leaned through the opening to see them.'],

@@ -1,10 +1,14 @@
-import { type View, type Face, type Vector, faces, core, guard, pitch } from './space.ts'
+import { type View, type Face, type Vector, faces,region,atlasWidth,atlasHeight } from './space.ts'
 
-export type Tile = { face: Face, image: HTMLImageElement }
+import type { Plate } from './photos'
+import { detect } from './graphics.ts'
+
+export type Tile = { face: Face, image: Plate }
 export interface Raster {
   element: HTMLCanvasElement
   kind: string
   cpu?: boolean
+  bitmaps?:boolean
   start(image: HTMLImageElement): void
   replace(tile: Tile): void
   depth(image: HTMLImageElement): void
@@ -49,10 +53,11 @@ out vec4 pixel;
 uniform int side;
 uniform bool detailed;
 uniform vec4 adjacent;
+uniform vec3 windowUV;
 uniform sampler2D panorama, solid;
 void main() {
-  vec2 inset = (clamp(uv*${core}.,vec2(.5),vec2(${core}.-.5))+${guard}.)/${pitch}.;
-  vec2 p = (vec2(side%3,side/3)+inset)/vec2(3.,2.);
+  vec2 inset=clamp(uv*windowUV.z,vec2(.5),vec2(windowUV.z-.5));
+  vec2 p=(windowUV.xy+inset)/vec2(${atlasWidth}.,${atlasHeight}.);
   if(detailed) {
     // For the few frames before the neighbouring face is available, taper
     // resolution near that edge. No sharp line of detail travels across a pan.
@@ -86,7 +91,12 @@ function indices(count: number) {
 export function webgl(onLost: () => void): Raster | undefined {
   const element=document.createElement('canvas')
   const gl=element.getContext('webgl2',{alpha:false, antialias:false, powerPreference:'low-power'})
+  const cpu=detect(gl)==='software'
   if (!gl) return
+  if(cpu){
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return
+  }
   element.addEventListener('webglcontextlost',e=>{e.preventDefault();onLost()})
   const program=gl.createProgram()!
   for(const [src,kind] of [[vertex,gl.VERTEX_SHADER],[fragment,gl.FRAGMENT_SHADER]] as const){
@@ -103,7 +113,7 @@ export function webgl(onLost: () => void): Raster | undefined {
   gl.enable(gl.DEPTH_TEST)
   gl.depthFunc(gl.LEQUAL)
   const loc: Record<string,WebGLUniformLocation|null>={}
-  for(const k of ['eye','right','up','forward','tangent','solid','panorama','distances','side','cells','detailed','adjacent']){
+  for(const k of ['eye','right','up','forward','tangent','solid','panorama','distances','side','cells','detailed','adjacent','windowUV']){
     loc[k]=gl.getUniformLocation(program,k)
   }
   function makeGrid(n: number){
@@ -120,8 +130,6 @@ export function webgl(onLost: () => void): Raster | undefined {
     gl.activeTexture(gl.TEXTURE0+slot)
     gl.bindTexture(gl.TEXTURE_2D,texture)
   }
-  const debug=gl.getExtension('WEBGL_debug_renderer_info')
-  const cpu=!!debug&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
   const aniso=cpu?null:gl.getExtension('EXT_texture_filter_anisotropic')
   const max=gl.getParameter(gl.MAX_TEXTURE_SIZE)
   const budget=matchMedia('(pointer:coarse)').matches?16_000_000:56_000_000
@@ -130,7 +138,7 @@ export function webgl(onLost: () => void): Raster | undefined {
   let total=0
   const keep=(texture:WebGLTexture)=>{
     const rec=sizes.get(texture)
-    if(!rec||rec.bytes>budget||recent.has(rec.url)){gl.deleteTexture(texture);return}
+    if(!rec?.url||rec.bytes>budget||recent.has(rec.url)){gl.deleteTexture(texture);return}
     recent.set(rec.url,{texture,bytes:rec.bytes})
     total+=rec.bytes
     while(total>budget){
@@ -140,8 +148,8 @@ export function webgl(onLost: () => void): Raster | undefined {
       total-=item.bytes
     }
   }
-  const upload=(image: HTMLImageElement,z=false,hd=false)=>{
-    const url=image.src
+  const upload=(image:Plate,z=false,hd=false)=>{
+    const url='src' in image?image.src:''
     const stored=recent.get(url)
     if(stored){
       recent.delete(url)
@@ -149,7 +157,7 @@ export function webgl(onLost: () => void): Raster | undefined {
       return stored.texture
     }
     let pixels:TexImageSource=image
-    if(image.naturalWidth>max||image.naturalHeight>max){
+    if(image.width>max||image.height>max){
       const small=document.createElement('canvas')
       small.width=small.height=max
       small.getContext('2d')!.drawImage(image,0,0,max,max)
@@ -178,7 +186,7 @@ export function webgl(onLost: () => void): Raster | undefined {
     depth=atlas=undefined
   }
   for(const [i,name] of ['panorama','solid','distances'].entries()) gl.uniform1i(loc[name],i)
-  const motionPixels=cpu?360_000:2_160_000
+  const motionPixels=2_160_000
   return {
     element,kind:'webgl2',cpu,
     start(image){release();atlas=upload(image)},
@@ -213,6 +221,8 @@ export function webgl(onLost: () => void): Raster | undefined {
         for(let k=0;k<6;k++){
           const t=layer?tiles.get(faces[k]):undefined
           bind(1,t||atlas)
+          const {x,y,n}=region(k)
+          gl.uniform3f(loc.windowUV,x,y,n)
           gl.uniform1i(loc.side,k)
           gl.uniform1i(loc.detailed,t?1:0)
           if(t)gl.uniform4fv(loc.adjacent,neighbours[k].map(j=>Number(tiles.has(faces[j]))))
@@ -233,15 +243,14 @@ export function webgl(onLost: () => void): Raster | undefined {
 
 // A CPU ray sampler preserves look, zoom, spatial markers and navigation without WebGL.
 type Pixels={data:Uint32Array,n:number}
-function bitmap(source:HTMLImageElement,i?:number):Pixels{
+function bitmap(source:Plate,i?:number):Pixels{
   const canvas=document.createElement('canvas')
   const ctx=canvas.getContext('2d',{willReadFrequently:true})!
-  const w=i===undefined?source.naturalWidth:core
-  const x=i===undefined?0:i%3*pitch+guard
-  const y=i===undefined?0:Math.floor(i/3)*pitch+guard
+  const {n:w,x,y}=i===undefined?{n:source.width,x:0,y:0}:region(i)
   const n=Math.min(2240,w)
   canvas.width=canvas.height=n
-  ctx.drawImage(source,x,y,w,w,0,0,n,n)
+  const scale=i===undefined?1:source.width/atlasWidth
+  ctx.drawImage(source,x*scale,y*scale,w*scale,w*scale,0,0,n,n)
   const data=new Uint32Array(ctx.getImageData(0,0,n,n).data.buffer)
   canvas.width=canvas.height=1
   return {data,n}
@@ -261,12 +270,11 @@ export function sample(t:Pixels,u:number,v:number){
   return mix(mix(data[sy*n+sx],data[sy*n+x1],dx),mix(data[y1*n+sx],data[y1*n+x1],dx),dy)
 }
 
-export function software():Raster{
-  const element=document.createElement('canvas')
+export function software(element=document.createElement('canvas')):Raster{
   const ctx=element.getContext('2d',{alpha:false})!
   const tiles:Pixels[]=[]
   return {
-    element,kind:'canvas2d',
+    element,kind:'canvas2d',cpu:true,
     start(image){for(let i=0;i<6;i++) tiles[i]=bitmap(image,i)},
     replace({face,image}){tiles[faces.indexOf(face)]=bitmap(image)},
     depth(){},

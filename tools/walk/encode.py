@@ -125,7 +125,9 @@ def tiles(stage,vertices,tri,sections,tables):
         mask=~(materials('Dusty road','Flatland')|(z<.32)|(y>5.12))
         tri,key=tri[mask],key[mask]
     for k in np.unique(key):
-        name={204:'shell',205:'passage',206:'inside',207:'below',208:'arch',209:'grid'}.get(int(k),'set')
+        # Other scenes use a different tiling grid. Numerical coincidences
+        # there do not represent the special parts of the S-4 cabin.
+        name={204:'shell',205:'passage',206:'inside',207:'below',208:'arch',209:'grid'}.get(int(k),'set') if stage=='bay' else 'set'
         if stage=='bay' and k>=300:name='outer' if k>=500 else 'extension' if k>=400 else 'roof'
         subset=tri[key==k]
         ids,link=np.unique(subset.ravel(),return_inverse=True)

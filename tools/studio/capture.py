@@ -19,15 +19,17 @@ def basis(s,face):
     k=FACE.index(face)
     return [front,right,-front,-right,z,-z][k],[z,z,z,z,-front,front][k]
 
-def pack_atlas(images):
-    """Encode the six 448 px base views with a common color at each join.
+ATLAS=json.loads(Path(__file__).with_name('atlas.json').read_text())
 
-    WebP chroma reconstruction reaches across the edge of a packed tile.
-    An eight-texel guard on every side puts adjacent colors outside the
-    filter and makes the 464 px pitch a multiple of a VP8 macroblock.
+def pack_atlas(images,front=None):
+    """One request for a sharp forward plate and five peripheral views.
+    Everything fits a 5 by 3 grid of macroblock-aligned cells. Resolve edge
+    colors at the lower pitch and ease the forward detail into that border.
     """
-    faces=np.array(images,dtype=np.uint8,copy=True)
-    assert faces.shape==(6,448,448,3)
+    n,peripheral,g=(ATLAS[k] for k in ['front','side','guard'])
+    assert n+2*g==3*(peripheral+2*g)
+    big=images[0] if front is None else front
+    faces=[cv2.resize(p,(peripheral,peripheral),interpolation=cv2.INTER_AREA) for p in images]
     rows={}
     corners={}
     for face,image in zip(FACE,faces):
@@ -47,8 +49,20 @@ def pack_atlas(images):
         a[1:-1]=b[1:-1]=np.rint(np.mean([a[1:-1],b[1:-1]],axis=0))
     for a,b,c in corners.values():
         a[:]=b[:]=c[:]=np.rint(np.mean([a,b,c],axis=0))
-    guarded=np.pad(faces,((0,0),(8,8),(8,8),(0,0)),mode='edge')
-    return guarded.reshape(2,3,464,464,3).transpose(0,2,1,3,4).reshape(928,1392,3)
+    hi=cv2.resize(big,(n,n),interpolation=cv2.INTER_AREA)
+    low=cv2.resize(faces[0],(n,n),interpolation=cv2.INTER_LINEAR)
+    rim=np.minimum(np.arange(n),np.arange(n)[::-1])
+    k=np.clip(np.minimum(rim[:,None],rim[None,:])/(n*.058),0,1).astype('float32')
+    k=(k*k*(3-2*k))[:,:,None]
+    faces[0]=np.uint8(low*(1-k)+hi*k+.5)
+    pitch=peripheral+g*2
+    atlas=np.zeros((3*pitch,5*pitch,3),dtype='uint8')
+    for f,face in enumerate(faces):
+        x=(3+(f-1)//3)*pitch if f else 0
+        y=(f-1)%3*pitch if f else 0
+        width=len(face)+2*g
+        atlas[y:y+width,x:x+width]=np.pad(face,((g,g),(g,g),(0,0)),mode='edge')
+    return atlas
 
 def lens(n):
     border=round(n*.024)
@@ -99,8 +113,9 @@ def export(name,face,path,size,draft=False):
     np.save(aux/(face+'.npy'),encoded)
     if all((aux/(k+'.png')).is_file() and (aux/(k+'.npy')).is_file() for k in FACE):
         lo=np.array([np.asarray(Image.open(aux/(k+'.png'))) for k in FACE])
-        atlas=pack_atlas(lo)
-        Image.fromarray(atlas).save(path/'index.webp',quality=82,method=5)
+        wide=path/'f.webp'
+        atlas=pack_atlas(lo,np.asarray(Image.open(wide)) if wide.exists() else None)
+        Image.fromarray(atlas).save(path/'index.webp',quality=75,method=5)
         dep=np.array([np.load(aux/(k+'.npy')) for k in FACE])
         zz=dep.reshape(2,3,193,193).transpose(0,2,1,3).reshape(386,579)
         packed=np.stack([zz>>8,zz&255,np.zeros_like(zz)],axis=-1).astype('uint8')

@@ -21,7 +21,7 @@ BELLY=[(.006,.008),(1.78,.008),(1.94,.02),(2.11,.085),(2.31,.20),
 surface=PchipInterpolator(*zip(*TOP))
 bottom=PchipInterpolator(*zip(*BELLY))
 
-def alloy(name,col,metal,rough):
+def alloy(name,col,metal,rough,casting=False):
     m=paint(name,col,metal,rough)
     b=bsdf(m)
     coords=tex_co(m)
@@ -30,12 +30,12 @@ def alloy(name,col,metal,rough):
     room=ramp(m,grain,rough-.024,rough+.024,.22,.8)
     finish=mathop(m,'ADD',room,mathop(m,'MULTIPLY',micro,.095))
     wire(m,finish,b.inputs['Roughness'])
-    wire(m,product(m,col,ramp(m,micro,.79,1.03,.02,.68),.255),b.inputs['Base Color'])
-    bump(m,micro,.00014,.22)
+    wire(m,product(m,col,ramp(m,micro,.68 if casting else .79,1.04 if casting else 1.03,.02,.68),.51 if casting else .255),b.inputs['Base Color'])
+    bump(m,micro,.00026 if casting else .00014,.29 if casting else .22)
     return m
 
 hull=alloy('Unpolished silver','a8aaa9',.881,.261)
-inside=alloy('Cast pewter','80878b',.65,.38)
+inside=alloy('Cast pewter','838988',.63,.37,True)
 port=paint('Black panels','030405',0,.54)
 bsdf(port).inputs['Specular IOR Level'].default_value=.036
 darkline=paint('Dark ring','12181b',.21,.40)

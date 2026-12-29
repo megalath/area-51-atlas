@@ -34,7 +34,30 @@ export interface Chunk{
 }
 export interface MeshData{meta:Layout,chunks:Chunk[]}
 
+// Keep compression independent of server headers and compatible with the
+// single-file edition. Older hosts and uncompressed developer builds still
+// supply the original A51Q/A51D streams.
+export async function unpack(input:ArrayBuffer,signal?:AbortSignal):Promise<ArrayBuffer>{
+  signal?.throwIfAborted()
+  const bytes=new Uint8Array(input)
+  if(bytes[0]!==31||bytes[1]!==139)return input
+  try{
+    if(typeof DecompressionStream==='function'){
+      const source=new Response(input).body!
+      const stream=source.pipeThrough(new DecompressionStream('gzip'),{signal})
+      return await new Response(stream).arrayBuffer()
+    }
+    const {gunzipSync}=await import('fflate')
+    signal?.throwIfAborted()
+    return gunzipSync(bytes).slice().buffer
+  }catch{
+    signal?.throwIfAborted()
+    throw new Error('Damaged spatial chunk stream')
+  }
+}
+
 export async function decode(input:ArrayBuffer,signal?:AbortSignal,base?:MeshData):Promise<MeshData>{
+  input=await unpack(input,signal)
   await MeshoptDecoder.ready
   signal?.throwIfAborted()
   if(input.byteLength<8)throw new Error('Missing set header')

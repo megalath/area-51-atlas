@@ -7,6 +7,7 @@ from surface import OUT,WEB,load,ROOT
 
 cv2.setNumThreads(2)
 WEB.mkdir(exist_ok=True,parents=True)
+layout=json.loads((ROOT/'tools'/'studio'/'deck.json').read_text())
 C,S=np.cos(np.deg2rad(36)),np.sin(np.deg2rad(36))
 
 def bounds(scope):
@@ -66,16 +67,17 @@ def carve(area):
             turn=np.abs(np.remainder(np.arctan2(v,u)+np.pi/6,np.pi/3)-np.pi/6)
             outer=3.38-.834*np.exp(-((np.pi/6-turn)/.189)**2)
             mask[r<outer]=True
-            for sign in (-1,1):
-                mask[(u-1.908)**2+(v-sign*1.253)**2<.419**2]=False
-            for a in [np.pi/3,np.pi,5*np.pi/3]:
+            for tx,ty in layout['lamps']:
+                mask[(u-tx)**2+(v-ty)**2<.439**2]=False
+            for a in np.radians(layout['stationAngles']):
                 radial=np.cos(a)*u+np.sin(a)*v
                 normal=np.cos(a)*v-np.sin(a)*u
-                mask[((radial-.968)/.407)**2+(normal/.403)**2<1]=False
-                mask[(radial-1.91)**2+normal**2<.418**2]=False
+                mask[((radial-layout['seatRadius'])/.407)**2+(normal/.403)**2<1]=False
+                mask[(radial-layout['headRadius'])**2+normal**2<.418**2]=False
             mask[(np.abs(u)<.362)&(np.abs(v)<.362)]=False
             # A small mesh circle marks the opening to the lower level.
-            mask[(u+1.66)**2+(v-1.29)**2<.36**2]=False
+            hx,hy=layout['hatch']
+            mask[(u-hx)**2+(v-hy)**2<(layout['radius']+.055)**2]=False
             seed=[0,-15.15]
         else:
             mask[(x>20.7)&(y>8.2)]=False
@@ -101,7 +103,7 @@ def carve(area):
         seed={'angel':[-16.126,-9.062],'groom':[-16.13,-21.522],'oxcart':[-17.219,-14.3]}[area]
     else:
         mask=r<3.242
-        for a in [np.pi/3,np.pi,5*np.pi/3]:
+        for a in np.radians(layout['stationAngles']):
             mask[(u-1.983*np.cos(a))**2+(v-1.983*np.sin(a))**2<.533**2]=False
         seed=[0.,0.]
     # Discard enclosed pockets. Diagonal-only joins cannot be crossed.

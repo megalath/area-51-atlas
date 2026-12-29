@@ -43,7 +43,13 @@ async function check({mobile=false,path='',place='hangar'}={}){
   assert.equal(response.status(),200)
   assert.equal(new URL(page.url()).origin,base.origin)
   await ready(place)
-  assert.equal(await page.locator('#viewport canvas').getAttribute('data-engine'),'webgl2')
+  const canvas=page.locator('#viewport canvas')
+  const sampler=await canvas.getAttribute('data-engine')
+  assert.ok(sampler==='webgl2'||sampler==='canvas2d')
+  if(sampler==='canvas2d'){
+    await page.waitForSelector('#viewport .panorama',{state:'detached'})
+    assert.equal(await canvas.getAttribute('data-sampler'),'wasm')
+  }
   const first=network.find(url=>url.endsWith('/index.webp'))
   assert.equal(first,'/tour/'+place+'/index.webp')
   await shoot(place)
@@ -110,9 +116,9 @@ async function check({mobile=false,path='',place='hangar'}={}){
     await page.goto('about:blank')
     await page.goto(new URL(path,base).href)
     await ready(place)
-    await page.waitForFunction(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/hatch/arrival.webp')))
-    const warm=(await transfers()).filter(a=>a.file===first||a.file==='/tour/'+place+'/arrival.webp')
-    assert.equal(warm.length,2)
+    await page.waitForFunction(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/hatch/f.webp')))
+    const warm=(await transfers()).filter(a=>a.file===first||a.file==='/tour/'+place+'/f.webp')
+    assert.deepEqual(new Set(warm.map(a=>a.file)),new Set([first,'/tour/'+place+'/f.webp']))
     for(const r of warm){
       assert.ok(r.body>0,'No body for '+r.file)
       assert.equal(r.bytes,0,'Expected immutable browser cache hit for '+r.file)

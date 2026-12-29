@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import { Plan,range,world,footing,eye,loadPlan } from '../src/walk/navigation.ts'
+import cameras from '../tools/studio/stops.json' with {type:'json'}
+import { back,across,deckLayout,heading,inGrid } from '../src/deck.ts'
+import { Plan,range,world,footing,eye,loadPlan,gravityHatch,local } from '../src/walk/navigation.ts'
 import { Walker,input } from '../src/walk/walker.ts'
 import { order,places,exitDoors,landing,stools } from '../src/walk/places.ts'
 import { delta,view } from '../src/space.ts'
@@ -80,6 +82,23 @@ test('All walking locations have a stable landing and a way to stand up',()=>{
     assert.equal(setFor(places[station].level),arrivalSet(station))
   }
 })
+test('Deck plan, seat sightlines and floor notch agree in the walking and panorama coordinate systems',()=>{
+  const {u,v}=local(gravityHatch)
+  assert.ok(v<0,'the floor opening is on the left as you enter')
+  assert.ok(Math.abs(u-deckLayout.hatch[0])<1e-6&&Math.abs(v-deckLayout.hatch[1])<1e-6)
+  assert.equal(inGrid(.22,.01),false)
+  assert.equal(inGrid(-.22,.01),true)
+  assert.equal(inGrid(.22,.08),true)
+  assert.equal(inGrid(0,.33),false)
+  assert.equal(heading,bearing('seat'))
+  assert.equal(heading,6)
+  const dots=stools.map(({x,y})=>({fore:x*back[0]+y*back[1],side:x*across[0]+y*across[1]}))
+  assert.ok(dots.every(p=>Math.abs(p.side)<1.39),'each centerline falls within the active recess')
+  assert.equal(dots.filter(p=>p.fore>0&&Math.abs(p.side)<.04).length,1,'one seat looks into the central tube')
+  assert.ok(Math.abs(dots[2].side)<.001)
+  assert.ok(range(stools[2],{x:cameras.seat.pos[0],y:cameras.seat.pos[1]})<.001)
+})
+
 test('All three cabin seats face one direction and can be left safely after moving or sharing',()=>{
   const w=new Walker('seat',plans.bay)
   w.open=w.torch=true
@@ -89,7 +108,7 @@ test('All three cabin seats face one direction and can be left safely after movi
     assert.ok(w.actions.find(v=>v.do==='next-seat'))
     assert.equal(w.nextSeat(),index)
     assert.deepEqual(w.point,stools[index])
-    assert.equal(w.yaw,index===2?places.seat.yaw:36)
+    assert.equal(w.yaw,heading)
     assert.ok(w.torch&&w.open)
     const link=w.bookmark('reactor')
     assert.ok(link.endsWith(',5,'+(index+1)))
@@ -263,7 +282,7 @@ test('Looking around in a panorama updates the walking camera within its limits'
   w.open=w.torch=true
   const stop=w.inspect('cabin',1360,816)
   assert.ok(w.arrive('cabin',{...stop,arch:false,pose:{yaw:-174,pitch:89,zoom:3.7}},1360,816))
-  assert.equal(w.yaw,129)
+  assert.equal(w.yaw,delta(bearing('cabin')-174))
   assert.equal(w.pitch,86)
   assert.equal(w.zoom,2.73)
   assert.equal(w.camera.screen,0)

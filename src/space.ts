@@ -1,3 +1,5 @@
+import atlas from '../tools/studio/atlas.json' with {type:'json'}
+
 /** Bearings turn clockwise, with zero along the forward axis of a cube.
  * Coordinates in this file are local right / up / forward. */
 export const rad = Math.PI / 180
@@ -45,9 +47,13 @@ export function ray(camera: View, x: number, y: number): Vector {
 export function spherical(v: Vector) {
   return { yaw: Math.atan2(v[0],v[2])/rad, pitch: Math.atan2(v[1], Math.hypot(v[0],v[2]))/rad }
 }
-// Eight replicated texels on each edge isolate the 4:2:0 chroma filter
-// from unrelated faces packed next to this one in the launch image.
-export const core=448,guard=8,pitch=core+guard*2
+// The forward plate spans nine cells, the remaining five use one each.
+// Independent guard bands keep WebP chroma filtering inside each face.
+export const {front,side,guard}=atlas
+export const pitch=side+guard*2,atlasWidth=pitch*5,atlasHeight=pitch*3
+export function region(i:number){
+  return i?{x:(3+Math.floor((i-1)/3))*pitch+guard,y:(i-1)%3*pitch+guard,n:side}:{x:guard,y:guard,n:front}
+}
 export const faces = ['f','r','b','l','u','d'] as const
 export type Face = typeof faces[number]
 export const axes: Vector[] = [[0,0,1],[1,0,0],[0,0,-1],[-1,0,0],[0,1,0],[0,-1,0]]

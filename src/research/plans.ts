@@ -12,7 +12,7 @@ export const chapters:Record<Chapter,Plan>={
     points:{papoose:[64,228],court:[145,278],threshold:[239,303],hangar:[391,408],rim:[315,288],
       annex:[379,487],gallery:[515,255],corridor:[548,428],passage:[550,320],lab:[620,298],cylinder:[659,376],briefing:[614,215]}},
   sport:{name:'Sport Model',title:'Deck plan',caption:'Reconstruction · both levels shown',
-    points:{stairs:[572,485],hatch:[519,404],cabin:[440,341],seat:[360,380],reactor:[320,317],lower:[382,209]}},
+    points:{stairs:[572,485],hatch:[519,404],cabin:[423,363],seat:[346,395],reactor:[338,269],lower:[273,346]}},
 }
 export const chapterIds=Object.keys(chapters) as Chapter[]
 export const chapter=(id:Stop)=>chapterIds.find(c=>id in chapters[c].points)!
@@ -126,15 +126,15 @@ function sport(){
       ${repeat(3,i=>`<g transform="rotate(${i*120+180})" stroke-width="1.5">
         ${circle(50,0,17,'stroke-dasharray="3 4" opacity=".63"')}
         <rect x="42" y="-7" width="16" height="14" rx="2"/>
-        <path transform="rotate(${90-(i*120+180)} 28 0)" d="M23 -7V7Q26 10 34 8V-8Q26 -10 23 -7Z M31 8V-8"/>
+        <path transform="rotate(${60-(i*120+180)} 28 0)" d="M23 -7V7Q26 10 34 8V-8Q26 -10 23 -7Z M31 8V-8"/>
       </g>`)}
       <path d="M86 -18H204V18H86Z" fill="var(--plan-solid)" stroke-width="2"/>
       ${repeat(9,i=>`<path d="M${117+9*i} -18V18" opacity=".51"/>`)}
-      <g transform="translate(-43 -34)">${circle(0,0,9,'fill="url(#plan-dash)"')}${circle(0,0,11)}</g>
+      <g transform="translate(-43 34)">${circle(0,0,9,'fill="url(#plan-dash)"')}${circle(0,0,11)}</g>
       <rect x="-6" y="-6" width="12" height="12"/>
       ${circle(0,0,3.5,'fill="currentColor"')}
     </g>
-    <path d="M207 185L154 104L67 41L-51 12L17 -91" stroke-width="2" stroke-dasharray="5 6"/>
+    <path d="M207 185L154 104L58 31L-19 63L-27 -63L-92 14" stroke-width="2" stroke-dasharray="5 6"/>
   </g>
   <path d="M161 332V556M569 332V465M161 546H318M413 546H569M569 544V554"/>
   ${label(365,551,'52 FT')}

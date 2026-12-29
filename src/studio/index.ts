@@ -1,7 +1,7 @@
 import {
   ArrowUpRight, Box, Cuboid, Layers3, Orbit, PlaneTakeoff, Split,
   Ruler, X, Plus, Minus, RotateCcw, Tags, BookOpen, Move3d, Hand,
-  Footprints, Volume2, VolumeX, ChevronRight, Play, SkipBack, Video, Link2,
+  Footprints, Volume2, VolumeX, ChevronRight, Info, Play, SkipBack, Video, Link2,
 } from 'lucide'
 import { $, $$, icon, tool } from '../ui'
 import type { Sound } from '../sound'
@@ -16,6 +16,8 @@ export {modes,type Mode}
 export type Inspection = {
   set:(mode:Mode,saved?:ModelView)=>void, spin:(x:number,y:number)=>void,
   orbit?:()=>CameraOrbit,
+  blocks?:(removed:boolean,instant?:boolean)=>void,
+  focusBlocks?:()=>void,
   zoom:(scale:number)=>void, reset:()=>void, measure:(on:boolean,index:number)=>void,
 }
 const glyphs=[Cuboid,Split,Layers3]
@@ -35,7 +37,9 @@ const topics=[
   {label:'Upper level',title:'Contents unknown',action:'craft-guide',next:'Read the craft specification',
     body:'Lazar said he never entered this compartment. The model shows only the envelope above the cabin ceiling. There is no reliable account of what might be inside.'},
   {label:'Seats',title:'Small, low-backed seats',action:'seat',next:'Try the view from a seat',
-    body:'In 1997 Lazar said all three faced one direction. We interpret this as the right when entering. He later questioned whether the forms were seats at all. Walk lets you compare their sightlines.'},
+    body:'All three face the same arch. From two seats you can see past the tube. From the third it blocks the view. Try them in Walk. Lazar later questioned whether the forms were seats at all.'},
+  {label:'1997 inspection',title:'One block removed?',action:'craft-guide',next:'Read the craft specification',
+    body:'In 1997 Lazar said one amplifier had been removed. Seconds later he described all three emitters below. Switch between the two layouts. The dashed mark shows our choice of block. He didn’t specify which one.'},
 ] as const
 
 const brand=(flight:boolean,soundOn:boolean,below=false)=>`<div class="studio-heading">
@@ -56,7 +60,7 @@ const brand=(flight:boolean,soundOn:boolean,below=false)=>`<div class="studio-he
 function study(){
   const touch=matchMedia('(pointer:coarse)').matches
   return `<div class="model-guides" aria-label="Model details" role="group">
-    ${topics.map(({label},i)=>`<button data-detail="${i}" aria-label="${label}" class="part" hidden><i></i><span>${label}</span></button>`).join('')}
+    ${topics.slice(0,8).map(({label},i)=>`<button data-detail="${i}" aria-label="${label}" class="part" hidden><i></i><span>${label}</span></button>`).join('')}
     <svg class="dimensions" aria-hidden="true" hidden></svg>
     <span class="dim width" hidden></span><span class="dim height" hidden></span>
   </div>
@@ -68,6 +72,11 @@ function study(){
     <button data-view="labels" aria-label="Show labels" data-tooltip="Labels" aria-pressed="true" class="round glass">${icon(Tags,18)}</button>
     <button data-view="ruler" aria-label="Show measurements" data-tooltip="Measurements" aria-pressed="false" class="round glass">${icon(Ruler,18)}</button>
     <button data-view="reset" aria-label="Reset model view" data-tooltip="Reset view" class="round glass">${icon(RotateCcw,18)}</button>
+  </div>
+  <div class="block-options glass" role="group" aria-label="Compare the 1997 inspection">
+    <button data-blocks="3" aria-pressed="true">Three blocks</button>
+    <button data-blocks="2" aria-pressed="false">One removed</button>
+    <button data-detail="8" aria-label="About the 1997 inspection" aria-expanded="false" data-tooltip="1997 account">${icon(Info,16)}</button>
   </div>
   <div class="study-bottom">
     <div class="readouts">
@@ -100,15 +109,22 @@ function explain(root:HTMLElement,v:string|undefined) {
   if(!v)return
   const {title,action,body,next}=topics[+v]
   detail.innerHTML=`<button class="round" aria-label="Dismiss annotation" data-view="dismiss">${icon(X,18)}</button>
-    <div class="mono">Reconstruction note</div>
+    <div class="mono">${v==='8'?'1997 interview · 2:12:17':'Reconstruction note'}</div>
     <h3>${title}</h3><p>${body}</p>
-    <button class="quiet-link" data-act="${action}">${next}${icon(ArrowUpRight,16)}</button>`
+    ${v==='8'?'<div class="block-study"><button class="quiet-link" data-view="focus-blocks">Inspect block '+icon(Move3d,16)+'</button><a class="quiet-link" href="#research/sources/B97">Source '+icon(BookOpen,15)+'</a></div>':
+      '<button class="quiet-link" data-act="'+action+'">'+next+icon(ArrowUpRight,16)+'</button>'}`
 }
 
 function controls(el:HTMLElement,viewer:Inspection,signal:AbortSignal,opening:Mode,compare:boolean,saved?:ModelView){
   const labels=$('[data-view="labels"]',el)
   const ruler=$('[data-view="ruler"]',el)
   let active:Mode='Exterior'
+  let removed=false
+  function compareBlocks(value:boolean,instant=false){
+    removed=value
+    for(const btn of $$('[data-blocks]',el))btn.ariaPressed=String(value===(btn.dataset.blocks==='2'))
+    viewer.blocks?.(value,instant)
+  }
   let selection=baseline
   const comparison=$('.compares',el)
   const options=$$('[data-width]',comparison)
@@ -133,6 +149,7 @@ function controls(el:HTMLElement,viewer:Inspection,signal:AbortSignal,opening:Mo
     el.classList.toggle('unmarked',labels.ariaPressed!=='true')
     if(ruler.ariaPressed==='true'){
       active='Exterior'
+      compareBlocks(false,true)
       for(const m of $$('[data-mode]',el))m.ariaPressed=String(m.dataset.mode===active)
     }
     readout()
@@ -145,9 +162,11 @@ function controls(el:HTMLElement,viewer:Inspection,signal:AbortSignal,opening:Mo
     }else if(action==='in')viewer.zoom(1.22)
     else if(action==='out')viewer.zoom(1/1.22)
     else if(action==='reset')viewer.reset()
+    else if(action==='focus-blocks')viewer.focusBlocks?.()
     else if(action==='ruler'||action==='labels')toggle(action)
     else if(modes.includes(action as Mode)){
       active=action as Mode
+      if(active==='Exterior')compareBlocks(false,true)
       for(const m of $$('[data-mode]',el))m.ariaPressed=String(m.dataset.mode===active)
       if(ruler.ariaPressed==='true')toggle('labels',true)
       viewer.set(action as Mode)
@@ -162,6 +181,7 @@ function controls(el:HTMLElement,viewer:Inspection,signal:AbortSignal,opening:Mo
     ruler.ariaPressed=String(saved.measure!==undefined)
     for(const m of $$('[data-mode]',el))m.ariaPressed=String(m.dataset.mode===active)
     viewer.set(active,saved)
+    compareBlocks(!!saved.removed,true)
     readout()
     if(saved.note!==undefined&&topics[saved.note])explain(el,String(saved.note))
   }else if(compare)toggle('ruler',true)
@@ -171,13 +191,14 @@ function controls(el:HTMLElement,viewer:Inspection,signal:AbortSignal,opening:Mo
     return modelLink({
       mode:active,metric:el.classList.contains('metric'),labels:labels.ariaPressed==='true',
       measure:ruler.ariaPressed==='true'?selection:undefined,orbit:viewer.orbit?.(),
-      note:point===undefined?undefined:Number(point),
+      note:point===undefined?undefined:Number(point),removed:removed||undefined,
     })
   })
   el.addEventListener('click',e=>{
     const btn=(e.target as Element).closest<HTMLElement>('button')
     if(!btn)return
-    const {mode,detail,view:action,width}=btn.dataset
+    const {mode,detail,view:action,width,blocks}=btn.dataset
+    if(blocks)compareBlocks(blocks==='2')
     if(width!==undefined){
       selection=Number(width)
       readout()

@@ -6,7 +6,7 @@ const app=process.env.APP||'http://127.0.0.1:3000/'
 const rate=Number(process.env.RATE||8),rtt=Number(process.env.RTT||105)
 const log=process.argv[2]||'timings'
 const executablePath=process.env.CHROMIUM||(existsSync(chromium.executablePath())?undefined:'/usr/bin/chromium')
-const browser=await chromium.launch({executablePath,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage',...(process.env.NOGL?['--disable-webgl']:[])]})
+const browser=await chromium.launch({executablePath,args:[...(process.env.NORMAL?[]:['--enable-unsafe-swiftshader','--use-angle=swiftshader']),'--disable-dev-shm-usage',...(process.env.NOGL?['--disable-webgl']:[])]})
 const context=await browser.newContext({viewport:{width:Number(process.env.W||1240),height:Number(process.env.H||756)},reducedMotion:'no-preference'})
 const page=await context.newPage()
 const cd=await context.newCDPSession(page)
@@ -87,15 +87,20 @@ try{
     await page.keyboard.down('ArrowRight')
     const quality=await page.evaluate(async()=>{
       const start=performance.now()
-      let n=0,t=start,gaps=[]
+      const view=document.querySelector('.walk-view')
+      const engine=view.dataset.engine
+      let n=0,t=start,gaps=[],painted=0
+      const observer=new MutationObserver(changes=>{painted+=changes.length})
+      observer.observe(view,{attributes:true,attributeFilter:['data-frame']})
       while(t-start<2300){
         const before=t
         t=await new Promise(resolve=>requestAnimationFrame(resolve))
         gaps.push(Math.round(t-before))
         n++
       }
+      observer.disconnect()
       gaps.sort((a,b)=>a-b)
-      return {hz:Math.round(n/((t-start)/1000)),p90:gaps[Math.floor(.9*n)],max:gaps.at(-1)}
+      return {engine,renderHz:painted?Math.round(painted*1000/(t-start)):undefined,hz:Math.round(n/((t-start)/1000)),p90:gaps[Math.floor(.9*n)],max:gaps.at(-1)}
     })
     await page.keyboard.up('ArrowRight')
     console.log('Turn rAF',quality)

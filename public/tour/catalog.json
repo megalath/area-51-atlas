@@ -1,202 +1,256 @@
 {
   "angel": {
-    "arrival": false,
+    "crop": [
+      0.069,
+      0.228,
+      0.931,
+      0.735
+    ],
+    "full": false,
     "faces": "f",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "ramp": {
-    "arrival": false,
+    "full": false,
     "faces": "f",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "coach": {
-    "arrival": false,
+    "crop": [
+      0.067,
+      0.241,
+      0.933,
+      0.781
+    ],
+    "full": false,
     "faces": "f",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "court": {
-    "arrival": true,
+    "full": true,
     "faces": "frblud",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "corridor": {
-    "arrival": false,
+    "crop": [
+      0.04,
+      0.26,
+      0.96,
+      0.838
+    ],
+    "full": false,
     "faces": "f",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "groom": {
-    "arrival": false,
+    "crop": [
+      0.087,
+      0.189,
+      0.913,
+      0.717
+    ],
+    "full": false,
     "faces": "f",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "oxcart": {
-    "arrival": false,
+    "crop": [
+      0.096,
+      0.197,
+      0.894,
+      0.723
+    ],
+    "full": false,
     "faces": "f",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "papoose": {
-    "arrival": true,
+    "full": true,
     "faces": "frblud",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "witness": {
-    "arrival": false,
+    "full": false,
     "faces": "f",
     "depth": false,
     "still": true,
     "atlas": false
   },
   "test": {
-    "arrival": false,
+    "full": false,
     "faces": "f",
     "depth": false,
     "still": true,
     "atlas": false
   },
   "rim": {
-    "arrival": true,
+    "full": true,
     "faces": "frblud",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "threshold": {
-    "arrival": true,
+    "full": true,
     "faces": "frblud",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "hangar": {
-    "arrival": true,
+    "full": true,
     "faces": "frblud",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "annex": {
-    "arrival": true,
+    "full": true,
     "faces": "frblud",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "gallery": {
-    "arrival": true,
+    "full": true,
     "faces": "frblud",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "lab": {
-    "arrival": false,
+    "crop": [
+      0.05,
+      0.271,
+      0.95,
+      0.865
+    ],
+    "full": false,
     "faces": "f",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "briefing": {
-    "arrival": false,
+    "crop": [
+      0.114,
+      0.445,
+      0.886,
+      0.939
+    ],
+    "full": false,
     "faces": "f",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "stairs": {
-    "arrival": true,
+    "full": true,
     "faces": "frblud",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "hatch": {
-    "arrival": true,
+    "full": true,
     "faces": "frblud",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "cabin": {
-    "arrival": false,
+    "full": false,
     "faces": "frblud",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "arch": {
-    "arrival": false,
+    "full": false,
     "faces": "f",
     "depth": false,
     "still": true,
     "atlas": false
   },
   "reactor": {
-    "arrival": false,
+    "full": false,
     "faces": "frblud",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "fold": {
-    "arrival": false,
+    "full": false,
     "faces": "f",
     "depth": false,
     "still": true,
     "atlas": false
   },
   "lower": {
-    "arrival": false,
+    "full": false,
     "faces": "frblud",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "driver": {
-    "arrival": false,
+    "crop": [
+      0.054,
+      0.245,
+      0.946,
+      0.824
+    ],
+    "full": false,
     "faces": "f",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "passage": {
-    "arrival": false,
+    "full": false,
     "faces": "f",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "cylinder": {
-    "arrival": false,
+    "full": false,
     "faces": "f",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "seat": {
-    "arrival": false,
+    "crop": [
+      0.072,
+      0.321,
+      0.926,
+      0.856
+    ],
+    "full": false,
     "faces": "f",
     "depth": true,
     "still": true,
     "atlas": true
   },
   "flank": {
-    "arrival": false,
+    "full": false,
     "faces": "f",
     "depth": false,
     "still": true,

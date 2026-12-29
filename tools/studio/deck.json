@@ -1,0 +1,13 @@
+{
+  "hatch": [-1.66, -1.29],
+  "radius": 0.3048,
+  "cell": 0.0223,
+  "notch": [0.175, 0.047],
+  "lamps": [[1.31, -2.101], [-2.435, -0.987]],
+  "symbols": {"x": -3.305, "y": 0.382, "width": 0.363, "z": 0.792, "height": 1.08},
+  "activeArch": 2,
+  "bays": 6,
+  "seatRadius": 0.987,
+  "headRadius": 1.91,
+  "stationAngles": [180, 60, 300]
+}

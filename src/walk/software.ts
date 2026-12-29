@@ -1,0 +1,172 @@
+import { walkAsset } from '../preload'
+import { backdrop,hasCharts,type Area } from './sets'
+import { refinement } from './refinement'
+import { areas,samePose,type CameraState,type District } from './world'
+import type { LiveWorld } from './renderer'
+import Renderer from './worker?worker&inline'
+import type { Command,Maps,Result } from './worker'
+
+async function bytes(name:string,signal:AbortSignal,optional=false){
+  const response=await walkAsset(name,signal,optional)
+  if(!response.ok)throw new Error('Missing '+name)
+  return response.blob()
+}
+async function common(signal:AbortSignal){
+  const names=['floor','grain','tuff']
+  const maps=([floor,grain,rock]:Blob[])=>({floor,grain,rock})
+  const [initial,film]=await Promise.all([
+    Promise.all(names.map(name=>bytes(name+'-quick.webp',signal))).then(maps),
+    bytes('film.bin',signal).then(v=>v.arrayBuffer()).then(v=>new Uint8Array(v)),
+  ])
+  const refine=names.map(name=>refinement(signal,s=>bytes(name+'.webp',s,true)))
+  return {initial,film,full:()=>Promise.all(refine.map(r=>r.get())).then(maps),
+    pause(){for(const r of refine)r.pause()}}
+}
+
+interface Room extends District{id:number}
+type View={id:number,state:CameraState,still:boolean,detailed:boolean,w:number,h:number,token:number}
+type Build={finish:()=>void,fail:(e:unknown)=>void}
+
+export async function prepare(canvas:HTMLCanvasElement,module:WebAssembly.Module,signal:AbortSignal,loss:()=>void):Promise<LiveWorld>{
+  const worker=new Renderer({name:'Atlas · software graphics'})
+  const compact=matchMedia('(pointer:coarse)').matches
+  const failed=(e:unknown)=>{for(const r of builds.values())r.fail(e);builds.clear()}
+  const builds=new Map<number,Build>()
+  let counter=0
+  let current:View|undefined,shown:View|undefined,pending:View|undefined
+  let viewport='',w=1,h=1,still=false
+  const context=canvas.getContext('2d',{alpha:false})!
+  const send=(message:Command)=>worker.postMessage(message)
+  // Keep one in-flight image and at most one newer camera pose. A turn
+  // never builds a queue, and can interrupt a still at a batch boundary.
+  function run(view:View){
+    current=view
+    pending=undefined
+    const {w,h,id,token,state,still}=view
+    send({action:'draw',w,h,id,token,state,still})
+  }
+  signal.addEventListener('abort',()=>{
+    worker.terminate()
+    failed(signal.reason)
+    current=pending=shown=undefined
+    canvas.width=canvas.height=1
+  },{once:true})
+  worker.onerror=e=>{
+    if(signal.aborted)return
+    failed(new Error(e.message))
+    loss()
+  }
+  worker.onmessage=(event:MessageEvent<Result>)=>{
+    if(signal.aborted)return
+    const data=event.data
+    const {token}=data
+    if(data.result==='frame'){
+      if(current?.token!==token)return
+      const {w,h}=current
+      if(canvas.width!==w)canvas.width=w
+      if(canvas.height!==h)canvas.height=h
+      context.putImageData(new ImageData(data.pixels,w,h),0,0)
+      canvas.dataset.frame=current.still?'still':'motion'
+      shown=current
+      current=undefined
+      if(pending)run(pending)
+      return
+    }
+    const build=builds.get(token)
+    builds.delete(token)
+    if(data.result==='loaded')build?.finish()
+    else if(build)build.fail(new Error(data.error))
+    else if(current?.token===token){
+      console.warn('Software drawing failed',data.error)
+      current=undefined
+      loss()
+    }
+  }
+  function build(cmd:Extract<Command,{action:'open'|'upgrade'}>,lifetime:AbortSignal){
+    lifetime.throwIfAborted()
+    const {token}=cmd
+    let rejectBuild:(reason:unknown)=>void
+    const stop=()=>{builds.delete(token);rejectBuild(lifetime.reason)}
+    const result=new Promise<void>((finish,fail)=>{
+      rejectBuild=fail
+      builds.set(token,{finish,fail})
+      lifetime.addEventListener('abort',stop,{once:true})
+      send(cmd)
+    })
+    return result.finally(()=>{builds.delete(token);lifetime.removeEventListener('abort',stop)})
+  }
+  const shared=await common(signal)
+  signal.throwIfAborted()
+  async function open(area:Area,lifetime:AbortSignal):Promise<Room>{
+    const id=++counter
+    lifetime.addEventListener('abort',()=>{
+      if(current?.id===id)current=undefined
+      if(pending?.id===id)pending=undefined
+      if(shown?.id===id)shown=undefined
+      if(!signal.aborted)send({action:'drop',id})
+    },{once:true})
+    const exterior=backdrop(area)
+    const texture=(name:string)=>bytes(name+'.webp',lifetime)
+    const [mesh,light,map,props,contact,sky]=await Promise.all([
+      bytes(area+'-quick.bin',lifetime),texture(area+'-light'),texture(area+'-irradiance'),
+      texture(area+'-props-quick'),hasCharts(area)?texture(area+'-contacts'):undefined,
+      exterior?texture(exterior):undefined,
+    ])
+    await build({action:'open',token:++counter,area,id,bytes:mesh,module,film:shared.film,
+      maps:{...shared.initial,light,map,props,contact,sky}},lifetime)
+    let detailed=false
+    let making:Promise<void>|undefined
+    const geometry=refinement(lifetime,s=>bytes(area+'.bin',s,true))
+    const atlas=refinement(lifetime,s=>bytes(area+'-props.webp',s,true))
+    return {
+      id,area,get detailed(){return detailed},
+      pause(){
+        if(!detailed){geometry.pause();atlas.pause();shared.pause()}
+      },
+      async upgrade(){
+        if(detailed)return
+        if(making)return making
+        const [full,maps,props]=await Promise.all([geometry.get(),shared.full(),atlas.get()])
+        lifetime.throwIfAborted()
+        if(making)return making
+        const fine:Maps={...maps,props}
+        making=build({action:'upgrade',token:++counter,area,id,bytes:full,maps:fine},lifetime)
+        try{await making;detailed=true}
+        finally{making=undefined}
+      },
+    }
+  }
+  const cache=areas(signal,open)
+  const size=(width:number,height:number)=>width+' '+height+' '+devicePixelRatio
+  const sameViewport=(width:number,height:number)=>viewport===size(width,height)
+  return {
+    ...cache,cpu:true,compact,software:true,
+    rest(){
+      send({action:'pause'})
+      current=pending=undefined
+      cache.rest()
+    },
+    sameViewport,
+    ready(){return !current||current.still},
+    sent(){},
+    replay(zone,state,width,height){
+      if(!shown||shown.id!==(zone as Room).id||!sameViewport(width,height)||!samePose(shown.state,state))return
+      return shown.still&&shown.detailed===zone.detailed?'stable':'quick'
+    },
+    resize(width,height,ratio,stable){
+      viewport=size(width,height)
+      still=stable
+      const cap=still?1_450_000:212_000
+      const scale=Math.min((still?Math.min(2,devicePixelRatio):1)*ratio,Math.sqrt(cap/Math.max(1,width*height)))
+      w=Math.max(16,Math.round(width*scale))
+      h=Math.max(16,Math.round(height*scale))
+    },
+    draw(zone,state){
+      if(signal.aborted)return
+      const id=(zone as Room).id,token=++counter
+      const next={w,h,still,token,id,state,detailed:zone.detailed}
+      if(current&&!current.still&&current.id===id)pending=next
+      else run(next)
+    },
+  }
+}

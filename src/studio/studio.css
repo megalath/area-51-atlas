@@ -382,3 +382,32 @@
   .simulation .studio-heading .switcher button span{display:none}
   .simulation .studio-heading .switcher button svg{display:block}
 }
+/* The comparison stays with the two interior views. */
+.block-options{
+  display:none;position:absolute;left:50%;transform:translateX(-50%);
+  bottom:calc(var(--foot) + 71px)
+}
+.inspection:not(.static)[data-layer]:not([data-layer=Exterior]) .block-options{
+  display:flex;align-items:center;gap:3px;border-radius:28px;padding:4px;background:#11181ed9
+}
+.inspection[data-layer]:not([data-layer=Exterior]) .orbit-hint{display:none}
+.block-options button{
+  height:32px;padding:0 13px;line-height:1;white-space:nowrap;
+  font-size:12px;color:#ccd4d8;border-radius:24px;display:grid;place-items:center
+}
+.block-options [aria-pressed=true]{background:#ffffff21;color:white}
+.block-options [data-blocks="2"][aria-pressed=true]{color:#ffbf92}
+.block-options [data-detail]{padding:0;width:32px}
+.block-options [data-detail] svg{display:block}
+.block-options [data-detail][aria-expanded=true]{color:var(--accent2)}
+.block-study{display:flex;justify-content:space-between}
+.block-study .quiet-link{font-size:12px;gap:5px;text-decoration:none}
+@media(max-width:735px) and (min-height:551px){
+  .block-options{bottom:auto;top:calc(var(--head) + 126px)}
+  .block-options button{height:35px}
+}
+@media(max-height:550px){
+  .block-options{bottom:auto;top:calc(var(--head) + 46px)}
+  .block-options button{padding:0 10px;height:26px;font-size:11px}
+  .block-options [data-detail]{width:26px}
+}

@@ -20,7 +20,7 @@ if(script.length!==1)throw new Error('Portable edition requires a single chunk')
 const styles=output.filter(a=>a.fileName.endsWith('.css')).map(a=>a.source).join('\n')
 const published=join(root,'public')
 const types={'.html':'text/html','.svg':'image/svg+xml','.json':'application/json','.webp':'image/webp','.png':'image/png',
-  '.bin':'application/octet-stream','.mp3':'audio/mpeg','.glb':'model/gltf-binary','.pdf':'application/pdf'}
+  '.wasm':'application/wasm','.bin':'application/octet-stream','.mp3':'audio/mpeg','.glb':'model/gltf-binary','.pdf':'application/pdf'}
 const binary=async file=>(await readFile(join(published,file))).toString('base64')
 const source=await readFile(join(root,'index.html'),'utf8')
 const shareOrigin=process.env.SITE_ORIGIN?new URL(process.env.SITE_ORIGIN).origin:''

@@ -1,6 +1,6 @@
 import {
   PointLight, Color, DirectionalLight, DoubleSide, HemisphereLight, Mesh, Plane, PlaneGeometry, ShaderMaterial,
-  Vector3, type MeshStandardMaterial,
+  Vector3, Box3, BufferGeometry, Float32BufferAttribute, MeshBasicMaterial, type MeshStandardMaterial,
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { finish } from './finish'
@@ -15,7 +15,7 @@ const radius=7.9248
 const deck=1.82
 const height=4.8768
 const shift:Record<string,number>={
-  'Upper hull':5.1, Flag:5.1, 'Inner arches':2.59, Sill:.18, 'Amplifier heads':.66,
+  'Upper hull':5.1, Flag:5.1, 'Inner arches':2.59, Sill:.18, 'Amplifier heads':.66, 'Inspection block':.66,
   Seats:.68, Reactor:.68, 'Middle deck':-.03, Hatch:-.03, Emitters:-1.22,
   'Lower lining':-2.38, Belly:-2.66,
 }
@@ -107,6 +107,37 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
     }
     return {child,base:child.position.y,dy:shift[name]||0}
   })
+  // The interview identifies no particular block. Use the near one to
+  // show the difference. The dashed line is an annotation on the study.
+  const block=layers.find(l=>l.child.userData.section==='Inspection block')!
+  const center=new Box3().setFromObject(block.child,true).getCenter(new Vector3())
+  const vertices:number[]=[]
+  const indices:number[]=[]
+  // Thin dashed ribbon. Use geometry so the annotation remains visible
+  // when viewed obliquely and at high pixel ratios.
+  function dash(x:number,z:number,c:number,s:number,half:number){
+    const n=vertices.length/3
+    for(const t of [-half,half])for(const r of [-.019,.019]){
+      vertices.push(x+c*t-s*r,0,z+s*t+c*r)
+    }
+    indices.push(n,n+1,n+2,n+1,n+3,n+2)
+  }
+  for(const sign of [-1,1]){
+    for(let i=-2;i<=2;i++)dash(i*.087,sign*.2565,1,0,.0325)
+    for(let i=-1.5;i<=1.5;i++)dash(sign*.293,i*.092,0,1,.034)
+    for(const side of [-1,1])dash(.268*sign,.229*side,.707,-sign*side*.707,.05)
+  }
+  const marker=new BufferGeometry()
+  marker.setAttribute('position',new Float32BufferAttribute(vertices,3))
+  marker.setIndex(indices)
+  const frame=new Mesh(marker,new MeshBasicMaterial({color:0xff671c,side:DoubleSide,toneMapped:false}))
+  frame.position.copy(center)
+  frame.rotation.y=Math.atan2(-center.z,center.x)
+  frame.visible=false
+  scene.add(frame)
+  let removed=0,revision=0
+  const finishes:MeshStandardMaterial[]=[]
+  block.child.traverse(obj=>{if(obj instanceof Mesh)finishes.push(obj.material)})
   let mode:Mode='Exterior'
   let spread=0,cut=0,measure=false,version=0
   let selected=baseline,resize=0
@@ -129,7 +160,8 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
     const w=stage.width,h=stage.height
     const thin=h<520
     const onPhone=w<705
-    const top=thin?74:onPhone?145:113
+    const extra=mode==='Exterior'?0:thin?32:onPhone?47:0
+    const top=(thin?74:onPhone?145:113)+extra
     const bottom=h-(thin?65:onPhone?134:112)
     const picked:{x:number,y:number}[]=[]
     function place(k:number,pos:Vector3,dir=1){
@@ -228,6 +260,18 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
     plane.normal.copy(front).negate()
     plane.constant=9.3-cut*9.25
     for(const layer of layers)layer.child.position.y=layer.base+layer.dy*spread
+    const blockFade=mode==='Exterior'?0:removed
+    block.child.position.y+=.174*blockFade
+    block.child.visible=blockFade<.999
+    frame.visible=blockFade>.3
+    frame.position.y=deck+.012+spread*.66
+    for(const m of finishes){
+      m.opacity=1-blockFade
+      const partial=blockFade>0&&blockFade<1
+      if(m.transparent!==partial){m.transparent=partial;m.needsUpdate=true}
+      m.emissive.setHex(0xff7623)
+      m.emissiveIntensity=partial?Math.sin(Math.PI*blockFade)*.58:0
+    }
     ground.position.y=-.053-2.66*spread
     ground.material.uniforms.visibility.value=Math.min(1,Math.max(0,(camera.position.y-ground.position.y)/2.25))
     stage.draw()
@@ -255,7 +299,9 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
     const start={spread,cut,pos:camera.position.clone(),pivot:iso.target.clone()}
     const alpha=orbit?orbit[0]*rad:measure?0:section?.156:up?.138:.321
     const tilt=orbit?orbit[1]*rad:measure?.045:up?.103:section?.117:.232
-    const distance=orbit?.[2]??28
+    const aspect=stage.width/Math.max(stage.height,1)
+    const narrow=Math.min(1,Math.max(0,(1.05-aspect)*1.9))
+    const distance=orbit?.[2]??(section?26-10*narrow:up?28-8*narrow:28)
     const dest=new Vector3(0,2.24+up*1.38,0)
     const toward=new Vector3().setFromSphericalCoords(distance,Math.PI*.5-tilt,alpha).add(dest)
     stopDrag()
@@ -288,6 +334,20 @@ export async function inspect(root:HTMLElement,signal:AbortSignal,backup:()=>voi
       }
       arrange(next,!!saved,saved?.orbit)
     },
+    blocks(value,instant=false){
+      const v=++revision,from=removed
+      if(instant||from===+value){
+        removed=+value
+        stage.schedule()
+        return
+      }
+      void animate(394,t=>{
+        if(signal.aborted||revision!==v)return false
+        removed=from+(+value-from)*ease(t)
+        stage.schedule()
+      })
+    },
+    focusBlocks(){arrange(mode,false,[-22,mode==='Exploded'?17:13,mode==='Exploded'?10.1:12.3])},
     orbit(){
       return [iso.getAzimuthalAngle()/rad,90-iso.getPolarAngle()/rad,iso.getDistance()]
     },

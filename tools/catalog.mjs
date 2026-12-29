@@ -1,5 +1,5 @@
 import sharp from 'sharp'
-import { existsSync, mkdirSync, statSync, writeFileSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync, readFileSync,statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -8,17 +8,19 @@ const result = {}
 for (const id of Object.keys(source)) {
   const exists = name => existsSync(root+'public/tour/'+id+'/'+name)
   const full=root+'public/tour/'+id+'/f.webp'
-  const small=root+'public/tour/'+id+'/arrival.webp'
-  let arrival=false
-  if(exists('index.webp')&&exists('f.webp')&&(await sharp(full).metadata()).width>1500){
-    // A high-detail forward view for the first frame, before the full tile arrives.
-    if(!existsSync(small)||statSync(small).mtimeMs<statSync(full).mtimeMs){
-      await sharp(full).resize(1248).webp({quality:76,effort:5}).toFile(small)
+  const atlas=root+'public/tour/'+id+'/index.webp'
+  const card=root+'public/tour/'+id+'/card.webp'
+  if(exists('index.webp')){
+    // The strip is a crop of a complete low-resolution cube. It is
+    // already available when the visitor chooses an uncached location.
+    if(!exists('card.webp')||statSync(card).mtimeMs<statSync(atlas).mtimeMs||
+        (await sharp(card).metadata()).width!==640){
+      await sharp(atlas).resize(640).webp({quality:63,effort:5}).toFile(card)
     }
-    arrival=true
   }
   result[id] = {
-    arrival,
+    crop:source[id].thumb,
+    full:exists('index.webp')&&exists('f.webp')&&(await sharp(full).metadata()).width>1500,
     faces: [...'frblud'].filter(letter => exists(letter+'.webp')).join(''),
     depth: exists('z.png'), still: exists('card.webp'), atlas: exists('index.webp'),
   }

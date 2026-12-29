@@ -6,6 +6,15 @@ import {sightline,approach,rim,belowLink,readBelow,elevation} from '../src/studi
 import {sharedPanel,studioLink} from '../src/links.ts'
 import {widths} from '../src/diameters.ts'
 
+test('An illustrated missing block is only available when the interior is visible',()=>{
+  for(const mode of ['Cutaway','Exploded']){
+    const state={mode,labels:false,metric:true,removed:true,note:8,orbit:[4,9,19]}
+    assert.deepEqual(readModel(modelLink(state)),state)
+  }
+  assert.equal(readModel('#model/exterior~1997').removed,undefined)
+  assert.equal(readModel('#model/52ft~1997').removed,undefined)
+})
+
 test('All three model layers preserve viewpoint, units, labels and a selected note',()=>{
   for(const mode of modes)for(const metric of [true,false])for(const labels of [true,false]){
     const original={mode,metric,labels,orbit:[-173.23,62.484,33.9],...(labels?{note:3}:{})}

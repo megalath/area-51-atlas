@@ -75,7 +75,7 @@ const shade=`
   #endif
 `
 const partCode:Record<string,number>={
-  Sill:1, 'Middle deck':2, 'Lower lining':3,'Inner arches':4,'Amplifier heads':5,Seats:5,Emitters:5,
+  Sill:1, 'Middle deck':2, 'Lower lining':3,'Inner arches':4,'Amplifier heads':5,'Inspection block':5,Seats:5,Emitters:5,
   'Upper hull':6,Belly:7,
 }
 

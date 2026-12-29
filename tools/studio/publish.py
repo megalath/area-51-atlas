@@ -56,7 +56,7 @@ class Export:
         data=ob.to_mesh()
         data.transform(ob.matrix_world)
         data.calc_loop_triangles()
-        section=obj['section']
+        section=obj.get('study',obj['section'])
         # Use corner normals to retain hard edges, the curved hull and the small glyphs on the flag.
         triangles=np.empty((len(data.loop_triangles),3),np.int32)
         data.loop_triangles.foreach_get('loops',triangles.reshape(-1))

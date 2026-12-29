@@ -5,7 +5,7 @@ import { Tour } from './tour'
 import { Sound } from './sound'
 import { HUD } from './hud'
 import { isStop, order, sites, type Stop } from './route'
-import { $, readCatalog, saveData, toast } from './ui'
+import { $, readCatalog, saveData, toast, warmCard } from './ui'
 import { bookmark, current, isGuide, sharedPanel, studioLink } from './links'
 import { shareView } from './sharing'
 import { Panels, restorePreferences } from './panels'
@@ -37,7 +37,9 @@ const tour=new Tour({
     // Request nearby views once the first base has arrived. A slow WebGL
     // setup can take long enough to finish the nearby stops in the background.
     if(saveData()||document.hidden||panels.open||isGuide(location.hash))return
-    for(const key of suggestions(id))tour.preload(key)
+    const next=suggestions(id)
+    for(const key of next)warmCard(key)
+    for(const key of next.slice(0,2))tour.preload(key)
   },
   place:(id,push)=>{
     hud.set(id,tour.arch)
@@ -75,23 +77,15 @@ function suggestions(id:Stop){
 function nearby(id:Stop){
   if(saveData()||document.hidden||panels.open||panels.pending||guide)return
   const warm=suggestions(id)
+  for(const key of warm)warmCard(key)
   // Avoid filling all of a mobile connection's request slots with guesses.
   // At most two small panorama requests share bandwidth with this scene.
   const current=()=>id===tour.id&&!document.hidden&&!panels.open&&!panels.pending&&!tour.busy&&!guide&&!saveData()
-  const started=performance.now()
   let cursor=0
   async function queueOne(){
     while(current()&&cursor<warm.length)await tour.preload(warm[cursor++])
   }
-  void Promise.all([queueOne(),queueOne()]).then(()=>{
-    if(!current())return
-    anticipated=window.setTimeout(async()=>{
-      for(const key of warm.slice(0,3)){
-        if(!current())return
-        await tour.arrival(key,'low')
-      }
-    },Math.max(0,800-(performance.now()-started)))
-  })
+  void Promise.all([queueOne(),queueOne()])
 }
 
 let panelLink=''
@@ -263,8 +257,8 @@ async function action(key:string) {
     case 'in':tour.zoom(1.284);break
     case 'out':tour.zoom(1/1.284);break
     case 'reset':await tour.look(tour.home());break
-    case 'arch':await tour.variant('arch');break
-    case 'fold':await tour.variant('fold');break
+    case 'arch':await tour.variant('arch',false,true);break
+    case 'fold':await tour.variant('fold',false,true);break
     case 'board':await travel('cabin');break
     default:await panels.show(key)
   }

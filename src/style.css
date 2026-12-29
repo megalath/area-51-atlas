@@ -45,6 +45,10 @@ svg{display:block;flex:none}
 .panorama{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .cube{position:absolute;left:50%;top:50%;transform-style:preserve-3d}
 .cube-face{position:absolute;left:-512.5px;top:-512.5px;width:1025px;height:1025px;backface-visibility:hidden;overflow:hidden}
+.cube-face img+img{
+  mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(transparent,#000 6%,#000 94%,transparent);
+  mask-composite:intersect
+}
 .cube-face img{position:absolute;display:block;inset:0 auto auto 0;max-width:none}
 .shade{
   background:
@@ -60,6 +64,21 @@ svg{display:block;flex:none}
   backdrop-filter:blur(19px) saturate(115%);
   box-shadow:0 5px 23px #03060823,inset 0 1px #fff1
 }
+/* Software graphics can composite small opaque controls without
+   re-filtering several large layers every time the camera moves. */
+.light-ui .glass{backdrop-filter:none;-webkit-backdrop-filter:none;--glass:#10171bdb}
+.light-ui :is(header,#tools,#location,#strip,.marker){will-change:transform}
+.light-ui .marker,.light-ui .marker .trace,.light-ui .shot .thumbnail{filter:none}
+.light-ui .shade{background:none}
+.light-ui #viewport:has(canvas[data-toned])~.shade{display:none}
+.light-ui .shade::before,.light-ui .shade::after{
+  content:"";position:absolute;inset:0 0 auto;height:25%;will-change:transform;
+  background:linear-gradient(#03080cdc,transparent)
+}
+.light-ui .shade::after{
+  inset:auto 0 0;height:31%;background:linear-gradient(transparent,#03080c68 57%,#03080ce3)
+}
+@media(max-width:699px){.light-ui .shade::after{height:39%}}
 .round{
   display:inline-grid;place-items:center;
   width:var(--unit);height:var(--unit);
@@ -153,7 +172,9 @@ header>*{pointer-events:auto}
   transition:box-shadow .21s,opacity .21s;
   background:#1d2428
 }
-.shot img{
+.thumbnail{position:relative;display:block;overflow:hidden;flex:none}
+.thumbnail>img{position:absolute;max-width:none;pointer-events:none}
+.shot .thumbnail{
   display:block;object-fit:cover;width:100%;height:100%;
   border-radius:inherit;transition:filter .22s;
   filter:saturate(.88) brightness(.88)
@@ -163,7 +184,7 @@ header>*{pointer-events:auto}
   box-shadow:0 0 0 2px #101517,0 0 0 4px var(--accent);
   margin:0 3px;
 }
-.shot[aria-current] img{filter:none}
+.shot[aria-current] .thumbnail{filter:none}
 .shot[aria-current]:before{box-shadow:none}
 .shot span{font-size:10px}
 #tools{
@@ -183,7 +204,7 @@ header>*{pointer-events:auto}
 }
 @media(max-width:949px),(max-height:550px){#tools .inspector-tools{display:none}}
 #tools .zooms [data-tooltip]:after{bottom:auto;top:6px;left:auto;right:calc(100% + 8px);transform:none}
-.marker{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;display:grid;place-items:center;white-space:nowrap;touch-action:manipulation}
+.marker{position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:auto;display:grid;place-items:center;white-space:nowrap;touch-action:manipulation}
 .marker.step{width:80px;height:50px;filter:drop-shadow(0 2px 9px #0006)}
 .marker.step svg{width:100%;height:100%;transition:transform .22s}
 .marker.tag,.marker.note{width:44px;height:44px}
@@ -244,7 +265,7 @@ header>*{pointer-events:auto}
   .marker:hover .action,.marker:hover .name{background:#0e1316f7}
   .marker:hover .action{transform:scale(1.047)}
   .marker:hover .action i>svg{transform:rotate(45deg)}
-  .shot:hover img{filter:saturate(1.1) brightness(1.15)}
+  .shot:hover .thumbnail{filter:saturate(1.1) brightness(1.15)}
 }
 @media(min-width:1191px) and (max-width:1320px){.place-title h1{font-size:3.49vw}}
 @media(max-width:1190px){

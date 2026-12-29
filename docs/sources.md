@@ -54,6 +54,10 @@ Lazar said the bays were alike in tape 2. The 2026 discussion suggests a wider e
 
 Lazar’s December 20, 1989 correction gives an 18-inch square. The archive uses a 24-inch square. We chose 18 inches and recorded the difference. [K89](#k89) · [G89](#g89) · [BD](#bd)
 
+### Were all three units present?
+
+Lazar described three assemblies. At 2:12:17 in 1997 he corrected himself and said one amplifier had been removed. Seconds later he described three emitters underneath. Our inspection view lifts one upper block out. Which unit was missing, and what stayed connected, remain unclear. [B97](#b97) · [J19](#j19) · [ENG](#eng)
+
 ### When did the sound disappear?
 
 The 1989 report puts the cutoff at 20–30 feet. In 2019 Lazar said 5–10 feet or less. In the 2026 conversation with Michels he described a silent rise with a glow. The player compares all three readings. [K13](#k13) · [J19](#j19) · [AA26](#aa26)
@@ -83,8 +87,8 @@ The 1989 report puts the cutoff at 20–30 feet. In 2019 Lazar said 5–10 feet 
 | 19 | [Work Stand 41](https://s4-atlas-94fc7ee5.vercel.app/#stairs) | 1988–89 account | Testimony | [L91](#l91) · [T2](#t2) · [A90](#a90) · [J19](#j19) · [J26](#j26) |
 | 20 | [Entry Hatch](https://s4-atlas-94fc7ee5.vercel.app/#hatch) | 1988–89 account | Testimony | [G89](#g89) · [DP](#dp) · [L91](#l91) · [J26](#j26) |
 | 21 | [Main Deck](https://s4-atlas-94fc7ee5.vercel.app/#cabin) | 1988–89 account | Testimony | [J19](#j19) · [BD](#bd) · [A90](#a90) · [L91](#l91) · [J26](#j26) · [WR](#wr) · [T2](#t2) · [B97](#b97) · [LV26](#lv26) · [AA26](#aa26) |
-| 22 | [At Seat Height](https://s4-atlas-94fc7ee5.vercel.app/#seat) | Exhibit view | Interpretation | [L91](#l91) · [T2](#t2) · [K21](#k21) · [B97](#b97) · [J19](#j19) · [J26](#j26) · [BD](#bd) · [ENG](#eng) |
-| 23 | [Reactor](https://s4-atlas-94fc7ee5.vercel.app/#reactor) | 1988–89 account | Testimony | [G89](#g89) · [J19](#j19) · [ENG](#eng) · [BD](#bd) · [RSC](#rsc) · [LV26](#lv26) |
+| 22 | [At Seat Height](https://s4-atlas-94fc7ee5.vercel.app/#seat) | Exhibit view | Interpretation | [L91](#l91) · [T2](#t2) · [K21](#k21) · [B97](#b97) · [J19](#j19) · [J26](#j26) · [BD](#bd) · [ENG](#eng) · [WR](#wr) · [AA26](#aa26) |
+| 23 | [Reactor](https://s4-atlas-94fc7ee5.vercel.app/#reactor) | 1988–89 account | Testimony | [G89](#g89) · [J19](#j19) · [ENG](#eng) · [BD](#bd) · [RSC](#rsc) · [LV26](#lv26) · [B97](#b97) |
 | 24 | [Lower Deck](https://s4-atlas-94fc7ee5.vercel.app/#lower) | Exhibit view | Interpretation | [T2](#t2) · [T5](#t5) · [B97](#b97) · [J19](#j19) · [ENG](#eng) · [BD](#bd) · [A90](#a90) · [COMP](#comp) · [LV26](#lv26) |
 
 ## Records
@@ -239,9 +243,9 @@ At 40:50 the transcript puts the width at 40 ft and height at 16 ft. It also giv
 
 **[Coast to Coast AM · UFOs and Area 51](<https://fight.fudgie.org/search/show/ab/episode/19970926_Fri>)**<br>
 Art Bell with Bob Lazar · 26 September 1997<br>
-Transcript · 23:25 · 34:26 · 1:10:38–1:16:26 · 1:46:11 · 2:00:02 · 2:08:11–2:13:27
+Transcript · 23:25 · 34:26 · 1:10:38–1:16:26 · 1:46:11 · 2:00:02 · 2:05:33–2:13:27
 
-Lazar gives 52 ft by 16 ft at 2:08:11 and a common direction for the seats at 2:08:45. He distinguishes a dark, hollow emitter from the block above it. Timings follow the archived broadcast, including breaks.
+Lazar describes the finish and arches at 2:05:33, the 52 × 16 ft envelope at 2:08:11, parallel seats at 2:08:45, the opening on the left at 2:09:36 and a notch at 2:10:36. He mentions a missing amplifier at 2:12:17 and three emitters at 2:12:41. Times include breaks.
 
 ### TX
 
@@ -327,9 +331,9 @@ Wall poster, seat function, the upper ring, bench demonstration, lamps, exposure
 
 **[I Spent 48 Hours with Bob Lazar](<https://podcasttranscript.ai/library/i-spent-48-hours-with-bob-lazar-the-truth-is>)**<br>
 Jesse Michels · American Alchemy · April 2026<br>
-PodcastTranscript AI · bus and corridor · radio at the test flight · view into other bays
+PodcastTranscript AI · bus and corridor · sightlines past the waveguide · radio at the test flight · view into other bays
 
-Lazar describes two other shapes clearly enough to identify, a translucent wall with marks that seemed to have depth and a silent rise with a glow. The automatic transcript contains errors and merges speakers.
+The discussion contrasts two seats with clear sightlines and one facing a pipe. Lazar describes two other shapes, markings with depth on a translucent wall and a silent rise with a glow. The automatic transcript contains errors and merges speakers.
 
 ### LV26
 

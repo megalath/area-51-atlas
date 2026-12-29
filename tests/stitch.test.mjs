@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import sharp from 'sharp'
 import {neighbours} from '../src/raster.ts'
-import {faces,core,pitch,guard} from '../src/space.ts'
+import {faces,atlasWidth,region} from '../src/space.ts'
 import {faceFor} from '../src/measure/geometry.ts'
 import {order} from '../src/route.ts'
 import catalog from '../public/tour/catalog.json' with {type:'json'}
@@ -73,11 +73,14 @@ test('All twelve edges of every panorama line up, including the arch and open fl
   const checks=[]
   for(const id of order){
     const atlas=await sharp(path(id,'index')).raw().toBuffer()
-    const base=faces.map((_,f)=>strips(atlas,core,pitch*3,(f%3)*pitch+guard,Math.floor(f/3)*pitch+guard))
+    const base=faces.map((_,f)=>{
+      const {x,y,n}=region(f)
+      return strips(atlas,n,atlasWidth,x,y)
+    })
     checks.push(...examine(id+' base',base))
     // A draft front may still be waiting for a matched set of full faces.
     // The viewer fades that front into the complete base at the perimeter.
-    if(!catalog[id].arrival||catalog[id].faces.length!==6){
+    if(!catalog[id].full||catalog[id].faces.length!==6){
       assert.ok(!process.env.ATLAS_RELEASE,'Unfinished full-resolution panorama '+id)
       continue
     }

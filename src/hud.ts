@@ -144,8 +144,7 @@ export class HUD {
       if(!spot)continue
       el.classList.toggle('flip',spot.flip)
       el.classList.toggle('compact',spot.compact)
-      el.style.left=spot.x.toFixed(1)+'px'
-      el.style.top=spot.y.toFixed(1)+'px'
+      el.style.transform='translate3d('+spot.x.toFixed(1)+'px,'+spot.y.toFixed(1)+'px,0) translate(-50%,-50%)'
     }
     const plus=$<HTMLButtonElement>('[data-act="in"]'),minus=$<HTMLButtonElement>('[data-act="out"]')
     plus.disabled=v.zoom>=3.698

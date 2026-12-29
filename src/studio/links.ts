@@ -5,7 +5,7 @@ export const modes = ['Exterior','Cutaway','Exploded'] as const
 export type Mode = typeof modes[number]
 export type Orbit = [azimuth:number,elevation:number,distance:number]
 export type ModelView = {
-  mode:Mode,metric:boolean,labels:boolean,measure?:number,orbit?:Orbit,note?:number,
+  mode:Mode,metric:boolean,labels:boolean,measure?:number,orbit?:Orbit,note?:number,removed?:true,
 }
 export type FlightView = {angle:Angle,year:Account,time:number}
 
@@ -17,10 +17,11 @@ function orbitFrom(text:string):Orbit|undefined{
   return [az,el,d]
 }
 
-export function modelLink({mode,metric,labels,measure,orbit,note}:ModelView){
+export function modelLink({mode,metric,labels,measure,orbit,note,removed}:ModelView){
   const target=measure===undefined?mode.toLowerCase():widths[measure].feet+'ft'
   const where=orbit?'@'+orbit.map(v=>Math.round(v*1000)/1000).join(','):''
-  const flags=[metric?'m':'',!labels&&measure===undefined?'plain':'',note===undefined?'':'note'+note]
+  const flags=[metric?'m':'',!labels&&measure===undefined?'plain':'',note===undefined?'':'note'+note,
+    removed&&mode!=='Exterior'&&measure===undefined?'1997':'']
   return '#model/'+target+where+flags.filter(Boolean).map(f=>'~'+f).join('')
 }
 
@@ -33,12 +34,13 @@ export function readModel(hash:string):ModelView{
   const measure=widths.findIndex(v=>v.feet+'ft'===what)
   if((!mode&&measure<0)||extra!==undefined)return view
   if(mode)view.mode=mode
+  if(mode&&mode!=='Exterior'&&options.includes('1997'))view.removed=true
   if(measure>=0)view.measure=measure
   view.metric=options.includes('m')
   view.labels=measure<0&&!options.includes('plain')
   if(coords)view.orbit=orbitFrom(coords)
   const note=options.find(s=>/^note\d{1,2}$/.test(s))
-  if(note&&view.labels)view.note=Number(note.slice(4))
+  if(note&&(view.labels||note==='note8'&&mode&&mode!=='Exterior'))view.note=Number(note.slice(4))
   return view
 }
 

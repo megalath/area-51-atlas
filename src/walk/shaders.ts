@@ -1,3 +1,7 @@
+import {back,across,deckLayout} from '../deck'
+
+const panel=deckLayout.symbols
+
 /** Static bounced light is interpolated in linear space. Reflection probes use
  * a logarithmic transfer curve and four prefiltered blur levels. */
 const common=`
@@ -87,8 +91,8 @@ uniform bool uUseMirror;
 uniform float uScreen;
 uniform float uTorch;
 uniform float uInDeck;
-const vec2 entry=vec2(.80901699,-.58778525);
-const vec2 port=vec2(.58778525,.80901699);
+const vec2 entry=vec2(${back.join(',')});
+const vec2 port=vec2(${across.join(',')});
 const vec3 sun=vec3(-.71782,.64633,.25882);
 float saturate(float v){return clamp(v,0.,1.);}
 float fifth(float c){float f=c*c;return f*f*c;}
@@ -230,13 +234,15 @@ vec3 glossyGround(vec3 n,vec3 incident,float rough){
   return a*.274+b*.235+c*.235+d*.128+e*.128;
 }
 float pattern(vec2 uv){
-  vec2 cell=fract(uv);
+  // Paired alternating slants and dots, as on the main-deck panorama.
+  vec2 cell=fract(uv)-.5;
   vec2 id=floor(uv);
   vec3 h=hashColor(id);
-  float x=.2+.6*step(.48,h.x);
-  float line=max(.5-abs(cell.x-x)*6.,.5-abs(cell.y-.5)*5.5);
-  float sweep=abs(cell.x-.25-(cell.y*.5));
-  return saturate(max(line,h.y>.72?.47-5.5*sweep:0.)*2.2)*step(.19,h.z);
+  cell.x+=cell.y*(mod(id.y,2.)-.5)*.693;
+  float oval=abs(length(cell*vec2(3.77,2.9))-1.);
+  float d=min(oval-.115,h.x>.51?length(cell)*2.-.133:1.);
+  float edge=clamp(fwidth(d)*.57,.071,.32);
+  return (1.-smoothstep(-edge,edge,d))*step(.24,h.z);
 }
 void main(){
   #if MASK == 1
@@ -268,7 +274,7 @@ void main(){
   float offset=dot(P.xy,port);
   #if MASK == 1
   if(uScreen>.001){
-    // The open arch is a direct sightline through the rear of the shell.
+    // The opening aligns with the sightline from the three seats.
     if(type==3&&mask<0.&&uInDeck>.01){
       float k=dot(V.xy,entry);
       float a=(-3.45-mask)/max(.00001,k);
@@ -276,8 +282,11 @@ void main(){
       if(k>.0&&a>0.&&abs(dot(at.xy,port))<1.48*uScreen&&at.z>1.81&&at.z<3.38)discard;
     }
     if(type==7&&abs(offset)<1.39*uScreen){
-      if(abs(offset-.944)<.186&&P.z>2.12&&P.z<3.1){
-        vec2 coords=vec2((offset-.758)*23.,(P.z-2.12)*24.);
+      float along=dot(V.xy,entry);
+      vec3 q=P+V*((${panel.x+.016}-mask)/max(.00001,along));
+      vec2 glyphs=(vec2(dot(q.xy,port),q.z)-vec2(${panel.y},${1.82+panel.z}))/vec2(${panel.width},${panel.height})+.5;
+      if(along>.001&&all(lessThan(abs(glyphs-.5),vec2(.5)))){
+        vec2 coords=glyphs*vec2(5.,16.);
         color=vec4(encodeFrame(vec3(.024,.117,.711)+pattern(coords)*vec3(1.39,2.63,3.48)),1.);
         return;
       }
@@ -395,9 +404,11 @@ void main(){
       if(r<3.683&&P.z<.78&&r>=1.1*P.z&&P.z>.07&&n.z>.072)deck=2;
       if(deck>=0){
         vec2 q=vec2(chart.x,(chart.y+float(deck))/3.);
-        irradiance=decodeLight(texture(uContact,q).rgb);
-        n=deck==2?n:vec3(0.,0.,deck==0?1.:-1.);
-        ao=clamp(dot(irradiance,vec3(1.21)),.029,.97);
+        // Let the rolled pedestal pick up the floor light continuously.
+        float amount=deck==0?1.-smoothstep(.0001,.003,P.z-1.82):1.;
+        irradiance=mix(irradiance,decodeLight(texture(uContact,q).rgb),amount);
+        if(deck!=2)n=normalize(mix(n,vec3(0.,0.,deck==0?1.:-1.),amount));
+        ao=mix(ao,clamp(dot(irradiance,vec3(1.21)),.029,.97),amount);
       }
     }
   }else if(type==9||type==14){

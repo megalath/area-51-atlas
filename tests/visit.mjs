@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { existsSync, mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { keys, evidence } from '../src/evidence.ts'
-import { sites, order, numberOf } from '../src/route.ts'
+import { sites, order, numberOf, bearing, initial } from '../src/route.ts'
 import { specs } from '../src/research/specs.ts'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
@@ -20,7 +20,7 @@ mkdirSync(out,{recursive:true})
 const wanted=process.argv.slice(2)
 let sequence=0
 
-async function check(name,run,{touch=false,gl=true,reduce=true}={}){
+async function check(name,run,{touch=false,gl=true,reduce=true,webgl=false,workers=true}={}){
   if(wanted.length&&!wanted.includes(name))return
   const start=Date.now()
   const browser=await chromium.launch({executablePath,headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage',...gl?[]:['--disable-webgl']]})
@@ -29,6 +29,16 @@ async function check(name,run,{touch=false,gl=true,reduce=true}={}){
     reducedMotion:reduce?'reduce':'no-preference',isMobile:touch,hasTouch:touch,
     permissions:['clipboard-read','clipboard-write'],
   })
+  // Exercise the hardware code path on cloud SwiftShader by exposing
+  // the same API as a WebGL browser without renderer introspection.
+  if(webgl)await page.addInitScript(()=>{
+    Object.defineProperty(window,'OffscreenCanvas',{value:undefined})
+    const original=WebGL2RenderingContext.prototype.getExtension
+    WebGL2RenderingContext.prototype.getExtension=function(name){
+      return name==='WEBGL_debug_renderer_info'?null:original.call(this,name)
+    }
+  })
+  if(!workers)await page.addInitScript(()=>Object.defineProperty(window,'Worker',{value:undefined}))
   const resources=[]
   let expected=0
   page.setDefaultTimeout(50000)
@@ -286,6 +296,38 @@ try{
     assert.match(await text('#ruler output'),/1\.56 m/)
     assert.ok(resources.every(file=>!file.endsWith('.glb')&&!file.endsWith('.bin')))
   },{touch:true,gl:false})
+  await check('strip-preview',async({page,visit,act,id,press,find,visible,screenshot})=>{
+    let release
+    const gate=new Promise(resolve=>{release=resolve})
+    const target='/tour/annex/index.webp'
+    await page.route(u=>u.pathname===target,async r=>{await gate;await r.continue()})
+    const image=page.waitForResponse(r=>new URL(r.url()).pathname===target)
+    try{
+      await visit()
+      await find('#film [data-act=annex] img').evaluate(img=>img.decode())
+      await act('annex','#film')
+      // Leave the main panorama response blocked until the visitor has
+      // moved, including a key release and one sharpness pass at rest.
+      await id('annex')
+      const angle=()=>find('#needle').getAttribute('transform')
+      const before=await angle()
+      await page.keyboard.down('ArrowRight')
+      await page.waitForFunction(old=>document.querySelector('#needle').getAttribute('transform')!==old,before)
+      await page.keyboard.up('ArrowRight')
+      await page.waitForTimeout(330)
+      await screenshot('before')
+      const turned=await angle()
+      assert.notEqual(before,turned)
+      release()
+      assert.equal((await image).status(),200)
+      await page.waitForFunction(()=>!document.querySelector('#viewport .panorama'))
+      await page.waitForTimeout(450)
+      assert.equal(await angle(),turned)
+      await screenshot('after')
+      await press('m')
+      await visible('.route-list')
+    }finally{release()}
+  })
   await check('quick-changes',async({page,visible,id,text,resources})=>{
     // Change to another location immediately after the big front tile starts.
     // A real (throttled) request makes the cancellation visible to Chromium.
@@ -391,7 +433,7 @@ try{
     await visible('.help-book')
     await press('Escape')
     await gone('#panel')
-  })
+  },{webgl:true})
   await check('share-reader',async({page,id,visible,gone,click,press,text,find,screenshot})=>{
     const open=async fragment=>{
       await page.goto('about:blank')
@@ -595,6 +637,23 @@ try{
     await screenshot('cutaway')
     assert.equal(await copy('#model/cutaway@',true),'#model/cutaway@41.3,14.72,32.01~note3')
     await click('[data-view=dismiss]')
+    await click('[data-blocks="2"]')
+    await click('.block-options [data-detail="8"]')
+    await visible('.model-info a[href="#research/sources/B97"]')
+    await page.evaluate(()=>navigator.clipboard.writeText(''))
+    const inspected=await copy('#model/cutaway@')
+    assert.ok(inspected.endsWith('~note8~1997'))
+    await deep(inspected)
+    await visible('[data-blocks="2"][aria-pressed=true]')
+    await visible('.block-options [aria-expanded=true]')
+    await click('[data-view=focus-blocks]')
+    await gone('.model-info')
+    await screenshot('inspected')
+    await page.setViewportSize({width:390,height:844})
+    await click('[data-blocks="3"]')
+    await visible('[data-blocks="3"][aria-pressed=true]')
+    await screenshot('phone-interior')
+    await page.setViewportSize({width:1360,height:816})
     await click('[data-mode=Exploded]')
     await press('ArrowRight')
     await click('[data-view=in]')
@@ -835,7 +894,7 @@ try{
     await gone('#panel')
     await id('seat')
     assert.equal(await soft(),'canvas2d')
-  },{gl:false})
+  },{gl:false,workers:false})
   await check('resume',async({page,id,visit,press,act,click,visible,gone,resources,screenshot})=>{
     const ready=()=>visible('.roam:not(.waiting):not(.failed) .walk-view[data-detail=full][data-landmark=cabin]')
     const scenes=()=>resources.filter(name=>name.startsWith('/walk/'))
@@ -868,7 +927,8 @@ try{
     await press('f')
     await visible('[data-w=light][aria-pressed=true]')
     const mark=await copy('#walk/cabin@')
-    assert.match(mark,/@[^,]+,[^,]+,-14\.88,11\.4,[^,]+,5,0$/)
+    assert.equal(+mark.split('@')[1].split(',')[2],+(bearing('cabin')+42.12).toFixed(2))
+    assert.match(mark,/@[^,]+,[^,]+,[^,]+,11\.4,[^,]+,5,0$/)
     const first=await photo()
     const canvas=await page.locator('.walk-view').elementHandle()
     const before=scenes()
@@ -891,13 +951,17 @@ try{
     await press('g')
     await ready()
     await visible('.vicinity button:has-text("Activate arch")')
-    assert.match(await copy('#walk/cabin@'),/@[^,]+,[^,]+,-57,-6,[^,]+,1,0$/)
+    const restoredCabin=await copy('#walk/cabin@')
+    assert.equal(+restoredCabin.split('@')[1].split(',')[2],bearing('cabin'))
+    assert.equal(+restoredCabin.split('@')[1].split(',')[3],initial('cabin').pitch)
+    assert.match(restoredCabin,/@[^,]+,[^,]+,[^,]+,[^,]+,[^,]+,1,0$/)
     assert.deepEqual(scenes(),before)
     await press('Escape')
     await gone('#panel')
     await press('c')
     await visible('.inspection.loaded')
-    assert.ok(await canvas.evaluate(c=>c.getContext('webgl2').isContextLost()),'Opening the 3D model must release the walking context')
+    assert.ok(await canvas.evaluate(c=>c.dataset.engine==='wasm'?c.width===1&&c.height===1:c.getContext('webgl2').isContextLost()),
+      'Opening the 3D model must release the walking renderer')
     await press('Escape')
     await gone('#panel')
     await id('cabin')
@@ -1118,7 +1182,29 @@ try{
     await act('close','#panel')
     await gone('#panel')
     await id('hangar')
-  },{gl:false})
+  },{gl:false,workers:false})
+  for(const webgl of [false,true])await check(webgl?'walk-gl':'walk-software',async({page,visit,press,soft,visible,find,screenshot})=>{
+    await visit('cabin')
+    assert.equal(await soft(),webgl?'webgl2':'canvas2d')
+    if(!webgl){
+      await visible('#viewport canvas[data-sampler=wasm]')
+      await page.waitForSelector('#viewport .panorama',{state:'detached'})
+    }
+    await press('g')
+    await visible('.roam:not(.waiting) .walk-view[data-landmark=cabin][data-detail=full]')
+    assert.equal(await find('.walk-view').getAttribute('data-engine'),webgl?'webgl2':'wasm')
+    if(!webgl)await visible('.walk-view[data-frame=still]')
+    await press('f')
+    await visible('[data-w=light][aria-pressed=true]')
+    await page.keyboard.down('ArrowLeft')
+    await page.waitForTimeout(550)
+    await page.keyboard.up('ArrowLeft')
+    if(!webgl)await visible('.walk-view[data-frame=still]')
+    else await page.waitForFunction(()=>document.querySelector('.walk-view').width>1000)
+    await screenshot('turn')
+    const png=await page.screenshot({clip:{x:235,y:180,width:884,height:468}})
+    assert.ok((await sharp(png).stats()).channels[1].stdev>6,'World remains visible after turning')
+  },{gl:webgl,webgl})
   await check('motion',async({page,visit,act,press,id,visible,gone,soft,screenshot})=>{
     await visit('reactor')
     await act('fold','#markers')
@@ -1142,7 +1228,7 @@ try{
     await visible('#viewport canvas[data-engine=canvas2d]')
     await id('cabin')
     await screenshot('recovered')
-  },{reduce:false})
+  },{reduce:false,webgl:true})
   await check('recovery',async({page,expected,visit,act,visible,id,press,gone})=>{
     expected(true)
     await page.route('**/tour/catalog.json',r=>r.abort(),{times:1})
@@ -1152,8 +1238,11 @@ try{
     await id('hangar')
     await page.route(url=>url.pathname==='/tour/lab/index.webp',r=>r.abort(),{times:1})
     await press('m')
+    await page.locator('#panel .route-list [data-act=lab] img').evaluate(img=>img.decode())
     await act('lab','#panel .route-list')
     await visible('.status.show')
+    await id('lab')
+    await act('home')
     await id('hangar')
     await press('m')
     await act('lab','#panel .route-list')

@@ -7,12 +7,12 @@ import type { Walker } from './walker'
  * viewer. A second scale fits the smaller cabin. */
 export class Radar{
   private cache=new WeakMap<Plan,HTMLCanvasElement>()
-  private canvas:HTMLCanvasElement
   private ctx:CanvasRenderingContext2D
   constructor(canvas:HTMLCanvasElement){
-    this.canvas=canvas
-    canvas.width=canvas.height=380
-    this.ctx=canvas.getContext('2d')!
+    canvas.width=canvas.height=304
+    // Keep grid and line sizes in the same coordinates at any pixel ratio.
+    this.ctx=canvas.getContext('2d',{willReadFrequently:true})!
+    this.ctx.scale(canvas.width/380,canvas.width/380)
   }
   private layer(plan:Plan){
     const stored=this.cache.get(plan)
@@ -20,7 +20,7 @@ export class Radar{
     const map=document.createElement('canvas')
     map.width=plan.w
     map.height=plan.h
-    const ctx=map.getContext('2d')!
+    const ctx=map.getContext('2d',{willReadFrequently:true})!
     ctx.fillStyle='#536166'
     const {runs}=plan
     for(let i=0;i<runs.length;i+=3){
@@ -31,7 +31,7 @@ export class Radar{
   }
   update(walker:Walker){
     const c=this.ctx
-    const center=this.canvas.width/2
+    const center=190
     const {point:p,plan,level,trail}=walker
     const deck=walker.camera.inside
     const size=level==='coach'?6.8:level==='work'?10.23:level==='gallery'?18.3:20.5-15.54*deck

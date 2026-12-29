@@ -126,9 +126,9 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       const settled=atRest&&!walker.autopilot
       if(settled&&!stable)refine=true
       if(paint||refine){
-        hud()
-        const ready=world.ready()
+        const ready=world.software||world.ready()
         if(ready){
+          hud()
           const interval=now-lastDraw
           if(!stable&&!settled&&interval<390&&!world.cpu){
             if(interval>52)quality=Math.max(.5,quality-.043)
@@ -183,7 +183,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     inProgress=true
     // A jump inside the current set needs no loading screen. The old image
     // stays on screen until the next place has a complete, interactive view.
-    if(delivered)veilTimer=window.setTimeout(()=>overlay.loading(stop),300)
+    if(delivered&&scene.area!==setFor(level))veilTimer=window.setTimeout(()=>overlay.loading(stop),300)
     try{
       const [area,plan]=await Promise.all([world.load(setFor(level),true),planFor(level)])
       if(signal.aborted)return
@@ -198,7 +198,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       if(!at&&stop==='stairs'&&id==='stairs'&&!delivered)walker.pitch=12
       const stale=!delivered&&!walker.arrive(id,arrival,root.clientWidth,root.clientHeight)
       present()
-      if(!delivered)await finishFrame()
+      if(!delivered||world.software)await finishFrame()
       if(signal.aborted)return
       inProgress=false
       canvas.dataset.landmark=stop
@@ -392,6 +392,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     ])
     world=stage.world=prepared
     if(signal.aborted)return
+    overlay.el.classList.toggle('software',!!world.software)
     quality=world.cpu?.32:world.compact?.71:.91
     await enter(landing(id))
   }catch(error){fail(error)}

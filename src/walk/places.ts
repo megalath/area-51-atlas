@@ -1,3 +1,4 @@
+import { heading, seated, deckLayout } from '../deck.ts'
 import { type Stop } from '../route.ts'
 import stops from '../../tools/studio/stops.json' with { type:'json' }
 import { type Point,type Level,local,range,gravityHatch,world } from './navigation.ts'
@@ -38,7 +39,7 @@ export const places:Record<Landmark,Survey>={
   stairs:mark('stairs','bay','Stand 41',{find:world(11.712,0),yaw:-54,pitch:11.4}),
   hatch:mark('hatch','bay','Entry hatch'),
   cabin:mark('cabin','bay','Main deck'),
-  seat:mark('seat','bay','At seat height',{sit:'seat',find:world(.4935,-.855),yaw:15.8}),
+  seat:mark('seat','bay','At seat height',{sit:'seat',find:seated(2),yaw:heading}),
   reactor:mark('reactor','bay','Waveguide'),
   lower:mark('lower','lower','Lower level'),
 }
@@ -67,7 +68,7 @@ export function name(level:Level,p:Point){
 
 export const exitDoors=[-7.09,4.65,13.37]
 export type Cue={label:string,do:string,detail?:number}
-export const stools=[world(-.987,0),world(.4935,.855),world(.4935,-.855)]
+export const stools=deckLayout.stationAngles.map((_,i)=>seated(i))
 export const reader={x:18.41,y:-11.79}
 
 /** A short list of local actions for either the E key or the touch button. */

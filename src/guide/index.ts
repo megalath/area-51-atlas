@@ -235,7 +235,8 @@ export class Guide{
       // Retain both objects in frame when smooth tracking is disabled.
       if(id==='hangar')return {index,pose:{yaw:portrait?17:7,pitch:-5,zoom:.95},ms}
       if(id==='stairs')return {index,pose:{yaw:-13,pitch:6,zoom:1},ms}
-      if(id==='reactor')return {index,pose:{yaw:0,pitch:-26,zoom:portrait?.84:.98},ms}
+      if(id==='cabin')return {index,pose:{yaw:portrait?7:4,pitch:-7,zoom:portrait?.82:1.13},ms}
+      if(id==='reactor')return {index,pose:{yaw:2,pitch:-26,zoom:portrait?.76:.98},ms}
     }
     if(portrait){
       if(id==='hangar'&&!index)pose.yaw=14
@@ -248,7 +249,6 @@ export class Guide{
     const next=chapters[this.chapter+1]?.id
     if(next&&!saveData()){
       this.tour.preload(next)
-      this.tour.arrival(next,'low')
     }
     const alternate=variantAt(this.chapter,Infinity)
     if(alternate)this.tour.prepareView(alternate)

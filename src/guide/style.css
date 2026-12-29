@@ -36,10 +36,10 @@
 }
 #chapter-list button:focus-visible{outline-offset:-2px}
 #chapter-list b{font-weight:530}
-#chapter-list img{width:100%;aspect-ratio:1.65;object-fit:cover;border-radius:10px}
+#chapter-list .thumbnail{width:100%;aspect-ratio:1.65;object-fit:cover;border-radius:10px}
 #chapter-list span,.guide-progress>span{font:500 12px IBM,monospace;letter-spacing:-.036em;color:#bbc6ca}
 #chapter-list button[aria-current=step]{color:#ffab7e;background:#ff9e601a}
-#chapter-list [aria-current=step] img{outline:2px solid var(--accent);outline-offset:1px}
+#chapter-list [aria-current=step] .thumbnail{outline:2px solid var(--accent);outline-offset:1px}
 .guide-foot{display:flex;flex-direction:column;align-items:center;min-width:0;position:relative;gap:22px}
 .guide-line{
   text-align:center;font-size:clamp(18px,1.53vw,25px);font-weight:480;line-height:1.65;

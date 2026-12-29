@@ -11,6 +11,20 @@
 }
 .walk-view{touch-action:none;cursor:grab;outline:none!important}
 .walk-view.held{cursor:grabbing}
+/* The optical driver used on a software GPU can rasterize the entire
+   frame again for every blurred control. Keep independent small layers. */
+.roam.software .glass,.roam.software .local-sheet{
+  -webkit-backdrop-filter:none;backdrop-filter:none
+}
+.roam.software .glass{--glass:#11181cd9}
+.roam.software .walk-shade{display:none}
+.roam.software :is(.walk-actions,.walk-back,.walk-next,.walk-reminder,.walk-overview,.roam-heading,.roam-heading div){
+  will-change:transform
+}
+.roam.software .walk-back div{
+  background:radial-gradient(ellipse closest-side,#060b0e61,transparent);
+  margin:-14px -27px;padding:14px 27px;pointer-events:none
+}
 .walk-shade,.walk-veil,.walk-pending{pointer-events:none}
 .walk-shade{
   background:linear-gradient(#02070cb5,#030b0d21 15%,transparent 28%,transparent 69%,#0307082b 82%,#030608a0)
@@ -160,7 +174,7 @@
   width:100%;display:flex;align-items:center;gap:14px;padding:7px;
   font-size:14px;letter-spacing:-.02em;border:1px solid #0000;text-align:left;border-radius:12px
 }
-.walk-listing :is(img,.disc-mark){width:74px;height:43px;object-fit:cover;border-radius:7px}
+.walk-listing :is(.thumbnail,.disc-mark){width:74px;height:43px;object-fit:cover;border-radius:7px}
 .disc-mark{display:grid;place-items:center;background:linear-gradient(135deg,#19232a,#37414b);color:#b1c1c9}
 .thin svg{transform:rotate(79deg)}
 .walk-listing button>svg{margin:0 10px 0 auto;color:#94a0a6}

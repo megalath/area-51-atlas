@@ -5,7 +5,7 @@ import {NodeIO, getBounds} from '@gltf-transform/core'
 import {ALL_EXTENSIONS} from '@gltf-transform/extensions'
 import {MeshoptDecoder} from 'meshoptimizer'
 import {order,sites} from '../src/route.ts'
-import {faces} from '../src/space.ts'
+import {faces,atlasWidth,atlasHeight} from '../src/space.ts'
 import cameras from '../tools/studio/stops.json' with {type:'json'}
 import {angles} from '../src/studio/flightPath.ts'
 import catalog from '../public/tour/catalog.json' with {type:'json'}
@@ -23,12 +23,9 @@ test('Every location has a complete six-face base panorama, card and matching de
   assert.deepEqual(order.toSorted(),Object.keys(catalog).filter(k=>catalog[k].atlas).sort())
   for(const id of order){
     assert.ok(catalog[id].depth&&catalog[id].still,id)
-    assert.deepEqual(tour(id,'card'),[400,250],id)
-    assert.deepEqual(tour(id,'index'),[1392,928],id)
-    if(catalog[id].arrival){
-      assert.deepEqual(tour(id,'arrival'),[1248,1248],id)
-      assert.ok(file('tour/'+id+'/arrival.webp').length<210_000,id+' should sharpen quickly')
-    }
+    assert.deepEqual(tour(id,'card'),[atlasWidth/3,atlasHeight/3],id)
+    assert.deepEqual(tour(id,'index'),[atlasWidth,atlasHeight],id)
+    assert.ok(file('tour/'+id+'/index.webp').length<210_000,id+' should open quickly')
     const z=file('tour/'+id+'/z.png')
     assert.equal(z.toString('ascii',1,4),'PNG',id)
     assert.deepEqual([z.readUInt32BE(16),z.readUInt32BE(20)],[3*193,2*193],id)

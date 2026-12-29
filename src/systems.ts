@@ -1,21 +1,24 @@
 import { $, animate, ease } from './ui'
 import { rad, project, type View, type Vector } from './space'
+import { deckLayout, entryAngle, inGrid, panelAngle } from './deck'
 import cameras from '../tools/studio/stops.json' with {type:'json'}
 
 // These measurements mirror the local transforms in sport.py and cabin.py.
 // The active surfaces remain attached to the scene through any pan or zoom.
 const deck=1.82
-const angle=-36*rad
-const c=Math.cos(angle),s=Math.sin(angle)
+
 function local(room:'cabin'|'reactor',x:number,y:number,z:number):Vector{
   const {pos,bearing}=cameras[room]
   const a=bearing*rad
+  const angle=room==='cabin'?panelAngle:entryAngle
+  const c=Math.cos(angle),s=Math.sin(angle)
   const u=x*c-y*s-pos[0],v=x*s+y*c-pos[1]
   return [u*Math.cos(a)-v*Math.sin(a),z+deck-pos[2],u*Math.sin(a)+v*Math.cos(a)]
 }
 
-const sides=[.769,1.121]
-const scan=[...sides.map(y=>local('cabin',-3.44,y,.31)),...sides.map(y=>local('cabin',-3.44,y,1.257))]
+const sym=deckLayout.symbols
+const sides=[-1,1].map(s=>sym.y+s*sym.width*.448)
+const scan=[-1,1].flatMap(t=>sides.map(y=>local('cabin',sym.x+.018,y,sym.z+t*sym.height*.464)))
 export function sweep(v:View,panel:HTMLElement){
   const [a,b,c,d]=scan.map(pt=>project(v,pt))
   if(!a||!b||!c||!d||a.x<-200||a.x>v.width+200||a.y<0||c.y>v.height){panel.hidden=true;return}
@@ -27,16 +30,14 @@ export function sweep(v:View,panel:HTMLElement){
   panel.style.setProperty('--end',`translate(${c.x}px,${c.y}px) rotate(${Math.atan2(d.y-c.y,d.x-c.x)}rad) scaleX(${ratio})`)
 }
 
-const hatch=[-1.66,1.29]
-const radius=.3048
-const size=.0223
+const {hatch,radius,cell:size}=deckLayout
 const corners=Array.from({length:6},(_,i)=>[size*Math.cos(i*Math.PI/3),size*Math.sin(i*Math.PI/3)])
 function cells(){
   const grid:number[][][]=[]
   for(let i=-11;i<=11;i++){
     for(let j=-10;j<=10;j++){
       const x=i*size*1.5,y=size*Math.sqrt(3)*(j+Math.abs(i%2)*.5)
-      if(Math.hypot(x,y)>radius+.018)continue
+      if(!inGrid(x,y))continue
       grid.push(corners.map(([dx,dy])=>[x+dx,y+dy]))
     }
   }

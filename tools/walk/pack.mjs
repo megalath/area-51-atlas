@@ -1,6 +1,7 @@
 /** Encode a complete lightweight scene and a lossless refinement.
  * Both levels have the same spatial chunks, in the same order. */
 import {createHash} from 'node:crypto'
+import {gzipSync} from 'node:zlib'
 import sharp from 'sharp'
 import {MeshoptEncoder as codec,MeshoptSimplifier as reducer} from 'meshoptimizer'
 import {readFile,writeFile} from 'node:fs/promises'
@@ -30,6 +31,7 @@ function encode(words){
 }
 await Promise.all([codec.ready,reducer.ready])
 const slabs=layout.materials.map(m=>['Ramp slabs','Blacktop','Runway','Tar','Faded stripes','Apron red','Centerline','Scuffed rubber marks'].includes(m.name))
+const stripes=layout.materials.map(m=>m.name.startsWith('Scuffed stripe')||m.name==='Red floor line')
 for(const group of layout.blocks){
   const src=new Uint32Array(data.buffer,data.byteOffset+offset,group.n*5)
   offset+=group.n*20
@@ -49,8 +51,13 @@ for(const group of layout.blocks){
   for(let k=0;k<size;k++)for(let a=0;a<3;a++)p[k*3+a]=v[k*10+a]*group.step[a]
   const hull=['shell','passage','inside','below','grid','arch'].includes(group.key)
   const main=group.key==='set'
-  const ratio=hull?.246:name==='groom'?.143:main?.176:.132
-  const epsilon=hull?.019:name==='work'?.028:main?.046:group.key==='roof'?.176:.112
+  // Retain close clearances and the frame around the hatch. Far terrain
+  // and the roofs outside the walking envelope have a coarser first pass.
+  const field=name==='groom'
+  const ramp=group.key==='outer'
+  const busy=name==='bay'||name==='oxcart'
+  const ratio=hull?.246:field?.098:!main?(ramp?.074:.091):busy?.146:.176
+  const epsilon=hull?.019:field?.054:name==='work'?.028:main?(busy?.051:.046):group.key==='roof'?.22:.172
   // Simplification can reduce a flat stencil to a single broken triangle,
   // however small the error limit. Keep printed faces and hull markings intact.
   const bytes=new Uint8Array(dst.buffer)
@@ -64,6 +71,7 @@ for(const group of layout.blocks){
     // Preserve the top of each paving slab. Moving a perimeter point to
     // the underside lets the blacktop show through a long triangle.
     const slab=slabs[bytes[k+6]]&&bytes[k+10]>218
+    const marking=stripes[bytes[k+6]]
     // At the driver's eye even a centimetre error can lose the instrument
     // pointers, wipers or a spoke of the steering wheel.
     let controls=false
@@ -71,7 +79,7 @@ for(const group of layout.blocks){
       const x=group.base[0]+p[idx[i]*3],y=group.base[1]+p[idx[i]*3+1],z=group.base[2]+a
       controls=(y>4.76&&z>1.51&&z<2.77)||(x<0&&y>3.78&&y<4.51&&z>1.24&&z<1.92)
     }
-    const dest=tag==='Print'||tag==='Flag'||mast||slab||controls?fixed:body
+    const dest=tag==='Print'||tag==='Flag'||mast||slab||marking||controls?fixed:body
     dest.push(idx[i],idx[i+1],idx[i+2])
   }
   const [indices]=reducer.simplify(new Uint32Array(body),p,3,3*Math.round(body.length*ratio/3),epsilon,['Permissive','ErrorAbsolute','Prune'])
@@ -120,7 +128,9 @@ async function save(suffix,info,arrays){
   const magic=Buffer.alloc(8)
   magic.write(suffix?'A51Q':'A51D')
   magic.writeUInt32LE(meta.length,4)
-  const file=Buffer.concat([magic,meta,...arrays])
+  // Walk data is served as opaque bytes on static hosts. The outer stream
+  // removes repetitions across independently compressed spatial blocks.
+  const file=gzipSync(Buffer.concat([magic,meta,...arrays]),{level:9})
   await writeFile(out+name+suffix+'.bin',file)
   return file.length
 }

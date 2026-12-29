@@ -101,7 +101,7 @@ p.intro{font-size:16px;line-height:1.66;color:#d1d9dd;letter-spacing:-.01em;marg
 .ref-list button:hover .ref-by{color:white}
 .next-site{border-radius:14px;background:#fff1;padding:9px 13px 9px 9px;width:100%;display:flex;gap:15px;text-align:left;align-items:center}
 .next-site:hover{background:#ffffff17}
-.next-site img,.next-site .pending{width:90px;height:56px;object-fit:cover;border-radius:7px}
+.next-site .thumbnail,.next-site .pending{width:90px;height:56px;object-fit:cover;border-radius:7px}
 .next-site>span{font-size:15px;letter-spacing:-.018em;font-weight:550}
 .next-site small{color:var(--pale);font-size:12px;font-weight:490;letter-spacing:0;margin:0 0 5px;display:block}
 .next-site svg{margin-left:auto}

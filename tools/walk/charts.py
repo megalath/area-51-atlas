@@ -1,9 +1,9 @@
 """Selective planar light maps. UVs are analytic in the stage shader."""
 from ctypes import CDLL,c_int,c_void_p
-import argparse
+import argparse, json
 import cv2
 import numpy as np
-from surface import OUT
+from surface import OUT,ROOT
 from bake import ptr,stage
 from encode import rgb_log,save
 
@@ -58,6 +58,28 @@ def benches(size):
         result.append(q)
     return result
 
+def foot_light(tile):
+    # Rays from the horizontal receivers under a rolled pedestal see its
+    # underside and go dark. Pad each contact patch with the light just
+    # outside the base, following the superellipse in cabin.seat().
+    layout=json.loads((ROOT/'tools/studio/deck.json').read_text())
+    size=tile.shape[0]
+    x,y=centers(size,size)
+    entry=np.radians(-36)
+    facing=entry+layout['activeArch']*2*np.pi/layout['bays']
+    c,s=np.cos(facing),np.sin(facing)
+    for a in np.radians(layout['stationAngles'])+entry:
+        dx=x*7.42-layout['seatRadius']*np.cos(a)
+        dy=y*7.42-layout['seatRadius']*np.sin(a)
+        u,v=(c*dx+s*dy)/.218,(c*dy-s*dx)/.252
+        r=(np.abs(u)**2.94+np.abs(v)**2.94)**(1/2.94)
+        mask=r<1.17
+        k=(size/7.42)*(1.17/np.maximum(.001,r[mask])-1.)
+        i,j=np.nonzero(mask)
+        j2=np.rint(j+dx[mask]*k).astype(int)
+        i2=np.rint(i+dy[mask]*k).astype(int)
+        tile[mask]=tile[i2,j2]
+
 def sample(area,quality,threads):
     vertices,tri,lights,mats=stage(area)
     lit=np.load(OUT/(area+'-lit.npz'))['light']
@@ -73,6 +95,7 @@ def sample(area,quality,threads):
     lib.receivers.restype=None
     lib.receivers(threads,quality,int(area=='work'),len(vertices),ptr(vertices),len(tri),ptr(tri),
         ptr(mats),len(lights),ptr(lights),ptr(sky),count,ptr(maps),ptr(lit),ptr(result))
+    if area=='bay':foot_light(result[0])
     output=[]
     for tile in result:
         val=tile[:,:,:3].copy()
