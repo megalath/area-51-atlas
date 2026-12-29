@@ -2,6 +2,7 @@ import { asset } from './assets'
 import type { Stop } from './route'
 import {arrivalSet,backdrop,hasCharts} from './walk/sets'
 import { saveData } from './ui'
+import { discardWalk,waitingWalk } from './walk/standby'
 
 /** Start the binary requests before loading Three.js and creating a graphics
  * context. The browser hands these responses directly to fetch and FileLoader. */
@@ -17,6 +18,7 @@ function hint(path:string,as:'image'|'fetch',signal:AbortSignal){
 }
 
 export function preloadStudio(flight:boolean,signal:AbortSignal){
+  discardWalk()
   if(saveData()||document.hidden)return
   hint('./model/'+(flight?'flight':'sport')+'.glb','fetch',signal)
   hint('./model/'+(flight?'outdoors':'bay')+'-specular.webp','image',signal)
@@ -37,7 +39,7 @@ export function walkAsset(name:string,signal:AbortSignal,background=false) {
 }
 
 export function preloadWalk(id:Stop,signal:AbortSignal){
-  if(saveData()||document.hidden||document.documentElement.hasAttribute('data-portable'))return
+  if(waitingWalk()||saveData()||document.hidden||document.documentElement.hasAttribute('data-portable'))return
   const set=arrivalSet(id)
   const sky=backdrop(set)
   const maps=['grain-quick','floor-quick','tuff-quick',set+'-light',set+'-props-quick',set+'-irradiance']

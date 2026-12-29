@@ -9,7 +9,7 @@ const transform=[
 /** Draw the same camera as the viewer using the assets already in flight.
  * The compositor can show it while the driver starts WebGL and compiles
  * shaders. There is no extra poster request or placeholder for another stop. */
-export function opening(id:string,v:View,front:boolean){
+export function opening(id:string,v:View,front:boolean,arch=false){
   const element=document.createElement('div')
   element.setAttribute('aria-hidden','true')
   element.className='panorama'
@@ -36,7 +36,7 @@ export function opening(id:string,v:View,front:boolean){
     if(side===0&&front){
       const high=new Image()
       high.alt=''
-      high.src=path(id,'arrival.webp')
+      high.src=arch&&id==='cabin'?path('arch','f.webp'):path(id,'arrival.webp')
       high.style.width='100%'
       holder.append(high)
     }

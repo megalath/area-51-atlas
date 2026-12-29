@@ -4,7 +4,9 @@ import {readFileSync} from 'node:fs'
 import { Plan,range,world,footing,eye,loadPlan } from '../src/walk/navigation.ts'
 import { Walker,input } from '../src/walk/walker.ts'
 import { order,places,exitDoors,landing } from '../src/walk/places.ts'
-import { order as tour } from '../src/route.ts'
+import { delta,view } from '../src/space.ts'
+import { tangent } from '../src/walk/lens.ts'
+import { order as tour,bearing } from '../src/route.ts'
 import { arrivalSet,setFor,scenes } from '../src/walk/sets.ts'
 import { decode } from '../src/walk/codec.ts'
 const file=name=>{
@@ -197,4 +199,49 @@ test('Invalid links leave the original safe landing intact',()=>{
     assert.equal(visitor.restore('hangar',val),false)
     assert.deepEqual(visitor.camera,at)
   }
+})
+test('360° and walking share the same bearings and field of view on phones and desktops',()=>{
+  for(const [w,h] of [[1360,816],[390,844],[1744,916],[844,390]]){
+    for(const id of order){
+      const {level,station}=places[id]
+      const walker=new Walker(id,plans[level])
+      walker.aim(151.263,10.4)
+      walker.zoom=1.45
+      walker.torch=walker.open=walker.low=true
+      const current=walker.inspect(id,w,h)
+      assert.equal(current.id,station)
+      assert.equal(current.arch,station==='cabin')
+      const panorama=view(current.pose,w,h)
+      assert.ok(Math.abs(panorama.tanY-tangent(w/h)/walker.zoom)<1e-6)
+      assert.ok(Math.abs(delta(current.pose.yaw+bearing(station)-walker.yaw))<1e-6)
+      const next=new Walker(station,plans[level])
+      assert.ok(next.arrive(station,current,w,h))
+      assert.ok(range(next.point,walker.point)<.0011,id)
+      assert.equal(next.seat,walker.seat)
+      assert.equal(next.torch,true)
+      assert.equal(next.low,true)
+      assert.equal(next.open,true)
+      assert.ok(Math.abs(next.zoom-walker.zoom)<1e-6)
+      assert.ok(Math.abs(delta(next.yaw-walker.yaw))<1e-6)
+      assert.equal(next.pitch,walker.pitch)
+    }
+  }
+})
+
+test('Looking around in a panorama updates the walking camera within its limits',()=>{
+  const w=new Walker('cabin',plans.bay)
+  w.open=w.torch=true
+  const stop=w.inspect('cabin',1360,816)
+  assert.ok(w.arrive('cabin',{...stop,arch:false,pose:{yaw:-174,pitch:89,zoom:3.7}},1360,816))
+  assert.equal(w.yaw,129)
+  assert.equal(w.pitch,86)
+  assert.equal(w.zoom,2.73)
+  assert.equal(w.camera.screen,0)
+  assert.equal(w.camera.torch,1)
+  w.sit('seat',2)
+  const seat=w.inspect('reactor',390,844)
+  assert.equal(seat.id,'seat')
+  const two=new Walker('seat',plans.bay)
+  assert.ok(two.arrive('seat',seat,390,844))
+  assert.deepEqual(two.point,w.point)
 })

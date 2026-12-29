@@ -6,6 +6,7 @@ import {
 import { $, $$, has, icon, saveData, thumbnail, tool } from '../ui'
 import { opening } from '../cube'
 import { initial } from '../route'
+import type { Arrival } from './lens'
 import { view } from '../space'
 import type { Sound } from '../sound'
 import type { Walker } from './walker'
@@ -180,7 +181,7 @@ export class Overlay{
     clearTimeout(this.toastTimer)
     this.toastTimer=window.setTimeout(()=>toast.classList.remove('shown'),ms)
   }
-  loading(stop?:Landmark){
+  loading(stop?:Landmark,arrival:Arrival={}){
     const cover=$('.walk-veil',this.el)
     this.el.classList.toggle('waiting',!!stop)
     this.el.setAttribute('aria-busy',String(!!stop))
@@ -194,8 +195,8 @@ export class Overlay{
     const {station,title}=places[stop]
     note.textContent='Preparing '+title
     if(!saveData()&&has(station,'atlas')){
-      const look=view(initial(station),this.root.clientWidth,this.root.clientHeight)
-      cover.replaceChildren(opening(station,look,has(station,'arrival')))
+      const look=view(arrival.pose||initial(station),this.root.clientWidth,this.root.clientHeight)
+      cover.replaceChildren(opening(station,look,has(station,'arrival'),arrival.arch))
     }
   }
   update(walker:Walker,force=false){

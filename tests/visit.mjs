@@ -1,6 +1,7 @@
 /** Walk the production app in an isolated Playwright process. No external URLs are visited. */
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import sharp from 'sharp'
 import { fileURLToPath } from 'node:url'
 import { existsSync, mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -34,7 +35,7 @@ async function check(name,run,{touch=false,gl=true,reduce=true}={}){
   page.on('pageerror',e=>errors.push(name+' '+e.stack))
   page.on('console',m=>{
     if(process.env.TRACE && m.type()==='warning')console.warn(m.text().slice(0,170))
-    if(m.type()==='error'&&!expected){
+    if((m.type()==='error'||/GL_INVALID_|GL_OUT_OF_MEMORY/.test(m.text()))&&!expected){
       errors.push(name+' '+m.text().slice(0,620))
     }
   })
@@ -577,6 +578,72 @@ await check('model',async({page,visit,act,click,text,press,screenshot,gone,visib
     await id('seat')
     assert.equal(await soft(),'canvas2d')
   },{gl:false})
+  await check('resume',async({page,id,visit,press,act,click,visible,gone,resources,screenshot})=>{
+    const ready=()=>visible('.roam:not(.waiting):not(.failed) .walk-view[data-detail=full][data-landmark=cabin]')
+    const scenes=()=>resources.filter(name=>name.startsWith('/walk/'))
+    const photo=async()=>{
+      // Read the actual scene, away from controls, after compositing. A
+      // WebGL canvas can report "ready" while displaying an empty buffer.
+      await page.waitForFunction(()=>document.querySelector('.walk-view')?.width>=1200)
+      await page.waitForTimeout(650)
+      const screen=await page.screenshot({clip:{x:250,y:189,width:820,height:396}})
+      const stats=await sharp(screen).stats()
+      assert.ok(stats.channels[1].mean>12&&stats.channels[1].stdev>6,'Expected a visible walking scene')
+      return stats.channels[1].mean
+    }
+    const copy=async prefix=>{
+      await page.evaluate(()=>navigator.clipboard.writeText(''))
+      await press('l')
+      await page.waitForFunction(async start=>(await navigator.clipboard.readText()).startsWith(start),url+prefix)
+      return await page.evaluate(()=>navigator.clipboard.readText())
+    }
+    const inspect=async()=>{
+      await click('[data-w=panorama]')
+      await gone('#panel')
+      await id('cabin')
+    }
+    await visit('cabin@42.12,11.4,1.31,arch')
+    await visible('#markers[data-arch=true]')
+    await press('g')
+    await ready()
+    await visible('.vicinity button:has-text("Close arch")')
+    await press('f')
+    await visible('[data-w=light][aria-pressed=true]')
+    const mark=await copy('#walk/cabin@')
+    assert.match(mark,/@[^,]+,[^,]+,-14\.88,11\.4,[^,]+,5,0$/)
+    const first=await photo()
+    const canvas=await page.locator('.walk-view').elementHandle()
+    const before=scenes()
+    await inspect()
+    await visible('#markers[data-arch=true]')
+    assert.equal(await copy('#cabin@'),url+'#cabin@42.12,11.4,1.31,arch')
+    await press('g')
+    await ready()
+    assert.ok(await canvas.evaluate(c=>c===document.querySelector('.walk-view')))
+    assert.deepEqual(scenes(),before)
+    await visible('[data-w=light][aria-pressed=true]')
+    assert.equal(await copy('#walk/cabin@'),mark)
+    const second=await photo()
+    assert.ok(Math.abs(first-second)<6,'Expected the same view after returning')
+    await screenshot('restored')
+    await inspect()
+    await press('0')
+    await act('arch','#markers')
+    await visible('#markers:not([data-arch])')
+    await press('g')
+    await ready()
+    await visible('.vicinity button:has-text("Activate arch")')
+    assert.match(await copy('#walk/cabin@'),/@[^,]+,[^,]+,-57,-6,[^,]+,1,0$/)
+    assert.deepEqual(scenes(),before)
+    await press('Escape')
+    await gone('#panel')
+    await press('c')
+    await visible('.inspection.loaded')
+    assert.ok(await canvas.evaluate(c=>c.getContext('webgl2').isContextLost()),'Opening the 3D model must release the walking context')
+    await press('Escape')
+    await gone('#panel')
+    await id('cabin')
+  })
   await check('share-walk',async({page,visit,press,act,click,visible,gone,screenshot})=>{
     const ready=()=>visible('.roam:not(.waiting):not(.failed) .walk-view')
     const clip=async fragment=>{
@@ -598,6 +665,8 @@ await check('model',async({page,visit,act,click,text,press,screenshot,gone,visib
     await visible('#markers[data-arch=true]')
     await press('g')
     await ready()
+    await visible('.vicinity button:has-text("Close arch")')
+    await press('e')
     await visible('.vicinity button:has-text("Activate arch")')
     await press('e')
     await press('f')

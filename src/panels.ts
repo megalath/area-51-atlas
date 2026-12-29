@@ -4,6 +4,7 @@ import { X, EyeOff, Link2, Compass, Keyboard, Headphones, CircleHelp, ImageOff, 
 import type { Sound } from './sound'
 import type { Tour } from './tour'
 import type { Stop } from './route'
+import type { Arrival,Inspection } from './walk/lens'
 import { preloadStudio, preloadWalk } from './preload'
 import './panels.css'
 
@@ -58,11 +59,12 @@ export class Panels{
   private controller?:AbortController
   private displayed?:AbortController
   private child?:HTMLDialogElement
+  inspection?:Inspection
   get open(){return this.el.open}
   // A different panel may still be importing when the native dialog sends
   // the previous panel's queued close event.
   get pending(){return !!this.controller&&!this.controller.signal.aborted&&this.controller!==this.displayed}
-  constructor(public tour:Tour, public sound:Sound,private go:(id:Stop)=>void){
+  constructor(public tour:Tour, public sound:Sound,private go:(id:Stop,inspect?:Inspection)=>void){
     this.el.addEventListener('click',e=>{if(e.target===this.el)this.close()})
     this.el.addEventListener('close',()=>{
       if(this.open)return
@@ -120,10 +122,21 @@ export class Panels{
         if(signal.aborted)return
         root.innerHTML=layout(this.sound)
         open()
-        await start(root,this.tour.id,this.sound,signal,id=>{
+        const {id,pose,arch}=this.tour
+        const home=this.tour.home()
+        const arrival:Arrival={point:link?.split('@')[1]}
+        if(!link&&this.tour.ready){
+          // Keep authored starting angles at the stairs and the workbenches
+          // until the visitor turns, zooms, or explicitly switches cameras.
+          if(this.inspection?.id===id)arrival.point=this.inspection.point
+          if(arrival.point||Math.abs(pose.yaw-home.yaw)+Math.abs(pose.pitch-home.pitch)+Math.abs(pose.zoom-home.zoom)>.0001)
+            arrival.pose={...pose}
+          arrival.arch=arch
+        }
+        await start(root,id,this.sound,signal,(station,inspect)=>{
           this.close()
-          this.go(id)
-        },link?.split('@')[1])
+          this.go(station,inspect)
+        },arrival)
       }else if(key==='model'||key==='compare'||key==='flight'){
         preloadStudio(key==='flight',signal)
         const {layout,start}=await import('./studio')

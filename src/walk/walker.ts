@@ -2,6 +2,8 @@ import { clamp,delta,rad,type Vector } from '../space.ts'
 import { eye,footing,local,range,world,type Level,type Plan,type Point } from './navigation.ts'
 import { name,stools,places,nearby,type Landmark,type Seat } from './places.ts'
 import type { CameraState } from './renderer'
+import type { Stop } from '../route.ts'
+import { around,onFoot,type Arrival,type Inspection } from './lens.ts'
 
 export type Directions={forward:number,right:number,turn:number,lift:number,sprint:boolean}
 const relax=(n:number,t:number,amount:number)=>Math.abs(n-t)<.0005?t:t+(n-t)*Math.exp(-amount)
@@ -60,6 +62,28 @@ export class Walker{
     const flags=Number(this.torch)+2*Number(this.low)+4*Number(this.open)
     const view=[p.x,p.y,delta(this.yaw),this.pitch,this.zoom,flags,index]
     return '#walk/'+station+'@'+view.map(v=>Math.round(v*1000)/1000).join(',')
+  }
+  inspect(near:Landmark,width:number,height:number):Inspection{
+    const id=this.seat??places[near].station
+    return {
+      id,point:this.bookmark(near).split('@')[1],arch:id==='cabin'&&this.open,
+      pose:around(id,this,width,height),
+    }
+  }
+  arrive(id:Stop,arrival:Arrival,width:number,height:number){
+    const {point,pose,arch}=arrival
+    const valid=!point||this.restore(id,point)
+    if(pose){
+      const aim=onFoot(id,pose,width,height)
+      this.yaw=aim.yaw
+      this.pitch=aim.pitch
+      this.zoom=aim.zoom
+    }
+    if(id==='cabin'&&arch!==undefined){
+      this.open=arch
+      this.screen=+arch
+    }
+    return valid
   }
   restore(id:Landmark,raw:string){
     if(raw.length>106||places[id].level!==this.level)return false

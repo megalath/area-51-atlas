@@ -9,6 +9,7 @@ import { bookmark, current, sharedPanel } from './links'
 import { shareView } from './sharing'
 import { Panels, restorePreferences } from './panels'
 import { type Pose } from './space'
+import type { Inspection } from './walk/lens'
 
 // Start the catalog in parallel with the rendering context and UI.
 const firstCatalog=readCatalog()
@@ -34,7 +35,7 @@ const tour=new Tour({
   action:to=>void action(to),
   active:()=>!panels.open&&!guide?.menuOpen,
 },entry().id)
-const panels=new Panels(tour,sound,id=>void travel(id))
+const panels=new Panels(tour,sound,(id,inspect)=>void travel(id,inspect?.pose,true,inspect))
 const info=$('#tour')
 
 let anticipated=0
@@ -70,7 +71,8 @@ function forgetPanelLink(){
   panelLink=''
 }
 
-async function travel(id:Stop,pose?:Pose,remember=true){
+async function travel(id:Stop,pose?:Pose,remember=true,inspect?:Inspection){
+  panels.inspection=inspect
   forgetPanelLink()
   closeGuide(false)
   clearTimeout(anticipated)
@@ -79,7 +81,14 @@ async function travel(id:Stop,pose?:Pose,remember=true){
     await tour.look(tour.home(id))
     return
   }
-  await tour.go(id,{pose,remember})
+  if(inspect&&id===tour.id&&tour.ready&&!tour.busy){
+    await tour.look(inspect.pose,0)
+  }else await tour.go(id,{pose,remember,immediate:!!inspect})
+  if(inspect&&inspect===panels.inspection&&id===tour.id&&!tour.busy){
+    if(id==='cabin'&&inspect.arch!==tour.arch)await tour.variant('arch')
+    if(inspect===panels.inspection&&tour.id===id&&!panels.open)
+      history.replaceState(null,'',bookmark(id,tour.pose,tour.arch))
+  }
   if(!tour.busy&&id===tour.id)anticipated=window.setTimeout(()=>nearby(id),120)
 }
 function closeGuide(update=true){
@@ -98,6 +107,7 @@ function closeGuide(update=true){
 }
 async function playGuide(autoplay:boolean){
   if(guide)return
+  panels.inspection=undefined
   clearTimeout(anticipated)
   const version=++guideEpoch
   panels.close()

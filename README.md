@@ -9,7 +9,7 @@ The U-2 and A-12 chapters draw on declassified records. The hillside facility, s
 ## Get oriented
 
 - Drag or swipe to look around. Select the white arrows or a thumbnail to move. Scroll or pinch to zoom.
-- Choose **Walk** to leave the fixed viewpoints. Use WASD or tap the floor. E interacts with nearby objects. On a phone, use the thumbstick and the action buttons. Try walking up the stairs, entering the hatch and switching on the arch.
+- Choose **Walk** to leave the fixed viewpoints. Use WASD or tap the floor. E interacts with nearby objects. On a phone, use the thumbstick and the action buttons. Try walking up the stairs, entering the hatch and switching on the arch. Use **360° view** to inspect the nearest panorama. Reopen Walk there to return to your previous position and look in the direction you chose.
 - Choose **Sport Model** to orbit the exterior, cut away the hull or separate the decks. The ruler compares three published widths at a constant height. The flight player has three camera angles and two accounts of when the hiss stopped.
 - Choose **Research** to see the evidence, including disagreements between versions. The information button beside a location opens its notes.
 - Press **L** or use the link control to share a view. In Walk the link remembers posture, lights and position. A shared flight opens paused. The research reader can link to individual sections and references. No account is required to view a public link.
@@ -46,7 +46,7 @@ npm run dev
 
 Open [the development site](http://localhost:3000/). For a static release, run `npm run build` and serve `dist/` over HTTP. Set `SITE_ORIGIN` to the public HTTPS root during the build to generate an absolute social preview image URL. `npm run preview` serves the built files on port 3000 after the dev server stops.
 
-The site serves its own assets. The initial panorama uses a small six-face image with a sharper forward view. It upgrades visible faces on demand. Walk loads a compact mesh first, then adds just the missing vertices and full-resolution triangles. The two most recently visited sets can be reused. Data Saver skips speculative loads and the optional heavy walking upgrade. Assets with revision IDs are immutable under the bundled Vercel configuration. The HTML and catalog stay revalidatable.
+The site serves its own assets. The initial panorama uses a small six-face image with a sharper forward view. It upgrades visible faces on demand. Walk loads a compact mesh first, then adds just the missing vertices and full-resolution triangles. The two most recently visited sets can be reused. After you leave Walk, the viewer keeps just the current set for up to 45 seconds. It releases that set when you hide the tab or open another 3D tool. Devices reporting less than 4 GB of memory skip that cache. Data Saver skips speculative loads and the optional heavy walking upgrade. Assets with revision IDs are immutable under the bundled Vercel configuration. The HTML and catalog stay revalidatable.
 
 `npm run portable` creates a self-contained `.studio/Area-51-Atlas.html`. It embeds the media and models. External references still need internet access. With `SITE_ORIGIN` set, copied links point to that host. Without one, a local file shares a location code.
 

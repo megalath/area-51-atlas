@@ -4,22 +4,24 @@ import { shareView } from '../sharing'
 import type { Stop } from '../route'
 import { $, reduced, saveData } from '../ui'
 import { bind,type Controls } from './controls'
-import { loadPlan,type Level,type Plan,type Point } from './navigation'
+import { loadPlan,type Level,type Point } from './navigation'
+import { onLoss,takeStage,releaseStage } from './standby'
 import { closest,Overlay } from './overlay'
 import { exitDoors,landing,order,places,type Landmark } from './places'
 import { prepare,type District,type LiveWorld } from './renderer'
 import { Walker } from './walker'
 import { setFor } from './sets'
+import { tangent,type Arrival,type Inspection } from './lens'
 import './walk.css'
 export { layout } from './overlay'
 
-export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:AbortSignal,go:(id:Stop)=>void,bookmark?:string){
+export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:AbortSignal,go:(id:Stop,inspect?:Inspection)=>void,arrival:Arrival={}){
   const controller=new AbortController()
   const {signal}=controller
   lifetime.addEventListener('abort',()=>controller.abort(),{once:true})
-  const canvas=$<HTMLCanvasElement>('.walk-view',root)
+  const stage=takeStage($<HTMLCanvasElement>('.walk-view',root))
+  const {canvas,plans}=stage
   const overlay=new Overlay(root,signal)
-  const plans=new Map<Level,Promise<Plan>>()
   const track=sound.track
   let scene:District
   let walker:Walker
@@ -35,7 +37,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
   function planFor(level:Level){
     const plan=plans.get(level)
     if(plan)return plan
-    const next=loadPlan(level,signal)
+    const next=loadPlan(level,stage.controller.signal)
     plans.set(level,next)
     next.catch(()=>plans.delete(level))
     return next
@@ -84,6 +86,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     clearTimeout(upgradeTimer)
     clearTimeout(hoverTimer)
     clearTimeout(veilTimer)
+    releaseStage(stage,lifetime.aborted&&delivered&&!inProgress)
     void sound.mix(track)
   },{once:true})
   const paused=()=>inProgress||overlay.paused||signal.aborted||document.hidden
@@ -153,10 +156,15 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
 
   function present(){
     hud(true)
-    world.resize(root.clientWidth,root.clientHeight,world.cpu?.53:quality,false)
-    world.draw(scene,walker.camera)
+    const {clientWidth:w,clientHeight:h}=root
+    const camera=walker.camera
+    const replay=!delivered&&world.replay(scene,camera,w,h)
+    if(!replay){
+      world.resize(w,h,world.cpu?.53:quality,false)
+      world.draw(scene,camera)
+    }
     world.sent()
-    paint=false;refine=false;stable=false;deferred=false
+    paint=false;refine=false;stable=replay==='stable';deferred=false;needFeedback=false
     changed=lastDraw=performance.now()
   }
 
@@ -182,7 +190,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
         walker.onStep=(material,volume)=>sound.step(material,volume)
       }
       if(!at&&stop==='stairs'&&id==='stairs'&&!delivered)walker.pitch=12
-      const stale=!delivered&&bookmark&&!walker.restore(stop,bookmark)
+      const stale=!delivered&&!walker.arrive(id,arrival,root.clientWidth,root.clientHeight)
       present()
       if(!delivered)await finishFrame()
       if(signal.aborted)return
@@ -235,7 +243,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
   function pick(u:number,v:number){
     if(overlay.quiet){command('quiet');return}
     if(walker.autopilot){walker.clear();wake(true);return}
-    const vertical=clamp(.96*root.clientHeight/root.clientWidth,.536,.929)/walker.zoom
+    const vertical=tangent(root.clientWidth/root.clientHeight)/walker.zoom
     const across=(u-.5)*2*vertical*root.clientWidth/root.clientHeight
     const height=(.5-v)*2*vertical
     const yaw=walker.yaw*rad
@@ -312,7 +320,11 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       case 'floor':void enter('hangar',{x:13.82,y:walker.point.y},-90);return
       case 'inspect-lab':go('lab');return
       case 'inspect-cylinder':go('cylinder');return
-      case 'panorama':go(places[closest(walker)].station);return
+      case 'panorama':{
+        const view=walker.inspect(closest(walker),root.clientWidth,root.clientHeight)
+        go(view.id,view)
+        return
+      }
       case 'sound':$('[data-act=audio]',root).click();return
       case 'close':$('[data-act=close]',root).click();return
       case 'reader':case 'controls':case 'destinations':case 'boundary':popup(action);return
@@ -321,7 +333,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     wake(true)
   }
   try{
-    overlay.loading(landing(id))
+    overlay.loading(landing(id),arrival)
     controls=bind(overlay.el,canvas,overlay.pad,{look,pick,magnify:zoom,command,paused,wake:()=>wake()},signal)
     overlay.sheet.addEventListener('pointerover',preparePlace,{signal})
     overlay.sheet.addEventListener('focusin',preparePlace,{signal})
@@ -346,6 +358,7 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
       if(!document.hidden){wake(true);if(scene)improve(scene)}
     },{signal})
     const observer=new ResizeObserver(()=>{
+      if(!world||world.sameViewport(root.clientWidth,root.clientHeight))return
       if(inProgress)needFeedback=!!walker
       else wake(true)
     })
@@ -354,16 +367,17 @@ export async function start(root:HTMLDialogElement,id:Stop,sound:Sound,lifetime:
     const initial=places[landing(id)].level
     // A software graphics driver can block the main thread during startup.
     // Let the destination appear before asking for the WebGL context.
-    if(!document.hidden)await new Promise<void>(resolve=>{
+    if(!stage.world&&!document.hidden)await new Promise<void>(resolve=>{
       const timeout=window.setTimeout(resolve,165)
       requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(timeout);resolve()}))
     })
     if(signal.aborted)return
+    stage.lost=()=>fail(new Error('WebGL context lost'))
     const [prepared]=await Promise.all([
-      prepare(canvas,signal,()=>fail(new Error('WebGL context lost'))),
+      stage.world??prepare(canvas,stage.controller.signal,onLoss(stage)),
       planFor(initial),
     ])
-    world=prepared
+    world=stage.world=prepared
     if(signal.aborted)return
     quality=world.cpu?.32:world.compact?.71:.91
     await enter(landing(id))

@@ -1,8 +1,9 @@
 import {
-  BufferGeometry, Camera, Float32BufferAttribute, GLSL3, HalfFloatType, LinearMipmapLinearFilter,
+  BufferGeometry, Camera, RGBFormat, FramebufferTexture, Float32BufferAttribute, GLSL3, HalfFloatType, LinearMipmapLinearFilter,
   Mesh, PerspectiveCamera, RawShaderMaterial, Scene, UnsignedByteType, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three'
 import {clamp,rad} from '../space'
+import {tangent as lens} from './lens'
 import {common,surfaceProgram,zone} from './surfaces'
 import type {Area} from './sets'
 import type {Texture} from 'three'
@@ -77,6 +78,16 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
     grade:{value:new Vector3()},light:{value:.69},room:{value:0},fade:{value:0},
   }
   const pass=quad(display,grading)
+  // Software renderers spend appreciable time on the display shader. Keep
+  // just the last stationary, graded image there, at most 4.4 MB. Do not
+  // read back pixels to the CPU or add any work while the camera is moving.
+  const photo={value:null as FramebufferTexture|null}
+  const copy=cpu?quad(`precision highp float;
+    uniform sampler2D photo;
+    in vec2 uv;
+    out vec4 color;
+    void main(){color=texture(photo,uv);}`,{photo}):undefined
+  signal.addEventListener('abort',()=>photo.value?.dispose(),{once:true})
   const firstShader=surfaceProgram(packed,false,cpu)
   cleared.push(firstShader)
   const programs=new Scene()
@@ -146,10 +157,36 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
     }
     return set
   }
-  let sizeKey=''
+  function rest(){
+    cancelPreview()
+    while(loaded.size>1){
+      const [key,value]=loaded.entries().next().value!
+      loaded.delete(key)
+      value.controller.abort()
+    }
+  }
+  let sizeKey='',viewport=''
+  let last:{zone:District,camera:CameraState,detailed:boolean}|undefined
+  function sameViewport(width:number,height:number){
+    return viewport===width+' '+height+' '+devicePixelRatio
+  }
+  // The linear-light render target survives a brief stop in 360°. Reapply
+  // just the display pass to the reattached canvas, even on browsers that
+  // discard its default framebuffer.
+  function replay(zone:District,state:CameraState,width:number,height:number){
+    if(!last||last.zone!==zone||!sameViewport(width,height))return
+    const c=last.camera
+    if(c.grid!==state.grid||c.fade!==state.fade||c.screen!==state.screen||c.torch!==state.torch||
+      Math.abs(c.zoom-state.zoom)>.00051||Math.abs(c.yaw-state.yaw)>.00051||
+      Math.abs(c.pitch-state.pitch)>.00051||c.pos.some((x,i)=>Math.abs(x-state.pos[i])>.00075))return
+    gpu.setRenderTarget(null)
+    gpu.render(stable&&copy&&photo.value?copy:pass,plane)
+    return stable&&zone.detailed===last.detailed?'stable':'quick'
+  }
   let w=1,h=1,scale=1,stable=true
   const pixels=cpu?1_086_000:compact?1_880_000:3_500_000
   function resize(width:number,height:number,ratio=1,still=true){
+    viewport=width+' '+height+' '+devicePixelRatio
     scale=clamp(ratio,.31,1.21)
     stable=still
     const max=Math.sqrt(pixels/(width*height))
@@ -192,7 +229,7 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
     const uniform=zone.uniforms
     const pitch=state.pitch*rad,yaw=state.yaw*rad
     const aspect=w/h
-    const tangent=clamp(.96/aspect,.536,.929)/state.zoom
+    const tangent=lens(aspect)/state.zoom
     camera.fov=2*Math.atan(tangent)/rad
     camera.updateProjectionMatrix()
     aim.set(Math.sin(yaw)*Math.cos(pitch),Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch))
@@ -243,7 +280,18 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
     grading.fade.value=state.fade
     gpu.setRenderTarget(null)
     gpu.render(pass,plane)
+    if(stable&&copy){
+      if(!photo.value||photo.value.image.width!==w||photo.value.image.height!==h){
+        photo.value?.dispose()
+        photo.value=new FramebufferTexture(w,h)
+        // An opaque WebGL canvas can only be copied to an RGB target.
+        photo.value.format=RGBFormat
+        photo.value.internalFormat='RGB8'
+      }
+      gpu.copyFramebufferToTexture(photo.value)
+    }
     if(failed)throw new Error('Graphics program unavailable')
+    last={zone,camera:state,detailed:zone.detailed}
   }
   // Software WebGL queues several seconds of stale frames on some systems.
   // A fence allows input and simulation to continue while the display catches up.
@@ -261,5 +309,5 @@ export async function prepare(canvas:HTMLCanvasElement,signal:AbortSignal,loss:(
     fence=null
     return true
   }
-  return {load,preview,cancelPreview,resize,draw,cpu,compact,camera,ready,sent}
+  return {load,preview,cancelPreview,rest,sameViewport,replay,resize,draw,cpu,compact,camera,ready,sent}
 }
